@@ -18,6 +18,12 @@ const WHO = [
 const mb = (bytes) => bytes / 1048576;
 const size = (megs) => (megs >= 1024 ? `${(megs / 1024).toFixed(megs >= 10240 ? 0 : 1)} GB` : `${Math.round(megs)} MB`);
 
+const gb = (megs) => `${Math.round(megs / 102.4) / 10} GB`;
+const whoIs = (x) => h('div',
+  h('strong', x.name || x.username || 'Unknown'),
+  x.username && x.username !== x.name ? h('span.small.muted', ` @${x.username}`) : null,
+  h('div.small.muted.fs-path', `ID ${x.userId || x.id}`));
+
 /** Used of limit, as a bar. */
 function spaceBar(usedBytes, quotaMB) {
   const used = mb(usedBytes || 0);
@@ -72,11 +78,6 @@ export async function render(body) {
   }
 
   // ---------- requests for more space ----------
-  const gb = (megs) => `${Math.round(megs / 102.4) / 10} GB`;
-  const whoIs = (x) => h('div',
-    h('strong', x.name || x.username || 'Unknown'),
-    x.username && x.username !== x.name ? h('span.small.muted', ` @${x.username}`) : null,
-    h('div.small.muted.fs-path', `ID ${x.userId || x.id}`));
   function requestsCard() {
     const list = d.storageRequests || [];
     const pending = list.filter(r => r.status === 'pending');

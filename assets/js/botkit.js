@@ -1,6 +1,6 @@
 // One layout for every Forge bot on the website: the same top bar, server picker and sidebar.
 // Forge Utility, Forge AI and Forge Games only differ in their own menu and their own extras.
-import { bot, aiBot, gamesBot, state } from './api.js';
+import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
 
 export const BOT_ORDER = ['utility', 'ai', 'games'];
@@ -32,6 +32,7 @@ export async function botInfo(key) {
 
 /** True when the signed-in person owns (or manages) any Forge bot. */
 export async function isAnyOwner() {
+  try { const me = await site('me'); if (me && me.role) return true; } catch {}
   const infos = await Promise.all(BOT_ORDER.map(botInfo));
   return infos.some(i => i?.isOwner);
 }

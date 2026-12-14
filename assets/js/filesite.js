@@ -36,6 +36,7 @@ export async function render(app, ctx) {
   if (!status.unlocked) {
     return signIn(body, status, () => render(app, ctx));
   }
+  const again = () => render(app, ctx);
 
   if (status.via === 'passcode') {
     lockBtn.hidden = false;
@@ -45,7 +46,7 @@ export async function render(app, ctx) {
   const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
   const share = status.shares.find(s => s.id === shareId);
   if (shareId === 'dev') return devPage(body, status);
-  if (!share) return shareList(body, status);
+  if (!share) return shareList(body, status, again);
   await browser(body, status, share, pathParts.join('/'), () => mine === token, relock);
 }
 
@@ -53,7 +54,11 @@ export async function render(app, ctx) {
 function signIn(body, status, done) {
   const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
   const blocks = [];
-  if (status.user) {
+  if (status.blocked) {
+    blocks.push(h('div.card.passcode', h('h2', 'No access'), h('p', 'The owner has turned off file sharing for your account.')));
+  } else if (status.canCreate) {
+    blocks.push(createCard(status, done));
+  } else if (status.user) {
     blocks.push(h('div.card.passcode', h('h2', 'You are not on the list'),
       h('p', `You are signed in as ${status.user.name}, but the owner has not given this account file access.`),
       h('p.muted', `Send the owner your Discord user ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
@@ -87,8 +92,22 @@ function passcodeCard(status, done) {
 
 
 // ---------- share list ----------
-function shareList(body, status) {
+/** "Create my storage": makes the person's private folder and reserves their space. */
+function createCard(status, done) {
+  const gbs = Math.round((status.quotaMB || status.publicQuotaMB) / 102.4) / 10;
+  const btn = h('button.btn.primary.big', { type: 'button', onclick: async () => {
+    btn.disabled = true;
+    try { await filesApi('create'); toast('Your storage is ready'); done(); } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+  } }, icon('plus'), 'Create my storage');
+  return h('div.card.passcode', h('h2', 'Get your own storage'),
+    h('p', `Signed in as ${status.user ? status.user.name : 'you'}. Create your private folder with ${gbs} GB of space. Only you can see what you put in it.`),
+    h('p.small.muted', 'Need more later? Ask from inside your folder.'),
+    btn);
+}
+
+function shareList(body, status, again) {
   clear(body,
+    status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
     h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
       status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSync.exe', download: 'Forge Sync.exe' }, icon('download'), 'Download Forge Sync (Windows app)'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
     h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
@@ -158,6 +177,7 @@ async function browser(body, status, share, dirPath, current, relock) {
     h('a.btn', { href: dl(data.path), title: 'Download this whole folder as a .zip' }, icon('download'), 'Download folder (.zip)'),
     status.canShare && (share.id === 'storage' || share.id === 'home') && data.path ? h('button.btn', { type: 'button', onclick: () => shareDialog(share, data.path, status) }, icon('link'), 'Share this folder') : null,
     share.id === 'home' ? usage : null,
+    share.id === 'home' && status.canAsk ? h('button.btn.sm', { type: 'button', onclick: () => spaceDialog() }, icon('plus'), 'Ask for more space') : null,
     h('span.badge' + (canFull ? '.warn' : canWrite ? '.accent' : ''), MODE_LABEL[share.mode]));
 
   async function newFolder() {
@@ -307,6 +327,52 @@ function promptName(title, label, value) {
     dlg.showModal();
     input.focus(); input.select();
   });
+}
+
+// ---------- ask the owner for more space ----------
+const gbText = (mb) => `${Math.round(mb / 102.4) / 10} GB`;
+const STATUS_TEXT = { pending: 'Waiting for the owner', approved: 'Approved', denied: 'Not approved', cancelled: 'Cancelled' };
+async function spaceDialog() {
+  let info;
+  try { info = await filesApi('reqget'); } catch (err) { toast(err.message, 'error'); return; }
+  const dlg = h('dialog');
+  const close = () => { if (dlg.open) dlg.close(); dlg.remove(); };
+  dlg.addEventListener('close', () => dlg.remove());
+  function draw() {
+    const pending = info.requests.find(r => r.status === 'pending');
+    const gb = h('input', { type: 'number', min: Math.floor(info.quotaMB / 1024) + 1, max: Math.floor(info.maxMB / 1024), step: 1, value: Math.floor(info.quotaMB / 1024) + 5, 'aria-label': 'Total space you need in GB' });
+    const reason = h('textarea', { rows: 3, maxlength: 500, placeholder: 'What do you need the space for?', 'aria-label': 'Reason' });
+    const send = h('button.btn.primary', { type: 'submit' }, 'Send request');
+    const history = info.requests.length ? h('div.stack', { style: { marginTop: '12px', gap: '6px' } },
+      h('strong.small', 'Your requests'),
+      ...info.requests.map(r => h('div.small',
+        h('span.badge' + (r.status === 'approved' ? '.ok' : r.status === 'pending' ? '.accent' : ''), STATUS_TEXT[r.status] || r.status), ' ',
+        `${gbText(r.requestedMB)} asked on ${new Date(r.created).toLocaleDateString()}`,
+        r.status === 'approved' && r.grantedMB ? `, you got ${gbText(r.grantedMB)}` : '',
+        r.note ? h('div.muted', `Owner's note: ${r.note}`) : null))) : null;
+    clear(dlg,
+      h('h2', 'More space'),
+      h('p.muted', `You have ${gbText(info.quotaMB)} now. The owner sees your request with your Discord name and ID, and can give you more.`),
+      pending
+        ? h('div.notice', `Your request for ${gbText(pending.requestedMB)} is waiting for the owner.`,
+            h('div.row', { style: { marginTop: '8px' } }, h('button.btn.sm.danger', { type: 'button', onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              try { info = await filesApi('reqcancel'); toast('Request cancelled'); draw(); } catch (err) { toast(err.message, 'error'); e.currentTarget.disabled = false; }
+            } }, 'Cancel request')))
+        : h('form', { onsubmit: async (e) => {
+            e.preventDefault();
+            send.disabled = true;
+            try { info = await filesApi('reqsend', { gb: Number(gb.value), reason: reason.value }); toast('Request sent to the owner'); draw(); } catch (err) { toast(err.message, 'error'); send.disabled = false; }
+          } },
+          h('label.field', h('span.lbl', 'Total space you need (GB)'), gb),
+          h('label.field', h('span.lbl', 'Why'), reason),
+          h('div.row.end', send)),
+      history,
+      h('div.row.end', { style: { marginTop: '12px' } }, h('button.btn', { type: 'button', onclick: close }, 'Close')));
+  }
+  draw();
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // ---------- share one folder (people by Discord ID, or a link) ----------

@@ -59,6 +59,8 @@ export async function render(body) {
     if (extra !== undefined) banner = extra;
     clear(body,
       banner,
+      requestsCard(),
+      publicCard(),
       accessCard(),
       peopleCard(),
       folderSharesCard(),
@@ -67,6 +69,97 @@ export async function render(body) {
       limitsCard(),
       tokensCard(),
       logCard());
+  }
+
+  // ---------- requests for more space ----------
+  const gb = (megs) => `${Math.round(megs / 102.4) / 10} GB`;
+  const whoIs = (x) => h('div',
+    h('strong', x.name || x.username || 'Unknown'),
+    x.username && x.username !== x.name ? h('span.small.muted', ` @${x.username}`) : null,
+    h('div.small.muted.fs-path', `ID ${x.userId || x.id}`));
+  function requestsCard() {
+    const list = d.storageRequests || [];
+    const pending = list.filter(r => r.status === 'pending');
+    const done = list.filter(r => r.status !== 'pending').slice(0, 30);
+    const decide = (r, approve, give, note, btn) => busy(btn, async () => {
+      await call('reqdecide', { id: r.id, approve, quotaMB: give ? Math.round(Number(give) * 1024) : undefined, note });
+      draw(); loadUsage();
+    }, approve ? 'Approved: their new limit is active' : 'Request denied');
+    const pendingRow = (r) => {
+      const give = h('input.fs-quota', { type: 'number', min: 1, max: 100, step: 1, value: Math.round(r.requestedMB / 1024), 'aria-label': `GB to give ${r.name || r.userId}` });
+      const note = h('input', { type: 'text', maxlength: 500, placeholder: 'Note to them (optional)', 'aria-label': 'Note' });
+      const yes = h('button.btn.sm.primary', { type: 'button', onclick: () => decide(r, true, give.value, note.value, yes) }, 'Approve');
+      const no = h('button.btn.sm.danger', { type: 'button', onclick: () => decide(r, false, null, note.value, no) }, 'Deny');
+      return h('tr',
+        h('td', whoIs(r), h('div.small.muted', new Date(r.created).toLocaleString())),
+        h('td.small', `Has ${gb(r.currentMB)}, asks for ${gb(r.requestedMB)}`, usage?.people?.[r.userId] ? spaceBar(usage.people[r.userId].usedBytes, usage.people[r.userId].quotaMB) : null),
+        h('td.small', r.reason),
+        h('td', h('div.stack', { style: { gap: '6px' } }, h('label.row.nowrap.small', h('span.muted', 'Give (GB)'), give), note, h('div.row', yes, no))));
+    };
+    const doneRow = (r) => h('tr',
+      h('td', whoIs(r)),
+      h('td.small', h('span.badge' + (r.status === 'approved' ? '.ok' : ''), r.status === 'approved' ? 'Approved' : r.status === 'denied' ? 'Denied' : 'Cancelled by them'),
+        ` asked ${gb(r.requestedMB)}`, r.grantedMB ? `, gave ${gb(r.grantedMB)}` : '', r.decided ? h('div.muted', new Date(r.decided).toLocaleDateString()) : null),
+      h('td.small', r.reason, r.note ? h('div.muted', `Your note: ${r.note}`) : null),
+      h('td', h('div.row',
+        r.status !== 'cancelled' ? h('button.btn.sm', { type: 'button', onclick: async (e) => {
+          const v = prompt(r.status === 'approved' ? 'Change their limit to how many GB? (0 = deny instead)' : 'Approve after all with how many GB?', String(Math.round((r.grantedMB || r.requestedMB) / 1024)));
+          if (v === null) return;
+          const n = Number(v);
+          if (!Number.isFinite(n) || n < 0) { toast('Enter a number of GB', 'error'); return; }
+          await decide(r, n > 0, n > 0 ? n : null, r.note, e.currentTarget);
+        } }, 'Change') : null,
+        h('button.btn.sm.ghost', { type: 'button', 'aria-label': 'Delete this request', onclick: async (e) => {
+          await busy(e.currentTarget, async () => { await call('reqdelete', { id: r.id }); draw(); }, 'Deleted');
+        } }, icon('trash')))));
+    return h('div.card',
+      h('div.card-head', h('h2', 'Requests for more space'), pending.length ? h('span.badge.warn', `${pending.length} waiting`) : h('span.badge', 'None waiting')),
+      h('p.muted', 'People ask from their own folder ("Ask for more space"). You see their Discord name, username and ID. Approving sets their new limit right away; you can change it again here or in the card below.'),
+      pending.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Space'), h('th', 'Why'), h('th', 'Decide'))), h('tbody', pending.map(pendingRow)))) : h('p.muted', 'No requests waiting.'),
+      done.length ? h('details', { style: { marginTop: '12px' } }, h('summary', `Answered requests (${done.length})`),
+        h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Result'), h('th', 'Why'), h('th', ''))), h('tbody', done.map(doneRow))))) : null);
+  }
+
+  // ---------- everyone's own folder (public file sharing) ----------
+  function publicCard() {
+    const def = h('input', { type: 'number', min: 1, max: 100, step: 1, value: Math.round(d.publicQuotaMB / 1024), 'aria-label': 'Default space per person in GB' });
+    const saveDef = h('button.btn.sm.primary', { type: 'button', onclick: () => busy(saveDef, async () => { await call('save', { publicQuotaMB: Math.round(Number(def.value) * 1024) }); draw(); loadUsage(); }, 'Default saved') }, 'Save');
+    const addId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord user ID', 'aria-label': 'Discord user ID' });
+    const addGb = h('input.fs-quota', { type: 'number', min: 1, max: 100, step: 1, placeholder: 'GB', 'aria-label': 'Limit in GB' });
+    const addBtn = h('button.btn.sm', { type: 'button', onclick: () => busy(addBtn, async () => {
+      await call('person', { id: addId.value.trim(), quotaMB: addGb.value === '' ? null : Math.round(Number(addGb.value) * 1024) }); draw(); loadUsage();
+    }, 'Saved') }, 'Set limit');
+    const blockId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord user ID', 'aria-label': 'Discord user ID to block' });
+    const blockBtn = h('button.btn.sm.danger', { type: 'button', onclick: async () => {
+      if (!await confirmDialog('Blacklist this account?', 'They can not use file sharing at all (their own folder, member access and folders shared with them). Their files stay on the PC. Unblock any time.', 'Blacklist')) return;
+      await busy(blockBtn, async () => { await call('person', { id: blockId.value.trim(), blocked: true }); draw(); }, 'Blacklisted');
+    } }, 'Blacklist');
+    const people = (d.people || []).slice().sort((a, b) => (b.seen || 0) - (a.seen || 0));
+    const rows = people.map(p => h('tr',
+      h('td', whoIs(p), p.blocked ? h('span.badge.warn', 'Blocked') : null, p.member ? h('span.badge', 'On your member list') : null, !p.created && !p.blocked ? h('div.small.muted', 'Has not created storage yet') : null),
+      h('td', usage?.people?.[p.id] ? spaceBar(usage.people[p.id].usedBytes, usage.people[p.id].quotaMB) : h('div.small.muted', usage ? 'Nothing stored yet' : 'Measuring…')),
+      h('td', h('label.row.nowrap.small', h('span.muted', 'Limit (GB)'), h('input.fs-quota', { type: 'number', min: 1, max: 100, step: 1, value: p.quotaMB ? Math.round(p.quotaMB / 102.4) / 10 : '', placeholder: `${Math.round(d.publicQuotaMB / 1024)} (default)`, 'aria-label': `Space limit in GB for ${p.name || p.id}`, onchange: async (e) => {
+        try { await call('person', { id: p.id, quotaMB: e.target.value === '' ? null : Math.round(Number(e.target.value) * 1024) }); toast('Space limit saved'); draw(); loadUsage(); } catch (err) { toast(err.message, 'error'); draw(); }
+      } }))),
+      h('td.small.muted', p.seen ? `Last in ${new Date(p.seen).toLocaleDateString()}` : 'Not signed in yet'),
+      h('td', h('div.row.nowrap',
+        h('button.btn.sm' + (p.blocked ? '' : '.danger'), { type: 'button', onclick: async (e) => {
+          if (!p.blocked && !await confirmDialog('Block this person?', `${p.name || p.id} can no longer use file sharing at all. Their files stay on the PC; unblock to give access back.`, 'Block')) return;
+          await busy(e.currentTarget, async () => { await call('person', { id: p.id, blocked: !p.blocked }); draw(); }, p.blocked ? 'Unblocked' : 'Blocked');
+        } }, p.blocked ? 'Unblock' : 'Block'),
+        h('button.btn.sm.ghost', { type: 'button', 'aria-label': `Forget ${p.name || p.id}`, title: 'Take them off this list (their files and folder stay; they come back on their next visit)', onclick: async (e) => {
+          if (!await confirmDialog('Take them off the list?', 'Their files stay. If they sign in again they get their folder back with the default limit. To keep someone out, use Block instead.', 'Remove')) return;
+          await busy(e.currentTarget, async () => { await call('personremove', { id: p.id }); draw(); }, 'Removed');
+        } }, icon('trash'))))));
+    return h('div.card',
+      h('div.card-head', h('h2', 'Everyone\'s own folder'), h('span.badge' + (d.publicHomes ? '.ok' : ''), d.publicHomes ? 'Open to everyone' : 'Off')),
+      h('p.muted', 'Anyone who signs in with Discord can press "Create my storage" to get a private folder ("My folders") that only they (and you) can open. They can not see Uploads, your shared drives or anyone else\'s files unless someone shares a folder with them.'),
+      switchInput(d.publicHomes, async (on) => { try { await call('save', { publicHomes: on }); toast(on ? 'Everyone gets their own folder' : 'Only people on your list get in now'); draw(); } catch (err) { toast(err.message, 'error'); draw(); } }, 'Give everyone who signs in their own folder'),
+      h('div.row', { style: { marginTop: '12px' } }, h('span.small.muted', 'Default space per person (GB)'), def, saveDef),
+      h('h3', { style: { marginTop: '16px' } }, `People (${people.length})`),
+      rows.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Used'), h('th', 'Limit'), h('th', ''), h('th', ''))), h('tbody', rows))) : h('p.muted', 'Nobody has used it yet.'),
+      h('div.row', { style: { marginTop: '12px' } }, h('span.small.muted', 'Set someone\'s limit ahead of time:'), addId, addGb, addBtn),
+      h('div.row', { style: { marginTop: '8px' } }, h('span.small.muted', 'Blacklist someone (members too):'), blockId, blockBtn));
   }
 
   // ---------- access ----------

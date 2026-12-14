@@ -5,7 +5,11 @@ import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInp
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
 function downloadSync(e) {
   if (e) e.preventDefault();
-  const start = () => { const a = h('a', { href: '/downloads/ForgeSyncSetup.exe', download: 'Forge Sync Setup.exe' }); document.body.append(a); a.click(); a.remove(); };
+  const start = () => {
+    const a = h('a', { href: '/downloads/ForgeSyncSetup.exe', download: 'Forge Sync Setup.exe' }); document.body.append(a); a.click(); a.remove();
+    // They downloaded the app: the big welcome page is done for good.
+    markLandingSeen(); if (landingDone) { const d = landingDone; landingDone = null; d(); }
+  };
   const step = (n, title, text) => h('div', { style: { display: 'flex', gap: '12px', alignItems: 'flex-start', margin: '10px 0' } },
     h('b', { style: { flex: 'none', width: '26px', height: '26px', borderRadius: '50%', background: '#e5432e', color: '#fff', display: 'grid', placeItems: 'center', fontSize: '13px' } }, String(n)),
     h('div', h('b', title), h('div.muted', { style: { fontSize: '13px' } }, text)));
@@ -49,18 +53,18 @@ let token = 0;
 const LANDING_KEY = 'forge.syncLanding.v1';
 const landingSeen = () => { try { return localStorage.getItem(LANDING_KEY) === '1'; } catch { return true; } };
 const markLandingSeen = () => { try { localStorage.setItem(LANDING_KEY, '1'); } catch {} };
+let landingDone = null; // set while the welcome page is on screen
 function landing(done) {
   const feat = (ic, title, text) => h('div.sl-feat', h('span.sl-ic', icon(ic)), h('div', h('b', title), h('p', text)));
-  const go = (e) => { markLandingSeen(); downloadSync(e); done(); };
-  const skip = () => { markLandingSeen(); done(); };
+  landingDone = done; // closes once the download really starts ("Got it, download" in the popup)
+  const go = (e) => downloadSync(e);
   return h('section.sync-landing',
     h('img.sl-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 96, height: 96 }),
     h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
     h('h1', 'Your projects, synced live with your team.'),
     h('p.sl-lead', 'Pick a folder, invite your team by Discord ID, and every save shows up on their PC in under a second. Store it on the Forge server, in your own GitHub repositories, or both.'),
     h('div.sl-cta',
-      h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: go }, icon('download'), 'Download Forge Sync'),
-      h('button.btn.ghost', { type: 'button', onclick: skip }, 'Skip, go to my files')),
+      h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: go }, icon('download'), 'Download Forge Sync')),
     h('p.small.muted', 'Free, about 4 MB. Updates itself. Or install from PowerShell with no Windows warning:'),
     h('pre.fs-code.sl-cmd', 'irm https://forgedashboard.org/downloads/install.ps1 | iex'),
     h('div.sl-feats',
@@ -73,6 +77,7 @@ function landing(done) {
 /** ctx: { parts: ['files', share?, ...path], legalLinks } */
 export async function render(app, ctx) {
   const mine = ++token;
+  landingDone = null;
   document.title = 'Forge Sync · Forge';
   const body = h('div', loading('Checking…'));
   const lockBtn = h('button.btn.ghost.sm', { type: 'button', hidden: true }, icon('lock'), 'Lock');

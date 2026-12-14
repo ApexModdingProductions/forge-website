@@ -52,12 +52,12 @@ function productCards(loggedIn) {
 }
 
 // Discord's logo mark, drawn inline (no external image).
-function discordMark() {
+function discordMark(size = 22) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '22');
-  svg.setAttribute('height', '22');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
   svg.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS(NS, 'path');
   p.setAttribute('fill', 'currentColor');
@@ -67,37 +67,51 @@ function discordMark() {
 }
 
 
-// ---------- home: every place in one page (signed in) ----------
+// ---------- the three places: Discord bots, Forge Sync, Forge Games Dashboard ----------
+function hubCards(loggedIn) {
+  const login = (next) => `/auth/login?next=${encodeURIComponent(next)}`;
+  const chips = (list) => h('div.hub-chips', list.map(t => h('span.hub-chip', t)));
+  return h('div.hub',
+    h('div.hub-grid',
+      h('a.hub-card', { href: loggedIn ? '#/discord' : login('/#/discord'), 'data-product': 'discord' },
+        h('span.hub-ic.discord', discordMark(30)),
+        h('h2', 'Discord bots'),
+        h('p', 'Forge Utility, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
+        chips(BOT_ORDER.map(k => BOTS[k].name)),
+        h('span.hub-go', loggedIn ? 'Open the bots →' : 'Log in to open →')),
+      h('a.hub-card', { href: '#/files', 'data-product': 'files' },
+        h('span.hub-ic', icon('drive')),
+        h('h2', 'Forge Sync'),
+        h('p', 'Your files and projects, synced live with your team. Shared folders on the website, and the Forge Sync app for your PC.'),
+        chips(['Live sync', 'Teams', 'GitHub or Forge server', 'Game engines']),
+        h('span.hub-go', 'Open Forge Sync →'))),
+    h('a.hub-card.wide', { href: '/games', 'data-product': 'games-play' },
+      h('span.hub-ic', icon('cards')),
+      h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.')),
+      h('span.hub-go', 'Play →')));
+}
+
+// ---------- Discord bots: the bot cards ----------
+function renderDiscord() {
+  document.title = 'Discord bots · Forge';
+  clear(app, h('main.center-page',
+    topnav('home'),
+    crumbs('Discord bots'),
+    h('div.page-head', h('div', h('h1', 'Discord bots'), h('p', 'Pick a bot to set it up on your servers.'))),
+    productCards(true),
+    legalLinks()));
+}
+
+// ---------- home (signed in) ----------
 function renderHome(query) {
   document.title = 'Forge';
   const msg = query.get('login') === 'failed' ? 'Login did not complete. Please try again.'
     : query.get('login') === 'canceled' ? 'Login was canceled.' : null;
-  const ownerCard = h('a.product-card.home-owner', { href: '#/owner', hidden: true },
-    h('span.product-icon', icon('crown')),
-    h('span.product-title', 'Owner panel'),
-    h('span.product-text', 'Start, stop and restart the bots and the website, and manage every bot and Forge Sync.'),
-    h('span.product-go', 'Open →'));
-  // Only owners see it (the bots and the website check again on every action).
-  isAnyOwner().then(yes => { ownerCard.hidden = !yes; }).catch(() => {});
   clear(app, h('main.center-page',
     topnav('home'),
     h('div.page-head', h('div', h('h1', `Welcome back, ${state.user.name}`), h('p', 'Where do you want to go?'))),
     msg ? h('div.notice.warn', msg) : null,
-    h('h2.home-section', 'Discord bots'),
-    productCards(true),
-    h('h2.home-section', 'More'),
-    h('div.product-grid.three',
-      h('a.product-card', { href: '/games', 'data-product': 'games-play' },
-        h('span.product-icon', icon('cards')),
-        h('span.product-title', 'Forge Games Dashboard'),
-        h('span.product-text', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.'),
-        h('span.product-go', 'Play →')),
-      h('a.product-card', { href: '#/files', 'data-product': 'files' },
-        h('span.product-icon', icon('folder')),
-        h('span.product-title', 'Forge Sync'),
-        h('span.product-text', 'Upload and download files, and browse shared folders and drives.'),
-        h('span.product-go', 'Open →')),
-      ownerCard),
+    hubCards(true),
     legalLinks()
   ));
 }
@@ -115,10 +129,8 @@ function renderLanding(query) {
       h('p', 'Sign in with Discord to use Forge: Forge Sync and the Forge Discord bots.'),
       msg ? h('div.notice.warn', msg) : null,
       h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord'),
-      h('p.small.muted.landing-or', 'Or jump straight to one of the bots:'),
-      productCards(false),
-      h('p.small', 'Here to play? ', h('a', { href: '/games' }, 'Open the Forge Games Dashboard')),
-      h('p.small', 'Have a temporary passcode instead? ', h('a', { href: '#/files' }, 'Open Forge Sync with a passcode')),
+      h('p.small.muted.landing-or', 'Or go straight to:'),
+      hubCards(false),
       h('div.points.small',
         h('div', 'You log in with Discord. Forge only reads who you are (your Discord name and picture), never your password or messages.'),
         h('div', 'You can manage a server if you have the right staff role or Manage Server there.')
@@ -245,7 +257,7 @@ async function route() {
   }
   if (!state.user) { renderLanding(query); return; }
   if (parts.length === 0) { shellGuild = null; return renderHome(query); }
-  if (parts[0] === 'discord') { shellGuild = null; return renderHome(query); } // old link: same as Home
+  if (parts[0] === 'discord') { shellGuild = null; return renderDiscord(); }
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(parts[1], parts[2] || 'overview');
   if (parts[0] === 'servers') { shellGuild = null; return renderServers(); }
   if (parts[0] === 'ai') {

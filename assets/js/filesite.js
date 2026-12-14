@@ -45,6 +45,31 @@ const encPath = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join
 
 let token = 0;
 
+// ---------- first visit: a big "download the app" welcome, shown until they download (or skip) once ----------
+const LANDING_KEY = 'forge.syncLanding.v1';
+const landingSeen = () => { try { return localStorage.getItem(LANDING_KEY) === '1'; } catch { return true; } };
+const markLandingSeen = () => { try { localStorage.setItem(LANDING_KEY, '1'); } catch {} };
+function landing(done) {
+  const feat = (ic, title, text) => h('div.sl-feat', h('span.sl-ic', icon(ic)), h('div', h('b', title), h('p', text)));
+  const go = (e) => { markLandingSeen(); downloadSync(e); done(); };
+  const skip = () => { markLandingSeen(); done(); };
+  return h('section.sync-landing',
+    h('img.sl-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 96, height: 96 }),
+    h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
+    h('h1', 'Your projects, synced live with your team.'),
+    h('p.sl-lead', 'Pick a folder, invite your team by Discord ID, and every save shows up on their PC in under a second. Store it on the Forge server, in your own GitHub repositories, or both.'),
+    h('div.sl-cta',
+      h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: go }, icon('download'), 'Download Forge Sync'),
+      h('button.btn.ghost', { type: 'button', onclick: skip }, 'Skip, go to my files')),
+    h('p.small.muted', 'Free, about 4 MB. Updates itself. Or install from PowerShell with no Windows warning:'),
+    h('pre.fs-code.sl-cmd', 'irm https://forgedashboard.org/downloads/install.ps1 | iex'),
+    h('div.sl-feats',
+      feat('bolt', 'Live sync', 'Saves go up within a second and come down on your teammates\' PCs straight away.'),
+      feat('roles', 'Your team', 'Invite people by Discord ID as owner, developer or viewer. They accept in their app.'),
+      feat('folder', 'GitHub or Forge', 'Full Git history with file locks on GitHub, or simple storage on the Forge server.'),
+      feat('game', 'Game engines', 'Add-ons for Enfusion, Unity, Unreal Engine and Godot: the right files ignored and locked.')));
+}
+
 /** ctx: { parts: ['files', share?, ...path], legalLinks } */
 export async function render(app, ctx) {
   const mine = ++token;
@@ -54,8 +79,9 @@ export async function render(app, ctx) {
   const who = h('span.small.muted', { hidden: true });
   clear(app, h('main.center-page.wide',
     h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
-      h('div.row', who, h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
+      h('div.row', { style: { justifyContent: 'flex-end' } }, who, h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
     body, ctx.legalLinks()));
+  if (!landingSeen()) { clear(body, landing(() => render(app, ctx))); return; }
 
   let status;
   try { status = await filesApi('status'); } catch (err) { clear(body, errorBox(err)); return; }

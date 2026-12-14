@@ -625,6 +625,26 @@ async function historyDialog(share, filePath, name, refresh, relock) {
   }
 }
 
+// ---------- Forge Sync plans (seats on your team) ----------
+function plansCard() {
+  const mine = h('div', loading());
+  const tier = (name, price, what, on) => h('div.card', { style: { margin: '0', flex: '1 1 200px', borderColor: on ? 'var(--accent)' : '' } },
+    h('h3', { style: { margin: '0 0 4px' } }, name, on ? h('span.small', { style: { marginLeft: '8px', color: 'var(--accent)' } }, 'Your plan') : null),
+    h('div', { style: { fontSize: '22px', fontWeight: '700' } }, price), h('p.small.muted', what));
+  filesApi('myplan').then((p) => {
+    const lim = p.limit === null ? 'Unlimited seats' : `${p.used} of ${p.limit} seats used`;
+    clear(mine,
+      h('p', h('strong', p.plan === 'staff' ? 'Forge staff: unlimited seats.' : p.plan === 'team' ? 'Team plan. ' : 'Free plan. '), p.plan === 'staff' ? ` You have ${p.used} people on your teams.` : lim + '.'),
+      h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } },
+        tier('Free', '$0', `${p.free} seats: you plus ${p.free} teammates.`, p.plan === 'free'),
+        tier('Team', `${p.priceTeam} once`, `${p.team} seats. Pay once, keep it.`, p.plan === 'team'),
+        tier('Extra seats', `${p.priceExtra} each`, 'Once, on top of the Team plan.', false)),
+      p.plan === 'staff' ? null : h('p.small.muted', { style: { marginTop: '10px' } }, 'Online payment is coming soon. To upgrade now, message the Forge owner on Discord with your Discord user ID; your new seats show up in the app right away.'));
+  }).catch((e) => clear(mine, errorBox(e)));
+  return h('div.card', h('h2', 'Plans: seats on your team'),
+    h('p.muted', 'A seat is one person on your team (you do not count). Everyone keeps their seat until you remove them.'), mine);
+}
+
 // ---------- developers: Forge Sync app + access tokens ----------
 async function devPage(body, status) {
   const server = location.origin;
@@ -674,6 +694,7 @@ async function devPage(body, status) {
       h('p.small.muted', 'Easiest, with no Windows warning: open PowerShell, paste this line and press Enter. It downloads the newest installer, checks it and installs it.'),
       code('irm https://forgedashboard.org/downloads/install.ps1 | iex'),
       h('p.small.muted', 'If you use the download button instead, Windows may warn because the installer is not code-signed: choose More info, then Run anyway. After that the app updates itself without any warning.')),
+    plansCard(),
     h('div.card', h('h2', '2. Make an access token'),
       h('p.muted', 'A token lets the app act as you, with only the access you already have. You can revoke it any time.'),
       h('div.row.nowrap', label, make), created,

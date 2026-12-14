@@ -318,27 +318,31 @@ export async function render(body) {
   function plansAdminCard() {
     if (!d.canMoveStorage) return h('span');
     const card = h('div.card', h('h2', 'Forge Sync plans'),
-      h('p.muted', 'Free: 2 seats. Team plan ($15 once): 25 seats. Extra seats ($5 each) go on top of the Team plan. Website staff always have unlimited seats. Record a purchase here and it applies at once.'));
+      h('p.muted', 'Every team has its own plan. Free: 2 seats. Team plan ($15 once): 25 seats. Extra seats ($5 each) go on top of the Team plan. Website staff always have unlimited seats. Type the buyer\'s Discord ID, pick their team, and the purchase applies at once.'));
     const id = h('input', { type: 'text', placeholder: 'Discord user ID', maxlength: 20, inputmode: 'numeric', 'aria-label': 'Discord user ID' });
     const kind = h('select', { 'aria-label': 'What they bought' }, h('option', { value: 'team' }, 'Team plan (25 seats)'), h('option', { value: 'extra' }, 'Extra seats'), h('option', { value: 'remove' }, 'Remove their plan (back to free)'));
     const count = h('input', { type: 'number', min: 1, max: 1000, value: 1, style: { width: '80px' }, 'aria-label': 'How many extra seats' });
     const note = h('input', { type: 'text', placeholder: 'Note, e.g. PayPal receipt', maxlength: 120, 'aria-label': 'Note' });
     const list = h('div', loading());
-    const paint = (r) => clear(list, r.plans.length ? h('div.table-wrap', h('table', h('tbody', r.plans.map((p) => h('tr',
-      h('td', h('strong', p.name || p.id), h('div.small.muted', p.id)),
+    let TEAMS = [];
+    const team = h('select', { 'aria-label': 'Which team' }, h('option', { value: '' }, 'Type their Discord ID first'));
+    const fillTeams = () => { const ts = TEAMS.filter((t) => t.owner === id.value.trim()); clear(team, ts.length ? ts.map((t) => h('option', { value: t.id }, t.name)) : h('option', { value: '' }, id.value.trim() ? 'They have no team yet' : 'Type their Discord ID first')); };
+    id.addEventListener('input', fillTeams);
+    const paint = (r) => { TEAMS = r.teams || []; fillTeams(); return clear(list, r.plans.length ? h('div.table-wrap', h('table', h('tbody', r.plans.map((p) => h('tr',
+      h('td', h('strong', p.teamName || ''), h('div.small.muted', (p.name || p.id) + ' · ' + p.id)),
       h('td', p.team ? `Team${p.extra ? ' + ' + p.extra + ' extra' : ''}` : 'Free'),
       h('td.small.muted', `${p.used} of ${p.limit} seats used`),
-      h('td.small.muted', (p.history.slice(-1)[0] || {}).note || '')))))) : h('p.muted', 'Nobody has a paid plan yet.'));
+      h('td.small.muted', (p.history.slice(-1)[0] || {}).note || '')))))) : h('p.muted', 'Nobody has a paid plan yet.')); };
     filesAdmin('plans').then(paint).catch((e) => clear(list, errorBox(e)));
     const go = h('button.btn.primary', { type: 'button', onclick: async () => {
       const k = kind.value;
-      if (k === 'remove' && !await confirmDialog('Remove their plan?', 'They go back to 2 seats. Nobody is removed from their team, but they can not invite anyone new while they are over.', 'Remove')) return;
+      if (k === 'remove' && !await confirmDialog('Remove their plan?', 'That team goes back to 2 seats. Nobody is removed, but nobody new can be invited while it is over.', 'Remove')) return;
       go.disabled = true;
-      try { paint(await filesAdmin('plangrant', { user: id.value.trim(), kind: k, count: Number(count.value), note: note.value })); toast('Saved'); id.value = ''; note.value = ''; }
+      try { paint(await filesAdmin('plangrant', { team: team.value, kind: k, count: Number(count.value), note: note.value })); toast('Saved'); id.value = ''; note.value = ''; }
       catch (e) { toast(e.message, 'error'); }
       go.disabled = false;
     } }, 'Save');
-    card.append(h('div.row', { style: { flexWrap: 'wrap', gap: '8px' } }, id, kind, count, note, go), h('h3', { style: { marginTop: '14px' } }, 'Paid plans'), list);
+    card.append(h('div.row', { style: { flexWrap: 'wrap', gap: '8px' } }, id, team, kind, count, note, go), h('h3', { style: { marginTop: '14px' } }, 'Paid plans'), list);
     return card;
   }
 

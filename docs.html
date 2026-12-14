@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forge Docs</title>
+  <meta name="description" content="How to set up and use the Forge Discord bot: tickets, applications, moderation, auto-mod, logging, the web dashboard and every command.">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#121011">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="site-head-inner">
+    <a class="brand" href="/docs"><img src="/assets/forge-logo-128.webp" alt="" width="34" height="34">Forge</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/">Dashboard</a>
+    </nav>
+  </div>
+</header>
+
+<div class="doc-wrap">
+  <details class="toc" open>
+    <summary>On this page</summary>
+    <ol>
+      <li><a href="#start">Getting started</a></li>
+      <li><a href="#dashboard">Web dashboard</a></li>
+      <li><a href="#staff">Staff &amp; permissions</a></li>
+      <li><a href="#tickets">Tickets</a></li>
+      <li><a href="#applications">Applications</a></li>
+      <li><a href="#moderation">Moderation &amp; cases</a></li>
+      <li><a href="#automod">Auto-mod</a></li>
+      <li><a href="#verification">Verification</a></li>
+      <li><a href="#lists">Channel &amp; role lists</a></li>
+      <li><a href="#welcome">Welcome messages</a></li>
+      <li><a href="#suggestions">Suggestions</a></li>
+      <li><a href="#logging">Logging</a></li>
+      <li><a href="#community">Community tools</a></li>
+      <li><a href="#features">Turning features off</a></li>
+      <li><a href="#commands">Command reference</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+      <li><a href="#support">Support</a></li>
+    </ol>
+  </details>
+
+  <main class="doc">
+    <h1>Forge documentation</h1>
+    <p class="lead">Forge is a Discord bot for running a community: tickets, applications, moderation, auto-mod, logging and more. Everything can be set up with slash commands or from the web dashboard.</p>
+    <p class="meta">Last updated 22 November 2026</p>
+
+    <h2 id="start">Getting started</h2>
+    <ol class="steps">
+      <li><strong>Add Forge to your server</strong> and keep the permissions it asks for. Forge needs to manage channels and roles to make tickets, give roles and run auto-mod.</li>
+      <li><strong>Move Forge's role near the top</strong> in Server Settings &rsaquo; Roles. Forge can only give, take or moderate roles and members that sit <em>below</em> its own role.</li>
+      <li><strong>Create the log channels</strong> with <code>/setup logs</code>. It makes a category with one channel per log type and links them all.</li>
+      <li><strong>Choose your staff roles</strong> with <code>/roles staff add</code>, or on the dashboard's Staff roles page.</li>
+      <li><strong>Post a ticket panel</strong> from the dashboard's Tickets page, or with <code>/panel ticket</code>.</li>
+      <li><strong>Check everything</strong> with <code>/config check</code>. It lists any missing channel, role or permission.</li>
+    </ol>
+    <p>Type <code>/guide</code> in Discord for an in-server version of this guide, or <code>/help</code> for every command on one page.</p>
+
+    <h2 id="dashboard">Web dashboard</h2>
+    <p>The dashboard at <a href="/">this website</a> does everything the slash commands do, with pickers instead of IDs.</p>
+    <ul>
+      <li><strong>Log in with Discord.</strong> Forge only reads your Discord ID, name and picture. It never sees your password, email or messages.</li>
+      <li><strong>Pick a server.</strong> You see every server you share with Forge. You can manage a server if Forge counts you as staff there (see <a href="#staff">Staff &amp; permissions</a>).</li>
+      <li><strong>Same rules as Discord.</strong> Each action is checked by the bot exactly like the slash command would be, so nobody can do more on the website than in Discord.</li>
+      <li><strong>Every change is logged</strong> to the server's command log channel with who made it.</li>
+    </ul>
+    <p>Pages: Overview, Settings, Staff roles, Features, Tickets, Applications, Welcome, Suggestions, Other panels, Moderation, Send message, Logs, All commands and Bot. <strong>Logs</strong> shows closed ticket transcripts (kept 30 days; confidential ones only to the server owner and the roles handling them), cases, deleted and edited messages, Forge's activity log and every setting change. <strong>All commands</strong> turns every slash command into a form. The only things that need Discord itself are pop-up forms and file uploads.</p>
+
+    <h2 id="staff">Staff &amp; permissions</h2>
+    <p>Forge treats someone as <strong>staff</strong> if they have Administrator or Manage Server, or a role in one of these groups:</p>
+    <table>
+      <thead><tr><th>Group</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Admin</td><td>Full access to Forge's staff commands.</td></tr>
+        <tr><td>Senior</td><td>Staff access; pinged on kicks and bans; shown as "Senior" in case logs.</td></tr>
+        <tr><td>Owner</td><td>Staff access; pinged on kicks and bans; shown as "Owner" in case logs.</td></tr>
+        <tr><td>Trusted</td><td>Not staff, but skips every auto-mod filter.</td></tr>
+        <tr><td>Ticket</td><td>Can see, answer and close tickets, and is pinged on new ones.</td></tr>
+      </tbody>
+    </table>
+    <p>Some commands also need a Discord permission, the same as any bot. For example, <code>/config</code> needs Manage Server. Server admins can change who sees each command in Server Settings &rsaquo; Integrations &rsaquo; Forge.</p>
+
+    <h2 id="tickets">Tickets</h2>
+    <p>Members click a button, fill in a short form, and get a private channel with your support team.</p>
+    <h3>Buttons and panels</h3>
+    <ul>
+      <li><strong>Buttons</strong> (dashboard &rsaquo; Tickets &rsaquo; Buttons) are your ticket types. Each has its own text, emoji, color, up to 5 form questions, category, support roles, channel name and welcome message. Questions can be <strong>short text</strong>, <strong>long text</strong>, <strong>Yes / No</strong>, <strong>multiple choice</strong> (pick one, or allow several) or <strong>image upload</strong> (up to 10 images). Uploaded images are posted in the ticket.</li>
+      <li><strong>Confidential buttons</strong> (for example the ready-made <strong>🚨 Report staff</strong> button): only the member, the server owner and the roles you pick can see and close the ticket; only those roles are pinged, and the transcript goes to the server owner instead of the shared transcript channel. Note that anyone with Discord's <em>Administrator</em> permission can see every channel, so give your report handlers roles without Administrator.</li>
+      <li>Panels only choose <em>which</em> buttons they show and in what order. To change what a button says or asks, edit it in the Buttons tab.</li>
+      <li><strong>Panels</strong> are the Discord messages members click on. A panel shows any of your buttons, either as buttons or as a dropdown menu. One button can be on several panels.</li>
+      <li>Saving a button updates every posted panel that uses it. Posting a panel again in the same channel edits the existing message instead of making a new one.</li>
+      <li>Each button has a limit on how many open tickets one member can have (default 1).</li>
+    </ul>
+    <p>Welcome message placeholders: <code>{user}</code> the member, <code>{number}</code> ticket number, <code>{type}</code> the button's text.</p>
+    <h3>Built-in panel</h3>
+    <p><code>/panel ticket</code> posts Forge's ready-made panel: Open Ticket, Report a Bug and a confidential Report Staff button, each with a screenshot upload. Staff reports can only be seen and closed by the server owner. Members can also post images in their ticket at any time.</p>
+    <h3>Closing tickets</h3>
+    <p>Staff click <strong>Close Ticket</strong> in the channel, or close it from the dashboard's Open tickets tab. Forge saves a text transcript and posts it, with any images, to the <code>ticket-log-channel</code>. It also DMs the transcript to the member, then deletes the channel. Transcript files are kept for 30 days.</p>
+    <p>Staff can open a ticket with a member directly with <code>/ticket open</code>.</p>
+
+    <h2 id="applications">Applications</h2>
+    <ol class="steps">
+      <li>Create an application on the dashboard (Applications), with its questions. Each question is <strong>short text</strong>, <strong>long text</strong>, <strong>Yes / No</strong> (answered with buttons), <strong>image upload</strong> or <strong>multiple choice</strong> (answered from a menu; you can allow picking more than one). Yes / No questions can also ask a follow-up, such as "Why not?" after a No. Questions can be optional; members type <code>skip</code> to leave those blank.</li>
+      <li>Pick the channel where finished applications go, the roles to give on accept, and roles to take away on accept or deny.</li>
+      <li>Post the application panel. Members pick an application from its dropdown, then choose <strong>Fill out in DMs</strong> or <strong>Fill out on website</strong>.</li>
+      <li><strong>In DMs</strong>, Forge asks the questions one at a time (10 minutes per answer; their DMs must be open). <strong>On the website</strong>, they log in with Discord and answer everything on one page. Add an <strong>image upload</strong> question to ask for screenshots; images are attached to the staff post.</li>
+      <li>Staff get the answers with <strong>Accept</strong>, <strong>Deny</strong> and <strong>Ask for more info</strong> buttons. Accept or deny gives or removes the roles and DMs the member the result. <strong>Ask for more info</strong> lets staff type a question; Forge DMs it to the member, and when they reply, the application is posted again with all their answers plus the question and their reply. Members have 7 days to answer.</li>
+    </ol>
+
+    <h2 id="moderation">Moderation &amp; cases</h2>
+    <p>Every action creates a numbered <strong>case</strong>, DMs the member the reason (when their DMs are open), and posts to the <code>case-log-channel</code>.</p>
+    <table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>/warn</code></td><td>Formal warning.</td></tr>
+        <tr><td><code>/timeout</code>, <code>/untimeout</code></td><td>Discord timeout for hours and minutes, or lift it early.</td></tr>
+        <tr><td><code>/kick</code></td><td>Remove from the server (they can rejoin).</td></tr>
+        <tr><td><code>/ban</code>, <code>/unban</code></td><td>Ban, optionally deleting their recent messages; unban by user ID.</td></tr>
+        <tr><td><code>/tempban</code></td><td>Ban that lifts itself after the time you set.</td></tr>
+        <tr><td><code>/purge</code></td><td>Bulk-delete recent messages, optionally from one member. Staff can also type <code>?purge 10</code>.</td></tr>
+        <tr><td><code>/lockdown</code></td><td>Stop or allow @everyone sending messages in a channel (an emergency switch for raids).</td></tr>
+        <tr><td><code>/case</code></td><td>List a member's cases, fix a reason, or delete a case.</td></tr>
+        <tr><td><code>/history</code></td><td>A member's record: account age, cases, and recent deleted or edited messages.</td></tr>
+      </tbody>
+    </table>
+    <p>Bans, kicks and timeouts done through Discord's own menus also become cases (the "Track Discord-menu actions" feature). Staff can't act on someone with an equal or higher role.</p>
+
+    <h2 id="automod">Auto-mod</h2>
+    <p>Members with Administrator or a Trusted role are skipped.</p>
+    <ul>
+      <li><strong>Mass mentions</strong>: messages pinging 5 or more users or roles are deleted.</li>
+      <li><strong>Invite links</strong>: invites to other Discord servers are deleted.</li>
+      <li><strong>Link filter</strong>: links are deleted unless the site is on the allowed list (<code>/linkwhitelist</code> or dashboard &rsaquo; Settings). GIFs are always allowed. Links are always allowed in the <strong>link-allowed channels</strong>.</li>
+      <li><strong>Auto-mod-free channels</strong>: no auto-mod filter runs in these channels at all.</li>
+      <li><strong>Spam</strong>: 5 or more messages in 6 seconds are deleted and the member gets a 5-minute timeout.</li>
+      <li><strong>Honeypot</strong>: anyone who posts in a <strong>honeypot channel</strong> (a trap channel only bots and raiders use) gets a 24-hour tempban.</li>
+      <li><strong>VPN flag</strong>: if you use the Double Counter bot, members it blocks for VPN use are given a "Flagged" role.</li>
+    </ul>
+
+    <h2 id="verification">Verification</h2>
+    <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Set them on the dashboard's Other panels page.</p>
+
+    <h2 id="lists">Lists of channels and roles</h2>
+    <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (Settings, Staff roles, Other panels) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>
+
+    <h2 id="welcome">Welcome messages</h2>
+    <p>Forge posts a welcome message and a picture card when someone joins. Set the channel and text with <code>/welcome</code> or on the dashboard. Use <code>/welcome banner</code> to upload your own card background.</p>
+    <p>Placeholders: <code>{member}</code> the new member, <code>{count}</code> member count, <code>{ordinal}</code> for example 42nd.</p>
+
+    <h2 id="suggestions">Suggestions</h2>
+    <p>Members submit ideas with <code>/suggest</code> or the panel from <code>/panel suggestion</code>. Ideas are posted in the <code>suggestion-channel</code> for voting. Staff set a status (Under Review, Planned, Accepted, Declined, Needs More Information) with <code>/suggestion status</code> or on the dashboard. That updates the post and tells the member.</p>
+
+    <h2 id="logging">Logging</h2>
+    <p><code>/setup logs</code> creates all of these. Leave one empty, or turn it off under Features, to stop that log.</p>
+    <table>
+      <thead><tr><th>Log channel</th><th>What it shows</th></tr></thead>
+      <tbody>
+        <tr><td>message-log-channel</td><td>Deleted and edited messages.</td></tr>
+        <tr><td>member-log-channel</td><td>Nickname, role, avatar and username changes.</td></tr>
+        <tr><td>joinleave-log-channel</td><td>Members joining and leaving.</td></tr>
+        <tr><td>server-log-channel</td><td>Channel, role and invite changes, and lockdowns.</td></tr>
+        <tr><td>voice-log-channel</td><td>Voice joins, leaves and moves.</td></tr>
+        <tr><td>boost-log-channel</td><td>Server boosts.</td></tr>
+        <tr><td>command-log-channel</td><td>Staff commands, auto-mod actions and dashboard changes.</td></tr>
+        <tr><td>case-log-channel</td><td>Every moderation case.</td></tr>
+        <tr><td>ticket-log-channel</td><td>Closed ticket transcripts.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="community">Community tools</h2>
+    <ul>
+      <li><strong>Auto roles</strong>: roles given to everyone who joins (<code>/roles auto</code>).</li>
+      <li><strong>Reaction roles</strong>: react to a message to get a role (<code>/roles reaction</code>).</li>
+      <li><strong>Mass roles</strong>: add or remove a role from many members at once (<code>/roles mass</code>).</li>
+      <li><strong>Invite tracking</strong>: who invited whom, with a leaderboard channel and an optional top-inviter role (<code>/invite</code>).</li>
+      <li><strong>Stats counters</strong>: voice channels whose names show live Members, Online and Bots counts (<code>/setup stats</code>).</li>
+      <li><strong>Temp voice</strong>: join a trigger channel to get your own voice channel, with buttons to rename it, set a user limit, and choose who can join.</li>
+      <li><strong>Channel style</strong>: fonts, capitals and spacers for channel names (<code>/style</code>), and <code>/font</code> to turn any text into a fancy font.</li>
+      <li><strong>Backups</strong>: a snapshot of each server's Forge settings and records every 12 hours. Save one now with <code>/bot backup create</code>.</li>
+    </ul>
+
+    <h2 id="features">Turning features off</h2>
+    <p>Every automatic feature can be switched off per server with <code>/features disable</code> or on the dashboard's Features page. This covers each auto-mod filter, each log, welcome messages, verification, invite tracking, temp voice and more. Everything is on until you turn it off.</p>
+
+    <h2 id="commands">Command reference</h2>
+    <p>Commands marked <em>Manage Server</em> are hidden from members without that permission by default.</p>
+    <table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>/help</code>, <code>/guide</code></td><td>Every command on one page; the full in-server guide.</td></tr>
+        <tr><td><code>/config</code></td><td><em>Manage Server.</em> View, set, reset and check settings (<code>view</code>, <code>channel</code>, <code>category</code>, <code>role</code>, <code>text</code>, <code>reset</code>, <code>remove</code>, <code>list-add</code>, <code>list-remove</code>, <code>check</code>).</td></tr>
+        <tr><td><code>/setup</code></td><td><em>Manage Server.</em> One-click <code>logs</code>, <code>stats</code> and <code>suggestions</code> channels.</td></tr>
+        <tr><td><code>/features</code></td><td><em>Manage Server.</em> <code>list</code>, <code>enable</code> and <code>disable</code> automatic features.</td></tr>
+        <tr><td><code>/panel</code></td><td><em>Manage Server.</em> Post the <code>ticket</code>, <code>verify</code>, <code>info</code> or <code>suggestion</code> panel.</td></tr>
+        <tr><td><code>/ticket open</code></td><td><em>Manage Server.</em> Open a ticket with a member.</td></tr>
+        <tr><td><code>/application</code></td><td><em>Manage Server.</em> Manage application <code>panel</code>s and <code>question</code>s. Members apply from the posted panel.</td></tr>
+        <tr><td><code>/roles</code></td><td><em>Manage Roles.</em> <code>staff</code>, <code>auto</code>, <code>reaction</code> and <code>mass</code> roles.</td></tr>
+        <tr><td><code>/welcome</code></td><td><em>Manage Server.</em> <code>test</code>, <code>channel</code>, <code>message</code>, <code>banner</code>, <code>banner-reset</code>, <code>card</code>.</td></tr>
+        <tr><td><code>/style</code></td><td><em>Manage Channels.</em> Channel-name fonts, capitals, spacers, category frames and <code>apply</code>.</td></tr>
+        <tr><td><code>/linkwhitelist</code></td><td><em>Administrator.</em> Websites the link filter allows.</td></tr>
+        <tr><td><code>/invite</code></td><td><em>Manage Server.</em> Invite leaderboard <code>setup</code>, <code>info</code> and <code>leaderboard</code>.</td></tr>
+        <tr><td><code>/warn</code> <code>/timeout</code> <code>/untimeout</code> <code>/kick</code> <code>/ban</code> <code>/unban</code> <code>/tempban</code> <code>/purge</code> <code>/lockdown</code></td><td>Staff moderation (see <a href="#moderation">Moderation</a>).</td></tr>
+        <tr><td><code>/case</code>, <code>/history</code></td><td>Staff: case records and member history.</td></tr>
+        <tr><td><code>/suggest</code></td><td>Anyone: submit a suggestion.</td></tr>
+        <tr><td><code>/suggestion status</code></td><td>Staff: set a suggestion's status.</td></tr>
+        <tr><td><code>/font</code></td><td>Anyone: turn text into a fancy font.</td></tr>
+        <tr><td><code>/bot</code></td><td><em>Manage Server.</em> The bot's <code>profile</code> picture and banner in this server, and <code>backup</code>s. <code>restart</code> and <code>update</code> are for the bot owner only.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="troubleshooting">Troubleshooting</h2>
+    <h3>"Missing permissions" or a role isn't given</h3>
+    <p>Move Forge's role above the roles it needs to give or remove, and above members it moderates. Then run <code>/config check</code>.</p>
+    <h3>Closed tickets have no transcript post</h3>
+    <p>Set the <code>ticket-log-channel</code> (dashboard &rsaquo; Tickets &rsaquo; Defaults) and make sure Forge can send messages and attach files there.</p>
+    <h3>A member can't start an application</h3>
+    <p>Their DMs from server members are closed. They can turn them on in the server's Privacy Settings and try again.</p>
+    <h3>A log channel stays empty</h3>
+    <p>Check that the log is set on the Settings page and switched on under Features, and that Forge has the View Audit Log permission.</p>
+    <h3>A command says "not available yet"</h3>
+    <p>Forge was just updated. Wait a minute for it to restart and try again.</p>
+
+    <h2 id="support">Support</h2>
+    <p>Questions, bugs or ideas: join the Forge support server at <a href="https://discord.gg/bspQetBDsj" rel="noopener">discord.gg/bspQetBDsj</a>.</p>
+  </main>
+</div>
+
+<footer class="site-foot">
+  <div class="site-foot-inner">
+    <span>Forge Development Team. Not affiliated with Discord Inc.</span>
+    <nav class="site-nav" aria-label="Footer"><a href="/docs">Docs</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav>
+  </div>
+</footer>
+</body>
+</html>

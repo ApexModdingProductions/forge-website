@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forge Privacy Policy</title>
+  <meta name="description" content="What information the Forge Discord bot and its dashboard collect, why, how long it is kept, and how to have it removed.">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#121011">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="site-head-inner">
+    <a class="brand" href="/docs"><img src="/assets/forge-logo-128.webp" alt="" width="34" height="34">Forge</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/privacy" aria-current="page">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/">Dashboard</a>
+    </nav>
+  </div>
+</header>
+
+<div class="doc-wrap single">
+  <main class="doc">
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective 22 November 2026</p>
+    <p class="lead">This policy explains what information the Forge Discord bot ("Forge") and the Forge dashboard website collect, why, how long it is kept, and how you can have it removed. Forge is run by the Forge Development Team ("we", "us").</p>
+
+    <div class="callout"><strong>In short:</strong> Forge stores what it needs to run its features in your server: settings, moderation cases, tickets, logs and similar records. Some of these include message text. We don't sell data, show ads, or use your data to train AI. The dashboard only learns your Discord ID, name and picture.</div>
+
+    <h2 id="scope">1. What this policy covers</h2>
+    <p>This policy covers the Forge bot in any Discord server it is added to, and the Forge dashboard website. Discord itself is run by Discord Inc. under its own <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>. Server owners and staff decide how Forge is set up in their server, including which channels it logs to and who can see those logs.</p>
+
+    <h2 id="collect">2. Information Forge collects</h2>
+    <h3>Server information and settings</h3>
+    <p>The server's ID, name, owner ID and member count. Also the settings staff choose, such as which channels and roles Forge uses and which features are on. Channels and roles are stored as Discord IDs.</p>
+
+    <h3>Messages</h3>
+    <ul>
+      <li><strong>Auto-mod.</strong> Forge reads new messages in channels it can see, to check for spam, mass mentions, invite links and blocked links. These checks happen as the message arrives. The message is not saved for this purpose.</li>
+      <li><strong>Recent message memory.</strong> Forge keeps the last 20 messages per channel (up to 3,000 in total) in memory, so it can show what a message said after it is deleted or edited. This memory is never written to disk and is cleared whenever Forge restarts.</li>
+      <li><strong>Deleted and edited message history.</strong> When a message is deleted or edited, Forge saves its author, text, attachment links and time, so staff can look it up with <code>/history</code>. It keeps the 25 most recent per member, per server. The same details are posted to the server's message log channel if one is set.</li>
+    </ul>
+
+    <h3>Moderation records</h3>
+    <p>For warnings, timeouts, kicks, bans, tempbans, unbans and purges: the member's Discord ID and username, the moderator's ID and username, the reason, the duration and the time. Temporary bans also store when they end. Moderation done through Discord's own menus is recorded the same way if that feature is on.</p>
+
+    <h3>Tickets</h3>
+    <p>Who opened the ticket, the ticket type, its number, and the answers to the ticket form. When a ticket is closed, Forge creates a transcript: every message in the ticket channel, with author names and IDs, times and attachment links. The transcript is saved as a file and posted, with any images, to the server's ticket log channel. It is also sent to the member who opened the ticket. Confidential staff reports are sent only to the server owner.</p>
+
+    <h3>Applications</h3>
+    <p>When a member applies, Forge sends the questions by direct message. The answers are held in memory until the application is finished (at most 10 minutes per answer), then posted to the server's application channel for staff. Forge does not keep its own copy once they are posted.</p>
+
+    <h3>Other features</h3>
+    <ul>
+      <li><strong>Suggestions:</strong> the author's ID and username, the suggestion text, and its status.</li>
+      <li><strong>Invite tracking:</strong> which invite a member joined with, who created it, and invite counts for the leaderboard.</li>
+      <li><strong>Member and server events:</strong> joins, leaves, nickname, role, avatar and username changes, voice channel moves, boosts, and channel and role changes. These are posted to the server's log channels, and a one-line summary is kept in a log file on our computer.</li>
+      <li><strong>Online counts:</strong> Forge uses members' online or offline status only to count how many are online for the stats channels. Status is not saved.</li>
+      <li><strong>Welcome cards:</strong> Forge downloads the new member's avatar to draw the welcome image. The avatar is not saved.</li>
+      <li><strong>Reaction roles, auto roles, temporary voice channels:</strong> the role, emoji, message and channel IDs needed for them to work, and who owns each temporary voice channel.</li>
+      <li><strong>VPN flag:</strong> if a server uses the separate Double Counter bot, Forge reads Double Counter's notices to flag members it blocked.</li>
+    </ul>
+
+    <h3>The dashboard website</h3>
+    <ul>
+      <li><strong>Discord login.</strong> You log in with Discord's "identify" permission only. Forge receives your Discord ID, username, display name and profile picture. It does not receive your email, password, server list or messages. The access token from Discord is used once, then canceled straight away and never stored.</li>
+      <li><strong>Cookies.</strong> A login cookie containing a random ID that keeps you logged in, and a short-lived cookie that protects the login step. There are no advertising or tracking cookies, and no analytics.</li>
+      <li><strong>Changes you make.</strong> Changes on the dashboard are recorded with your Discord username and ID in that server's logs and command log channel, the same as slash commands.</li>
+    </ul>
+
+    <h2 id="use">3. How we use it</h2>
+    <p>Only to run Forge's features for the server it came from: moderation, tickets, applications, logging, auto-mod, welcome messages, statistics, and the dashboard. We do not sell or rent data, show advertising, build profiles of people across servers, or use any of this data to train AI models.</p>
+
+    <h2 id="sharing">4. Who can see it</h2>
+    <ul>
+      <li><strong>Server staff.</strong> Logs, cases, transcripts and history are shown to the staff of the server they came from, in the channels that server chooses. One server's data is never shown in another server.</li>
+      <li><strong>The member concerned.</strong> For example, a moderation DM or their own ticket transcript.</li>
+      <li><strong>Discord.</strong> Everything Forge posts goes through Discord.</li>
+      <li><strong>Network provider.</strong> The dashboard is reached through Tailscale, which carries the encrypted connection between your browser and our computer.</li>
+      <li><strong>When required by law,</strong> or to protect people from harm.</li>
+    </ul>
+
+    <h2 id="storage">5. Where it is stored and how it is protected</h2>
+    <p>Forge's data is stored on a computer run by the Forge Development Team, in a separate folder for each server. The link between the dashboard and the bot only works on that computer and needs a secret key. The dashboard uses an encrypted (HTTPS) connection. No system is perfectly secure, but we only keep what Forge needs.</p>
+
+    <h2 id="retention">6. How long it is kept</h2>
+    <table>
+      <thead><tr><th>Information</th><th>Kept for</th></tr></thead>
+      <tbody>
+        <tr><td>Recent message memory</td><td>Until Forge restarts (memory only)</td></tr>
+        <tr><td>Deleted and edited message history</td><td>The 25 most recent per member per server. Older ones are replaced.</td></tr>
+        <tr><td>Ticket transcript files</td><td>30 days, then deleted automatically</td></tr>
+        <tr><td>Application answers in progress</td><td>Until the application is finished or times out</td></tr>
+        <tr><td>Settings, cases, suggestions, invite data and role setups</td><td>Until server staff delete them, or until you ask us to remove them</td></tr>
+        <tr><td>Event log files on our computer</td><td>Until removed by us, or on request</td></tr>
+        <tr><td>Backup snapshot</td><td>One per server, replaced every 12 hours</td></tr>
+        <tr><td>Dashboard login</td><td>14 days after you last use it, or until you log out</td></tr>
+      </tbody>
+    </table>
+    <p>If Forge is removed from a server, that server's data is kept in case Forge is added back. The server owner can ask us to delete it at any time.</p>
+    <p>Messages Forge has already posted in a server's channels (logs, transcripts, cases) are controlled by that server's staff. Deleting Forge's own records does not remove those posts.</p>
+
+    <h2 id="choices">7. Your choices</h2>
+    <ul>
+      <li><strong>Server staff</strong> can turn off any automatic feature with <code>/features</code> or on the dashboard, clear settings, and delete cases.</li>
+      <li><strong>Anyone</strong> can ask what Forge has stored about them, or ask for it to be corrected or deleted. Contact us in the support server (below). We answer within 30 days. We may need to confirm you own the Discord account first.</li>
+      <li>Leaving a server stops Forge collecting anything new about you in that server.</li>
+    </ul>
+    <p>Depending on where you live, you may have further rights under local law, such as the right to complain to your data protection authority.</p>
+
+    <h2 id="children">8. Children</h2>
+    <p>Forge is meant for people who are old enough to use Discord: at least 13, or older where local law requires. We don't knowingly collect information from younger children. If you think we have, contact us and we will delete it.</p>
+
+    <h2 id="changes">9. Changes to this policy</h2>
+    <p>If this policy changes, we will update the date at the top and announce meaningful changes in the Forge support server.</p>
+
+    <h2 id="contact">10. Contact</h2>
+    <p>Join the Forge support server at <a href="https://discord.gg/bspQetBDsj" rel="noopener">discord.gg/bspQetBDsj</a> and open a ticket, or message a member of the Forge Development Team.</p>
+  </main>
+</div>
+
+<footer class="site-foot">
+  <div class="site-foot-inner">
+    <span>Forge Development Team. Not affiliated with Discord Inc.</span>
+    <nav class="site-nav" aria-label="Footer"><a href="/docs">Docs</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav>
+  </div>
+</footer>
+</body>
+</html>

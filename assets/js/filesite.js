@@ -1,0 +1,599 @@
+// Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
+import { filesApi } from './api.js';
+import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
+
+const MODE_LABEL = { read: 'Read only', write: 'Upload allowed', full: 'Full access' };
+const TEXT_EXT = /\.(txt|md|json|js|mjs|ts|css|html?|xml|ya?ml|log|ini|cfg|conf|csv|py|c|h|cpp|cs|java|lua|bat|ps1|sh|toml|sql|enfusion|c4d)$/i;
+
+const fmtSize = (n) => {
+  if (!n) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`;
+};
+const fmtDate = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const joinPath = (a, b) => [a, b].filter(Boolean).join('/');
+const encPath = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+let token = 0;
+
+/** ctx: { parts: ['files', share?, ...path], legalLinks } */
+export async function render(app, ctx) {
+  const mine = ++token;
+  document.title = 'File sharing · Forge';
+  const body = h('div', loading('Checking…'));
+  const lockBtn = h('button.btn.ghost.sm', { type: 'button', hidden: true }, icon('lock'), 'Lock');
+  const who = h('span.small.muted', { hidden: true });
+  clear(app, h('main.center-page.wide',
+    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge File Sharing'),
+      h('div.row', who, h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
+    body, ctx.legalLinks()));
+
+  let status;
+  try { status = await filesApi('status'); } catch (err) { clear(body, errorBox(err)); return; }
+  if (mine !== token) return;
+
+  if (!status.unlocked) {
+    return signIn(body, status, () => render(app, ctx));
+  }
+
+  if (status.via === 'passcode') {
+    lockBtn.hidden = false;
+    lockBtn.onclick = async () => { try { await filesApi('lock'); } catch {} render(app, ctx); };
+  } else if (status.user) { who.textContent = status.user.name; who.hidden = false; }
+  const relock = () => { toast('Your access ran out. Sign in or enter the passcode again.', 'error'); render(app, ctx); };
+  const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
+  const share = status.shares.find(s => s.id === shareId);
+  if (shareId === 'dev') return devPage(body, status);
+  if (!share) return shareList(body, status);
+  await browser(body, status, share, pathParts.join('/'), () => mine === token, relock);
+}
+
+// ---------- sign in: Discord first, passcode for temporary guests ----------
+function signIn(body, status, done) {
+  const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
+  const blocks = [];
+  if (status.user) {
+    blocks.push(h('div.card.passcode', h('h2', 'You are not on the list'),
+      h('p', `You are signed in as ${status.user.name}, but the owner has not given this account file access.`),
+      h('p.muted', `Send the owner your Discord user ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
+  } else {
+    blocks.push(h('div.card.passcode', h('h2', 'Sign in'),
+      h('p.muted', 'People the owner has added get in with their Discord account.'),
+      h('a.btn.big.discord-login', { href: here }, 'Sign in with Discord')));
+  }
+  if (status.passcode) blocks.push(passcodeCard(status, done));
+  clear(body, h('div.passcode-wrap.stack', blocks));
+}
+
+function passcodeCard(status, done) {
+  const input = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Passcode', 'aria-label': 'Passcode', maxlength: 100 });
+  const msg = h('div.notice.danger', { hidden: true, role: 'alert' });
+  const btn = h('button.btn.primary.big', { type: 'submit' }, icon('key'), 'Unlock');
+  return h('form.card.passcode', {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      msg.hidden = true;
+      btn.disabled = true;
+      try { await filesApi('unlock', { code: input.value }); input.value = ''; done(); return; }
+      catch (err) { msg.textContent = err.message; msg.hidden = false; input.select(); }
+      btn.disabled = false;
+    }
+  },
+  h('h2', 'Temporary access'),
+  status.welcome ? h('p', status.welcome) : h('p.muted', 'Have a passcode from the owner? Enter it here.'),
+  msg, input, btn);
+}
+
+
+// ---------- share list ----------
+function shareList(body, status) {
+  clear(body,
+    h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
+      status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSync.exe', download: 'Forge Sync.exe' }, icon('download'), 'Download Forge Sync (Windows app)'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
+    h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
+      h('span.fs-icon', icon(s.scoped || s.home || s.members ? 'folder' : s.builtin ? 'upload' : 'drive')),
+      h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))));
+}
+
+// ---------- browser ----------
+async function browser(body, status, share, dirPath, current, relock) {
+  const canWrite = share.mode === 'write' || share.mode === 'full';
+  const canFull = share.mode === 'full';
+  const here = (p) => `#/files/${encodeURIComponent(share.id)}${p ? '/' + encPath(p) : ''}`;
+  const dl = (p) => `/files/dl?share=${encodeURIComponent(share.id)}&path=${encodeURIComponent(p)}`;
+  const fail = (err) => { if (err.status === 401) relock(); else toast(err.message, 'error'); };
+
+  let data;
+  try { data = await filesApi('list', { share: share.id, path: dirPath }); } catch (err) {
+    if (err.status === 401) return relock();
+    clear(body, h('p', h('a', { href: '#/files' }, '← All shared folders')), errorBox(err));
+    return;
+  }
+  if (!current()) return;
+
+  const segs = data.path ? data.path.split('/') : [];
+  const crumbs = h('nav.fs-crumbs', { 'aria-label': 'Folder path' },
+    h('a', { href: '#/files' }, 'Shared'), ' / ',
+    h('a', { href: here('') }, share.name),
+    segs.map((s, i) => [' / ', h('a', { href: here(segs.slice(0, i + 1).join('/')) }, s)]));
+
+  const refresh = () => browser(body, status, share, dirPath, current, relock);
+
+  const progress = h('div.fs-progress', { hidden: true });
+  const asItems = (files) => files.map(f => ({ file: f, rel: f.webkitRelativePath || f.name }));
+  const fileInput = h('input', { type: 'file', multiple: true, hidden: true, onchange: () => { startUploads(asItems([...fileInput.files])); fileInput.value = ''; } });
+  const folderInput = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, onchange: () => { startUploads(asItems([...folderInput.files])); folderInput.value = ''; } });
+
+  async function startUploads(files) { // files: [{ file, rel }], rel = path inside what was dropped, e.g. "My folder/src/a.js"
+    if (!files.length) return;
+    progress.hidden = false;
+    let okCount = 0, versioned = 0;
+    for (const { file: f, rel } of files) {
+      const relSegs = String(rel || f.name).split('/').filter(Boolean);
+      relSegs.pop();
+      const target = joinPath(data.path, relSegs.join('/'));
+      const bar = h('div.fs-bar', h('span'));
+      const row = h('div.fs-prog-row', h('span.small', `${relSegs.length ? relSegs.join('/') + '/' : ''}${f.name} (${fmtSize(f.size)})`), bar);
+      add(progress, row);
+      try {
+        const r = await uploadFile(f, share.id, target, (pct) => { bar.firstChild.style.width = `${pct}%`; });
+        bar.firstChild.style.width = '100%'; row.classList.add('done'); okCount++;
+        if (r.replaced) { versioned++; row.append(h('span.small.muted', `Saved as version ${r.version} (the older one is kept)`)); }
+      } catch (err) {
+        row.classList.add('bad'); row.append(h('span.small', err.message));
+        if (err.status === 401) return relock();
+      }
+    }
+    if (okCount) toast(`Uploaded ${okCount} file${okCount === 1 ? '' : 's'}${versioned ? `, ${versioned} as a new version` : ''}`);
+    setTimeout(refresh, okCount === files.length ? 600 : 2500);
+  }
+
+  const usage = h('span.badge', 'Space: …');
+  if (share.id === 'home') filesApi('usage').then(u => { usage.textContent = `Space: ${fmtSize(u.usedBytes)} of ${u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB'}`; }).catch(() => { usage.hidden = true; });
+  const toolbar = h('div.row.fs-tools',
+    canWrite ? h('button.btn.primary', { type: 'button', onclick: () => fileInput.click() }, icon('upload'), 'Upload files') : null,
+    canWrite ? h('button.btn', { type: 'button', title: 'Upload a whole folder, keeping its structure', onclick: () => folderInput.click() }, icon('upload'), 'Upload folder') : null,
+    canWrite ? h('button.btn', { type: 'button', onclick: newFolder }, icon('plus'), 'New folder') : null,
+    h('a.btn', { href: dl(data.path), title: 'Download this whole folder as a .zip' }, icon('download'), 'Download folder (.zip)'),
+    status.canShare && (share.id === 'storage' || share.id === 'home') && data.path ? h('button.btn', { type: 'button', onclick: () => shareDialog(share, data.path, status) }, icon('link'), 'Share this folder') : null,
+    share.id === 'home' ? usage : null,
+    h('span.badge' + (canFull ? '.warn' : canWrite ? '.accent' : ''), MODE_LABEL[share.mode]));
+
+  async function newFolder() {
+    const name = await promptName('New folder', 'Folder name', '');
+    if (!name) return;
+    try { await filesApi('mkdir', { share: share.id, path: data.path, name }); toast('Folder created'); refresh(); } catch (err) { fail(err); }
+  }
+
+  const rows = data.entries.map(e => {
+    const full = joinPath(data.path, e.name);
+    const name = e.dir
+      ? h('a.fs-name', { href: here(full) }, icon('folder'), e.name)
+      : h('span.fs-name', icon('file'), e.name, e.v ? h('span.badge.accent.fs-vbadge', { title: `${e.vcount} versions` }, `v${e.v}`) : null);
+    const actions = h('div.row.fs-actions',
+      !e.dir && TEXT_EXT.test(e.name) && e.size < 20 * 1024 * 1024 ? h('button.btn.ghost.sm', { type: 'button', onclick: () => view(full, e) }, 'View') : null,
+      !e.dir ? h('button.btn.ghost.sm', { type: 'button', title: 'Version history', 'aria-label': `History of ${e.name}`, onclick: () => historyDialog(share, full, e.name, refresh, relock) }, icon('clock'), e.vcount ? `History (${e.vcount})` : 'History') : null,
+      e.dir && status.canShare && (share.id === 'storage' || share.id === 'home') ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this folder with people or a link', 'aria-label': `Share ${e.name}`, onclick: () => shareDialog(share, full, status) }, icon('link'), 'Share') : null,
+      !e.dir && status.canShare && (share.id === 'storage' || share.id === 'home') ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this file with a link and passcode', 'aria-label': `Share ${e.name}`, onclick: () => fileShareDialog(share, full) }, icon('link'), 'Share') : null,
+      h('a.btn.ghost.sm', { href: dl(full), title: e.dir ? 'Download as .zip' : 'Download', 'aria-label': `Download ${e.name}` }, icon('download'), e.dir ? '.zip' : null),
+      canFull ? h('button.btn.ghost.sm', { type: 'button', title: 'Rename', 'aria-label': `Rename ${e.name}`, onclick: async () => {
+        const n = await promptName('Rename', 'New name', e.name);
+        if (!n || n === e.name) return;
+        try { await filesApi('rename', { share: share.id, path: full, name: n }); toast('Renamed'); refresh(); } catch (err) { fail(err); }
+      } }, icon('edit')) : null,
+      canFull ? h('button.btn.ghost.sm.danger', { type: 'button', title: 'Delete', 'aria-label': `Delete ${e.name}`, onclick: async () => {
+        if (!await confirmDialog(`Delete ${e.dir ? 'folder' : 'file'}?`, `"${e.name}"${e.dir ? ' and everything inside it' : ''} will be deleted from the owner's computer. This cannot be undone.`, 'Delete')) return;
+        try { await filesApi('delete', { share: share.id, path: full }); toast('Deleted'); refresh(); } catch (err) { fail(err); }
+      } }, icon('trash')) : null);
+    return h('tr', h('td', name), h('td.fs-num', e.dir ? '' : fmtSize(e.size)), h('td.fs-date', fmtDate(e.mtime)), h('td', actions));
+  });
+
+  async function view(full, e) {
+    try {
+      const r = await filesApi('read', { share: share.id, path: full });
+      const dlg = h('dialog.fs-view',
+        h('h2', e.name),
+        r.binary ? h('p.muted', 'This file is not plain text. Download it to open it.') : h('pre', r.text),
+        r.truncated ? h('p.small.muted', `Showing the first 256 KB of ${fmtSize(r.size)}.`) : null,
+        h('div.row.end', h('a.btn', { href: dl(full) }, icon('download'), 'Download'), h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Close')));
+      dlg.addEventListener('close', () => dlg.remove());
+      document.body.append(dlg);
+      dlg.showModal();
+    } catch (err) { fail(err); }
+  }
+
+  const drop = h('div.fs-drop', { hidden: !canWrite }, icon('upload'), 'Drop files or whole folders here to upload',
+    h('span.small.muted', `Up to ${status.maxUploadMB} MB each. A file with the same name becomes a new version and the older one is kept.`));
+  // Properties (not addEventListener) so a refresh replaces the handlers instead of stacking them.
+  const over = (on) => drop.classList.toggle('over', on);
+  body.ondragenter = body.ondragover = canWrite ? (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); over(true); } } : null;
+  body.ondragleave = canWrite ? (e) => { if (!body.contains(e.relatedTarget)) over(false); } : null;
+  body.ondrop = canWrite ? (e) => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault(); over(false);
+    // Entries must be grabbed right now (they are gone after this event); folders are then walked.
+    const entries = [...(e.dataTransfer.items || [])].map(i => (i.kind === 'file' && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+    const plain = [...e.dataTransfer.files];
+    if (!entries.length) return startUploads(asItems(plain));
+    collectEntries(entries).then(list => startUploads(list)).catch(() => startUploads(asItems(plain)));
+  } : null;
+
+  clear(body,
+    h('p', h('a', { href: '#/files' }, '← All shared folders')),
+    h('div.page-head', h('div', h('h1', share.name), crumbs)),
+    toolbar, fileInput, folderInput, progress,
+    h('div.card.fs-list',
+      rows.length
+        ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Name'), h('th.fs-num', 'Size'), h('th', 'Modified'), h('th', ''))), h('tbody', rows)))
+        : h('div.empty', h('h3', 'This folder is empty'), canWrite ? h('p', 'Upload something with the button above, or drop files here.') : null,
+          status.canShare && (share.id === 'storage' || share.id === 'home') && !data.path ? h('p.small.muted', share.id === 'home' ? 'This is your own space. Create folders here, upload into them, and press "Share this folder" inside one to give people or a link access to just that folder.' : 'Tip: create a folder, open it, then press "Share this folder" to give people or a link access to just that folder.') : null),
+      data.truncated ? h('p.small.muted', 'Only the first 5,000 items are shown.') : null),
+    drop);
+}
+
+/** Walk dropped files and folders. Returns [{ file, rel }] with rel = path inside the drop, e.g. "proj/src/a.js". */
+async function collectEntries(entries) {
+  const out = [];
+  const readAll = (reader) => new Promise((resolve, reject) => {
+    const all = [];
+    const next = () => reader.readEntries((batch) => { if (!batch.length) resolve(all); else { all.push(...batch); next(); } }, reject);
+    next();
+  });
+  async function walk(entry, prefix) {
+    if (entry.isFile) {
+      const file = await new Promise((res, rej) => entry.file(res, rej));
+      out.push({ file, rel: prefix + entry.name });
+    } else if (entry.isDirectory) {
+      const kids = await readAll(entry.createReader());
+      for (const k of kids) await walk(k, `${prefix}${entry.name}/`);
+    }
+  }
+  for (const e of entries) await walk(e, '');
+  return out;
+}
+
+// Files bigger than this go up in pieces (Cloudflare takes at most 100 MB per request).
+const PIECE = 90 * 1024 * 1024;
+
+async function uploadFile(file, shareId, dirPath, onProgress) {
+  const base = `/api/files/upload?share=${encodeURIComponent(shareId)}&path=${encodeURIComponent(dirPath)}&name=${encodeURIComponent(file.name)}&mkdirs=1`;
+  if (file.size <= PIECE) return sendPiece(base, file, (p) => onProgress(Math.round(p * 100)));
+  const parts = Math.ceil(file.size / PIECE);
+  const uid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let last = null;
+  for (let i = 0; i < parts; i++) {
+    const start = i * PIECE, blob = file.slice(start, Math.min(file.size, start + PIECE));
+    const url = `${base}&uid=${uid}&part=${i}&parts=${parts}&total=${file.size}&offset=${start}`;
+    // A piece that fails on a bad connection is tried again a few times before giving up.
+    for (let attempt = 1; ; attempt++) {
+      try { last = await sendPiece(url, blob, (p) => onProgress(Math.round(((start + p * blob.size) / file.size) * 100))); break; }
+      catch (e) { if (attempt >= 4 || (e.status && e.status < 500 && e.status !== 408)) throw e; await new Promise(r => setTimeout(r, 2000 * attempt)); }
+    }
+  }
+  return last;
+}
+
+/** One request; progress is 0..1 of this request. */
+function sendPiece(url, body, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', url);
+    x.setRequestHeader('X-Forge', '1');
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => {
+      let j = {};
+      try { j = JSON.parse(x.responseText); } catch {}
+      if (x.status >= 200 && x.status < 300) resolve(j);
+      else reject(Object.assign(new Error(j.error || `Upload failed (${x.status})`), { status: x.status }));
+    };
+    x.onerror = () => reject(new Error('Upload failed (connection lost)'));
+    x.send(body);
+  });
+}
+
+function promptName(title, label, value) {
+  return new Promise(resolve => {
+    const input = h('input', { type: 'text', value, maxlength: 180, 'aria-label': label });
+    const finish = (v) => { if (dlg.open) dlg.close(); dlg.remove(); resolve(v); };
+    const dlg = h('dialog',
+      h('h2', title),
+      h('form', { onsubmit: (e) => { e.preventDefault(); finish(input.value.trim() || null); } },
+        h('label.field', h('span.lbl', label), input),
+        h('div.row.end', h('button.btn', { type: 'button', onclick: () => finish(null) }, 'Cancel'), h('button.btn.primary', { type: 'submit' }, 'OK'))));
+    dlg.addEventListener('close', () => finish(null));
+    document.body.append(dlg);
+    dlg.showModal();
+    input.focus(); input.select();
+  });
+}
+
+// ---------- share one folder (people by Discord ID, or a link) ----------
+async function shareDialog(share, dirPath, status) {
+  let info;
+  try { info = await filesApi('shareget', { share: share.id, path: dirPath }); } catch (err) { toast(err.message, 'error'); return; }
+  const name = dirPath.split('/').pop();
+  let f = info.share, shown = null, passOn = false;
+  const makePasscode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const b = crypto.getRandomValues(new Uint8Array(10)); const c = [...b].map(x => A[x % A.length]).join(''); return `${c.slice(0, 5)}-${c.slice(5)}`; };
+  const copyText = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied`); } catch { toast('Copy failed, select it by hand', 'error'); } };
+  const dlg = h('dialog.fs-share');
+  const body = h('div');
+  dlg.append(body);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  draw();
+
+  async function save(change, okText = 'Saved') {
+    try { const r = await filesApi('sharesave', { share: share.id, path: dirPath, ...change }); f = r.share; if (r.shown) shown = r.shown; else if (change.link === false) shown = null; if (change.link === false) passOn = false; toast(okText); draw(); }
+    catch (err) { toast(err.message, 'error'); draw(); }
+  }
+
+  function draw() {
+    const editable = !f || f.canEdit;
+    const linkUrl = f?.link ? `${location.origin}/#/s/${f.link.token}` : '';
+    const idBox = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord user ID', maxlength: 20, 'aria-label': 'Discord user ID' });
+    const nameBox = h('input', { type: 'text', placeholder: 'Name (optional)', maxlength: 40, 'aria-label': 'Name' });
+    const passBox = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Type your own passcode', maxlength: 100, 'aria-label': 'Link passcode' });
+    clear(body,
+      h('h2', `Share "${name}"`),
+      info.inside ? h('div.notice', `This folder is already inside "${info.inside.path}", which is shared${info.inside.by ? ' by ' + info.inside.by : ''}.`) : null,
+      !editable ? h('div.notice.warn', `${f.by || 'Someone else'} shared this folder. Only they (or the owner) can change it.`) : null,
+      h('p.small.muted', 'People you share with only ever see this folder and what is inside it.'),
+      h('label.field', h('span.lbl', 'What can they do?'),
+        selectInput([{ value: 'read', label: 'View and download' }, { value: 'write', label: 'View, download and upload' }], f?.mode || 'read', { disabled: !editable, onchange: (e) => save({ mode: e.target.value }) })),
+      h('h3', 'Share with a passcode'),
+      h('p.small.muted', 'Give someone the link and a passcode you choose. They type it in and can open everything in this folder, including its subfolders. No Discord needed.'),
+      editable ? switchInput(passOn || Boolean(f?.link), (on) => {
+        if (on) { passOn = true; draw(); return; }
+        passOn = false;
+        if (f?.link) save({ link: false }, 'Passcode sharing turned off'); else draw();
+      }, 'Share this folder with a passcode') : null,
+      (passOn || f?.link) ? h('div.fs-linkbox',
+        f?.link ? h('div.row.nowrap', h('input', { type: 'text', readOnly: true, value: linkUrl, 'aria-label': 'Share link', onfocus: (e) => e.target.select() }),
+          h('button.btn', { type: 'button', onclick: () => copyText(linkUrl, 'Link') }, 'Copy link')) : null,
+        f?.link && !f.link.hasPass ? h('div.notice.warn', 'This old link has no passcode, so anyone with it gets in. Set a passcode now.') : null,
+        editable ? h('label.field', h('span.lbl', f?.link ? 'Change the passcode' : 'Choose a passcode (4 or more characters)'),
+          h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { passBox.value = makePasscode(); passBox.select(); } }, icon('key'), 'Generate'))) : null,
+        editable ? h('div.row', h('button.btn.primary', { type: 'button', onclick: () => {
+          const code = passBox.value.trim();
+          if (code.length < 4) return toast('Type a passcode of 4 or more characters, or press Generate', 'error');
+          save(f?.link ? { linkPass: code } : { link: true, linkPass: code }, f?.link ? 'Passcode changed. The old one stopped working.' : 'Shared. Send them the link and the passcode.');
+        } }, f?.link ? 'Change passcode' : 'Share with passcode')) : null,
+        f?.link ? h('p.small.muted', 'Passcodes are stored scrambled, so the current one can not be shown again. Changing it works straight away: the old one stops working and people already in are signed out. Copy the link and send the passcode yourself.') : null) : null,
+      h('h3', 'Or share with specific people (Discord)'),
+      f && f.people.length ? h('div.table-wrap.stack', h('table', h('tbody', f.people.map(p => h('tr',
+        h('td', p.label || '', h('div.small.muted.fs-path', p.id)),
+        h('td', editable ? h('button.btn.sm.danger', { type: 'button', 'aria-label': `Remove ${p.label || p.id}`, onclick: () => save({ people: f.people.filter(x => x.id !== p.id) }, 'Removed') }, icon('trash')) : null)))))) : h('p.small.muted', 'Nobody yet.'),
+      editable ? h('div.row.nowrap', idBox, nameBox, h('button.btn.primary', { type: 'button', onclick: () => {
+        if (!idBox.value.trim()) return;
+        save({ people: [...(f?.people || []), { id: idBox.value.trim(), label: nameBox.value.trim() }] }, 'Added');
+      } }, 'Add')) : null,
+      h('p.small.muted', 'They sign in with Discord and the folder shows up under "Shared with you". Get an ID by right-clicking them in Discord (Developer Mode on) and choosing Copy User ID.'),
+      h('div.row.end', { style: { marginTop: '16px' } },
+        f && editable ? h('button.btn.danger', { type: 'button', onclick: async () => {
+          if (!await confirmDialog('Stop sharing this folder?', 'Nobody will be able to open it through sharing any more. The files stay where they are.', 'Stop sharing')) return;
+          try { await filesApi('shareoff', { share: share.id, path: dirPath }); toast('Stopped sharing'); dlg.close(); } catch (err) { toast(err.message, 'error'); }
+        } }, 'Stop sharing') : null,
+        h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
+  }
+}
+
+// ---------- share one file by link, with a typed or generated passcode ----------
+async function fileShareDialog(share, filePath) {
+  let info;
+  try { info = await filesApi('flget', { share: share.id, path: filePath }); } catch (err) { toast(err.message, 'error'); return; }
+  const name = filePath.split('/').pop();
+  let L = info.link, shown = null;
+  const dlg = h('dialog.fs-share');
+  const body = h('div');
+  dlg.append(body);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  draw();
+  const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied`); } catch { toast('Copy failed, select it by hand', 'error'); } };
+  async function save(change, okText = 'Saved') {
+    try { const r = await filesApi('flsave', { share: share.id, path: filePath, ...change }); L = r.link; if (r.shown) shown = r.shown; toast(okText); }
+    catch (err) { toast(err.message, 'error'); }
+    draw();
+  }
+  function draw() {
+    const url = L ? `${location.origin}/#/s/${L.token}` : '';
+    const passBox = h('input', { type: 'text', autocomplete: 'off', placeholder: L?.hasPass ? 'Type a new passcode' : 'Type your own passcode', maxlength: 100, 'aria-label': 'Passcode' });
+    const maxBox = h('input', { type: 'number', min: 0, max: 100000, value: L?.maxDownloads || 0, 'aria-label': 'Download limit' });
+    const exp = L?.expires ? `Expires ${new Date(L.expires).toLocaleString()}` : 'Never expires';
+    clear(body,
+      h('h2', `Share "${name}"`),
+      h('p.small.muted', 'Anyone with the link can download just this one file. Add a passcode so only people you tell can open it.'),
+      switchInput(Boolean(L), async (on) => {
+        if (on) await save({}, 'Link created');
+        else { try { await filesApi('floff', { share: share.id, path: filePath }); L = null; shown = null; toast('Link turned off'); } catch (err) { toast(err.message, 'error'); } draw(); }
+      }, 'Share this file by link'),
+      L ? h('div.fs-linkbox',
+        h('div.row.nowrap', h('input', { type: 'text', readOnly: true, value: url, 'aria-label': 'Share link', onfocus: (e) => e.target.select() }),
+          h('button.btn', { type: 'button', onclick: () => copy(url, 'Link') }, 'Copy')),
+        h('h3', 'Passcode'),
+        shown ? h('div.notice', h('strong', 'Passcode: '), h('code', shown), ' ',
+          h('button.btn.sm', { type: 'button', onclick: () => copy(shown, 'Passcode') }, 'Copy'),
+          h('div.small.muted', 'Shown only now. Write it down or copy it, it can not be looked up later (you can always make a new one).')) : null,
+        h('p.small.muted', L.hasPass ? 'This link needs a passcode.' : 'No passcode: anyone who has the link can download it.'),
+        h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { if (!passBox.value.trim()) return toast('Type a passcode first (4 characters or more)', 'error'); shown = null; save({ pass: passBox.value }, 'Passcode set'); } }, 'Set my passcode')),
+        h('div.row', h('button.btn.primary', { type: 'button', onclick: () => save({ generate: true }, 'New passcode made') }, icon('key'), 'Generate a passcode'),
+          L.hasPass ? h('button.btn', { type: 'button', onclick: () => { shown = null; save({ pass: '' }, 'Passcode removed'); } }, 'Remove passcode') : null),
+        h('h3', 'Limits'),
+        h('label.field', h('span.lbl', `Expiry (${exp})`), selectInput([
+          { value: '', label: 'Keep as it is' }, { value: '0', label: 'Never expires' }, { value: '1', label: 'In 1 hour' }, { value: '24', label: 'In 1 day' }, { value: '168', label: 'In 7 days' }, { value: '720', label: 'In 30 days' }
+        ], '', { onchange: (e) => { if (e.target.value !== '') save({ hours: Number(e.target.value) }, 'Expiry saved'); } })),
+        h('label.field', h('span.lbl', `Download limit (0 = unlimited, used ${L.downloads})`), h('div.row.nowrap', maxBox, h('button.btn', { type: 'button', onclick: () => save({ maxDownloads: Number(maxBox.value) || 0 }, 'Limit saved') }, 'Save')))) : null,
+      h('div.row.end', { style: { marginTop: '16px' } }, h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
+  }
+}
+
+// A link to one file: shows the file, asks for the passcode if needed, then offers the download.
+async function renderFileLink(body, token, info) {
+  const dlHref = `/files/f/${encodeURIComponent(token)}`;
+  const size = fmtSize(info.size);
+  const card = (unlocked) => {
+    const input = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Passcode', 'aria-label': 'Passcode', maxlength: 100 });
+    const msg = h('div.notice.danger', { hidden: true, role: 'alert' });
+    const btn = h('button.btn.primary.big', { type: 'submit' }, icon('key'), 'Unlock');
+    if (unlocked) return h('div.card.passcode', h('h2', info.name), h('p.muted', `${size}${info.by ? ' · shared by ' + info.by : ''}${info.expires ? ' · expires ' + new Date(info.expires).toLocaleString() : ''}`),
+      h('a.btn.primary.big', { href: dlHref }, icon('download'), 'Download'));
+    return h('form.card.passcode', {
+      onsubmit: async (e) => {
+        e.preventDefault(); msg.hidden = true; btn.disabled = true;
+        try { await filesApi('flinkunlock', { token, code: input.value }); clear(body, h('div.passcode-wrap', card(true))); return; } catch (err) { msg.textContent = err.message; msg.hidden = false; input.select(); }
+        btn.disabled = false;
+      }
+    }, h('h2', `"${info.name}" is shared with you`), h('p.muted', `${size}${info.by ? ' · shared by ' + info.by : ''}. Enter the passcode they gave you.`), msg, input, btn);
+  };
+  clear(body, h('div.passcode-wrap', card(info.unlocked)));
+}
+
+// ---------- a share link: #/s/<token> ----------
+export async function renderLink(app, ctx) {
+  const token = ctx.token;
+  document.title = 'Shared with you · Forge';
+  const body = h('div', loading('Opening the link…'));
+  clear(app, h('main.center-page.wide',
+    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge File Sharing')),
+    body, ctx.legalLinks()));
+  let info;
+  try { info = await filesApi('linkinfo', { token }); } catch (err) {
+    if (err.status === 404) {
+      try { return renderFileLink(body, token, await filesApi('flinkinfo', { token })); } catch (e2) { if (e2.status !== 404) err = e2; }
+    }
+    clear(body, h('div.card.empty', icon('lock'), h('h3', 'This link does not work'), h('p', err.message)));
+    return;
+  }
+  const open = () => { location.hash = `#/files/${encodeURIComponent(info.shareId)}`; };
+  if (info.unlocked) return open();
+  const go = async (code) => { await filesApi('linkunlock', { token, code }); open(); };
+  if (!info.needsPass) { try { await go(''); } catch (err) { clear(body, errorBox(err)); } return; }
+  const input = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Passcode', 'aria-label': 'Passcode', maxlength: 100 });
+  const msg = h('div.notice.danger', { hidden: true, role: 'alert' });
+  const btn = h('button.btn.primary.big', { type: 'submit' }, icon('key'), 'Open');
+  clear(body, h('div.passcode-wrap', h('form.card.passcode', {
+    onsubmit: async (e) => {
+      e.preventDefault(); msg.hidden = true; btn.disabled = true;
+      try { await go(input.value); return; } catch (err) { msg.textContent = err.message; msg.hidden = false; input.select(); }
+      btn.disabled = false;
+    }
+  }, h('h2', `"${info.name}" is shared with you`), h('p.muted', `${info.by ? 'Shared by ' + info.by + '. ' : ''}Enter the passcode they gave you.`), msg, input, btn)));
+  input.focus();
+}
+
+// ---------- version history of one file ----------
+async function historyDialog(share, filePath, name, refresh, relock) {
+  const dl = (n) => `/files/dl?share=${encodeURIComponent(share.id)}&path=${encodeURIComponent(filePath)}&version=${n}`;
+  const fmtS = (n) => { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; const i = Math.min(4, Math.floor(Math.log(n) / Math.log(1024))); return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`; };
+  const dlg = h('dialog.fs-history');
+  const body = h('div', loading());
+  dlg.append(body);
+  dlg.addEventListener('close', () => { dlg.remove(); refresh(); });
+  document.body.append(dlg);
+  dlg.showModal();
+  await load();
+
+  async function load() {
+    let d;
+    try { d = await filesApi('versions', { share: share.id, path: filePath }); }
+    catch (err) { if (err.status === 401) { dlg.close(); return relock(); } clear(body, errorBox(err)); return; }
+    const rows = d.versions.map(x => {
+      const note = h('input', { type: 'text', value: x.note, placeholder: d.canWrite ? 'Add a note (what changed?)' : '', maxlength: 200, readOnly: !d.canWrite, 'aria-label': `Note for version ${x.n}` });
+      if (d.canWrite) note.addEventListener('change', async () => { try { await filesApi('vnote', { share: share.id, path: filePath, n: x.n, note: note.value }); toast('Note saved'); } catch (err) { toast(err.message, 'error'); } });
+      const sha = x.sha ? h('button.fs-sha', { type: 'button', title: `SHA-256 ${x.sha} (click to copy)`, onclick: async () => { try { await navigator.clipboard.writeText(x.sha); toast('SHA-256 copied'); } catch { toast(x.sha); } } }, x.sha.slice(0, 10)) : h('span.small.muted', 'no hash');
+      return h('div.fs-ver' + (x.current ? '.current' : ''),
+        h('div.row.between',
+          h('div', h('strong', `v${x.n}`), x.current ? h('span.badge.ok', { style: { marginLeft: '8px' } }, 'current') : null, !x.kept ? h('span.badge.warn', { style: { marginLeft: '8px' } }, 'cleaned up') : null),
+          h('span.small.muted', `${fmtS(x.size)} · ${fmtDate(x.at)}${x.by ? ' · ' + x.by : ''}`)),
+        h('div.row.nowrap', note, sha),
+        h('div.row.fs-vact',
+          x.kept ? h('a.btn.sm', { href: dl(x.n) }, icon('download'), 'Download') : null,
+          !x.current && x.kept && d.canWrite ? h('button.btn.sm', { type: 'button', onclick: async (e) => {
+            if (!await confirmDialog('Restore this version?', `v${x.n} becomes the newest version. What is there now stays in the history.`, 'Restore', false)) return;
+            try { const r = await filesApi('restore', { share: share.id, path: filePath, n: x.n }); toast(`Restored as v${r.version}`); await load(); } catch (err) { toast(err.message, 'error'); }
+          } }, icon('restore'), 'Restore') : null,
+          !x.current && d.canDelete ? h('button.btn.sm.danger', { type: 'button', 'aria-label': `Delete version ${x.n}`, onclick: async () => {
+            if (!await confirmDialog('Delete this version?', `v${x.n} of "${name}" is removed for good.`, 'Delete')) return;
+            try { await filesApi('vdelete', { share: share.id, path: filePath, n: x.n }); toast('Version deleted'); await load(); } catch (err) { toast(err.message, 'error'); }
+          } }, icon('trash')) : null));
+    });
+    clear(body,
+      h('h2', `History of "${name}"`),
+      h('p.small.muted', d.versioning
+        ? `Uploading a file with the same name adds a new version. The last ${d.keep} older versions are kept${d.keep !== d.keepBig ? `, or only ${d.keepBig} when the file is over ${d.bigMB >= 1024 ? d.bigMB / 1024 + ' GB' : d.bigMB + ' MB'}` : ''}. Older ones are cleaned up to save space.`
+        : 'Versioning is switched off, so nothing new is being kept.'),
+      h('div.fs-vers', rows),
+      h('div.row.end', h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
+  }
+}
+
+// ---------- developers: Forge Sync app + access tokens ----------
+async function devPage(body, status) {
+  const server = location.origin;
+  const tokensBox = h('div');
+  const created = h('div');
+  const label = h('input', { type: 'text', placeholder: 'Name, e.g. My laptop', maxlength: 40, 'aria-label': 'Token name' });
+  const code = (t) => h('pre.fs-code', t);
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Copy failed, select it by hand', 'error'); } };
+
+  async function loadTokens() {
+    try {
+      const r = await filesApi('tokenlist');
+      clear(tokensBox, r.tokens.length
+        ? h('div.table-wrap.stack', h('table', h('tbody', r.tokens.map(t => h('tr',
+          h('td', h('strong', t.label), h('div.small.muted', `Made ${fmtDate(t.created)}`)),
+          h('td.small.muted', t.lastUsed ? `Last used ${fmtDate(t.lastUsed)}${t.lastIp ? ' from ' + t.lastIp : ''}` : 'Never used'),
+          h('td', h('button.btn.sm.danger', { type: 'button', onclick: async () => {
+            if (!await confirmDialog('Revoke this token?', `"${t.label}" stops working right away. Computers using it will need a new token.`, 'Revoke')) return;
+            try { await filesApi('tokenrevoke', { id: t.id }); toast('Revoked'); loadTokens(); } catch (err) { toast(err.message, 'error'); }
+          } }, icon('trash'), 'Revoke')))))))
+        : h('p.muted', 'No tokens yet.'));
+    } catch (err) { clear(tokensBox, errorBox(err)); }
+  }
+
+  const make = h('button.btn.primary', { type: 'button', onclick: async () => {
+    make.disabled = true;
+    try {
+      const r = await filesApi('tokencreate', { label: label.value });
+      label.value = '';
+      const cmd = `forge login ${server} ${r.token}`;
+      clear(created, h('div.notice', h('strong', 'Your new token (shown once): '), h('code.big-code', r.token),
+        h('p.small.muted', 'Copy it now. It works like a password for everything you can access here. Run this on your computer:'),
+        code(cmd), h('button.btn.sm', { type: 'button', onclick: () => copy(cmd) }, 'Copy login command')));
+      loadTokens();
+    } catch (err) { toast(err.message, 'error'); }
+    make.disabled = false;
+  } }, icon('key'), 'Create token');
+
+  clear(body,
+    h('p', h('a', { href: '#/files' }, '← All shared folders')),
+    h('div.page-head', h('div', h('h1', 'Forge Sync'), h('p', 'Push and pull a folder on your computer to a folder here, like git. Every change you push becomes a new version you can go back to.'))),
+    h('div.card', h('h2', '1. Get the app'),
+      h('p.muted', 'Forge Sync is a small app: double-click it, sign in with the token from step 2, link a folder and press Sync. Nothing to install and no terminal needed.'),
+      h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSync.exe', download: 'Forge Sync.exe' }, icon('download'), 'Download Forge Sync for Windows'),
+        h('a.btn', { href: '/downloads/forge.exe', download: 'forge.exe' }, icon('terminal'), 'forge.exe (command line)'),
+        h('a.btn', { href: '/downloads/forge.js', download: 'forge.js' }, icon('download'), 'forge.js (Mac / Linux)')),
+      h('p.small.muted', 'Windows may warn the first time because the app is not code-signed: choose More info, then Run anyway.')),
+    h('div.card', h('h2', '2. Make an access token'),
+      h('p.muted', 'A token lets the app act as you, with only the access you already have. You can revoke it any time.'),
+      h('div.row.nowrap', label, make), created,
+      h('h3', { style: { marginTop: '14px' } }, 'Your tokens'), tokensBox),
+    h('div.card', h('h2', '3. Use it'),
+      code(`forge login ${server} <token>
+forge spaces                    # where you can sync to
+cd my-project
+forge init home:my-project      # link this folder
+forge push -m "first upload"    # upload (each change = a new version)
+forge status                    # what changed here / there
+forge pull                      # download what others changed
+forge sync                      # pull then push
+forge watch                     # keep syncing while you work
+forge log src/app.js            # history of a file
+forge restore src/app.js 3      # bring back version 3`),
+      h('p.small.muted', 'Put files you never want synced in a .forgeignore file (like .gitignore). If the same file changed here and on the cloud, forge stops and tells you instead of overwriting anything; --force overrides, and nothing is lost because the overwritten version stays in the history.')));
+  loadTokens();
+}

@@ -1,0 +1,29 @@
+import { bot, state } from '../api.js';
+import { h, add, switchInput, toast } from '../ui.js';
+
+export async function render(root) {
+  const settings = await bot('config.get');
+  const off = settings.features || {};
+  const { categories, list } = state.meta.features;
+
+  add(root, h('div.page-head', h('div', h('h1', 'Features'),
+    h('p', 'Turn automatic features on or off for this server. Changes apply straight away.'))));
+
+  for (const cat of categories) {
+    const items = list.filter(f => f.category === cat.key);
+    add(root, h('div.card',
+      h('h2', cat.name),
+      items.map(f => h('div.setting',
+        h('div', h('div.name', f.name), h('div.desc', f.description, f.logChannel && !settings[f.logChannel] ? ' — no log channel set yet' : '')),
+        h('div', { style: { justifySelf: 'end' } }, switchInput(off[f.key] !== false, async (on) => {
+          try {
+            await bot('features.set', { key: f.key, enabled: on });
+            toast(`${f.name} ${on ? 'on' : 'off'}`);
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        }, null))
+      ))
+    ));
+  }
+}

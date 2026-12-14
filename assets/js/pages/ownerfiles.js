@@ -1,0 +1,331 @@
+// Owner panel → File sharing: passcode, on/off, limits, shared folders and drives, activity log.
+// Everything here is checked on the server (Discord login + the Forge bot confirming you are an owner).
+import { filesAdmin } from '../api.js';
+import { h, clear, icon, busy, toast, confirmDialog, field, switchInput, selectInput, errorBox, loading } from '../ui.js';
+
+const MODES = [
+  { value: 'read', label: 'Read only (browse and download)' },
+  { value: 'write', label: 'Upload allowed (also new folders)' },
+  { value: 'full', label: 'Full access (also rename and delete)' }
+];
+const MODE_NAME = { read: 'Read only', write: 'Upload allowed', full: 'Full access' };
+// Who can open a space (Uploads, or a folder or drive you share).
+const WHO = [
+  { value: 'everyone', label: 'Everyone on your list' },
+  { value: 'managers', label: 'Managers only' },
+  { value: 'people', label: 'Only people I pick' }
+];
+const mb = (bytes) => bytes / 1048576;
+const size = (megs) => (megs >= 1024 ? `${(megs / 1024).toFixed(megs >= 10240 ? 0 : 1)} GB` : `${Math.round(megs)} MB`);
+
+/** Used of limit, as a bar. */
+function spaceBar(usedBytes, quotaMB) {
+  const used = mb(usedBytes || 0);
+  const pct = quotaMB ? Math.min(100, Math.round((used / quotaMB) * 100)) : 0;
+  const bar = h('div.progress', h('div.progress-fill'));
+  bar.firstChild.style.width = `${pct}%`;
+  if (pct >= 90) bar.classList.add('full');
+  return h('div.space', h('div.small', quotaMB ? `${size(used)} of ${size(quotaMB)}` : `${size(used)} used, no limit`), quotaMB ? bar : null);
+}
+
+/** Tick the people (from your list) who may open something. */
+function peoplePicker(members, selected, onChange) {
+  const chosen = new Set(selected || []);
+  if (!members.length) return h('p.small.muted', 'Add people to your list first (People card above).');
+  return h('div.people-pick', members.map(m => h('label.opt-row',
+    h('input', { type: 'checkbox', checked: chosen.has(m.id), onchange: (e) => { if (e.target.checked) chosen.add(m.id); else chosen.delete(m.id); onChange([...chosen]); } }),
+    h('span', m.label || m.name || m.id, m.trusted ? h('span.badge.accent', { style: { marginLeft: '6px' } }, 'Manager') : null))));
+}
+
+export async function render(body) {
+  clear(body, loading('Loading file sharing…'));
+  let banner = null; // a freshly generated passcode stays on screen until you leave or change it again
+  let d;
+  let usage = null; // space used, loaded after the page shows (big folders take a moment to measure)
+  try { d = await filesAdmin('get'); } catch (err) { clear(body, errorBox(err)); return; }
+  draw();
+  const loadUsage = () => filesAdmin('usage').then(u => { usage = u; draw(); }).catch(() => {});
+  loadUsage();
+
+  async function call(action, payload = {}) {
+    const next = await filesAdmin(action, payload);
+    const generated = next.generated;
+    const log = (await filesAdmin('get')).log;
+    d = { ...next, log };
+    return generated;
+  }
+
+  function draw(extra) {
+    if (extra !== undefined) banner = extra;
+    clear(body,
+      banner,
+      accessCard(),
+      peopleCard(),
+      folderSharesCard(),
+      dropboxCard(),
+      sharesCard(),
+      limitsCard(),
+      tokensCard(),
+      logCard());
+  }
+
+  // ---------- access ----------
+  function accessCard() {
+    const link = `${location.origin}/#/files`;
+    const pass = h('input', { type: 'password', autocomplete: 'new-password', placeholder: d.passSet ? 'New temporary passcode (6+ characters)' : 'Temporary passcode (6+ characters, optional)', maxlength: 100, 'aria-label': 'Passcode' });
+    const toggle = switchInput(d.enabled, async (on) => {
+      try { await call('save', { enabled: on }); toast(on ? 'File sharing is open' : 'File sharing is closed'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
+    }, d.enabled ? 'Site passcode ON: people who know it can get in' : 'Site passcode OFF (people you added by Discord ID and share links still work)');
+    const setBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(setBtn, async () => {
+      await call('passcode', { code: pass.value });
+      pass.value = '';
+      toast('Passcode saved. Everyone was signed out.');
+      draw(null);
+    }) }, icon('key'), d.passSet ? 'Change passcode' : 'Set passcode');
+    const genBtn = h('button.btn', { type: 'button', onclick: () => busy(genBtn, async () => {
+      const code = await call('passcode', { generate: true });
+      draw(h('div.notice', h('strong', 'New passcode: '), h('code.big-code', code),
+        h('p.small.muted', 'This is the only time you will see it. Copy it now and give it to the people you trust. Everyone who was signed in has been signed out.'),
+        h('button.btn.sm', { type: 'button', onclick: async (e) => { try { await navigator.clipboard.writeText(code); e.target.textContent = 'Copied'; } catch { toast('Copy failed, select it by hand', 'error'); } } }, 'Copy')));
+    }) }, 'Generate a random one');
+    const removeBtn = d.passSet ? h('button.btn.danger', { type: 'button', onclick: async (e) => {
+      if (!await confirmDialog('Remove the passcode?', 'Anyone who got in with it is signed out and the passcode box disappears. People on your Discord list are not affected.', 'Remove')) return;
+      await busy(e.currentTarget, async () => { await call('clearpass'); draw(null); }, 'Passcode removed');
+    } }, 'Remove passcode') : null;
+    return h('div.card',
+      h('div.card-head', h('h2', 'Access'), h('span.badge' + (d.enabled ? '.ok' : ''), d.enabled ? 'Passcode on' : 'Passcode off')),
+      h('p.muted', 'Everyone signs in with Discord first. People you add below get in with their account. The passcode is optional, for people you only want to let in for a while. It is stored scrambled, so not even this page can show it again, and changing it signs everyone out.'),
+      toggle,
+      !d.passSet ? h('div.notice', { style: { marginTop: '12px' } }, 'No passcode set: only the people on your list can get in. Set one if you want to give temporary access.') : null,
+      h('div.row', { style: { marginTop: '14px' } }, pass, setBtn, genBtn, removeBtn),
+      h('div.row', { style: { marginTop: '14px' } },
+        h('span.small.muted', 'Link to share: '), h('code', link),
+        h('span.small.muted', `· ${d.activeSessions} signed in now · ${d.lockedAddresses} address${d.lockedAddresses === 1 ? '' : 'es'} locked out`),
+        h('button.btn.sm.danger', { type: 'button', onclick: async (e) => {
+          if (!await confirmDialog('Sign everyone out?', 'Everyone currently inside will need the passcode again. Lock-outs are cleared too.', 'Sign out')) return;
+          await busy(e.currentTarget, async () => { await call('signout'); draw(); }, 'Everyone signed out');
+        } }, 'Sign everyone out')));
+  }
+
+  // ---------- people (Discord accounts) ----------
+  function peopleCard() {
+    const id = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord user ID, e.g. 123456789012345678', maxlength: 20, 'aria-label': 'Discord user ID' });
+    const label = h('input', { type: 'text', placeholder: 'Who is this? (optional)', maxlength: 40, 'aria-label': 'Label' });
+    const addBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(addBtn, async () => {
+      await call('member', { id: id.value, label: label.value });
+      toast('Added');
+      draw();
+    }) }, icon('plus'), 'Give access');
+    const rows = d.members.map(m => h('tr',
+      h('td', h('strong', m.label || m.name || 'Unknown'), m.name && m.label && m.name !== m.label ? h('div.small.muted', `Discord name: ${m.name}`) : null, h('div.small.muted.fs-path', m.id)),
+      h('td', h('span.mob-label.small.muted', 'Role'), selectInput([{ value: 'member', label: 'Member' }, { value: 'manager', label: 'Manager' }], m.trusted ? 'manager' : 'member', {
+        'aria-label': `Role of ${m.label || m.id}`,
+        onchange: async (e) => {
+          const on = e.target.value === 'manager';
+          try { await call('member', { id: m.id, trusted: on }); toast(on ? 'Now a manager: they get their own folders and can share them' : 'Now a member'); draw(); loadUsage(); } catch (err) { toast(err.message, 'error'); draw(); }
+        }
+      })),
+      h('td', m.trusted ? h('div.stack', { style: { gap: '6px' } },
+        usage?.people?.[m.id] ? spaceBar(usage.people[m.id].usedBytes, usage.people[m.id].quotaMB) : h('div.small.muted', usage ? 'Nothing stored yet' : 'Measuring…'),
+        h('label.row.nowrap.small', h('span.muted', 'Limit (MB)'), h('input.fs-quota', { type: 'number', min: 1, max: 102400, step: 1, value: m.quotaMB || '', placeholder: `${d.homeQuotaMB} (default)`, title: 'Space limit in MB for this person. Empty = the default.', 'aria-label': `Space limit in MB for ${m.label || m.id}`, onchange: async (e) => {
+          try { await call('member', { id: m.id, quotaMB: e.target.value === '' ? null : e.target.value }); toast('Space limit saved'); draw(); loadUsage(); } catch (err) { toast(err.message, 'error'); draw(); }
+        } }))) : h('span.small.muted', 'No own space')),
+      h('td.small.muted', m.seen ? `Last in ${new Date(m.seen).toLocaleDateString()}` : 'Has not signed in yet'),
+      h('td', h('button.btn.sm.danger', { type: 'button', 'aria-label': `Remove ${m.label || m.id}`, onclick: async () => {
+        if (!await confirmDialog('Remove access?', `${m.label || m.name || m.id} will no longer get into file sharing with their Discord account.`, 'Remove')) return;
+        try { await call('unmember', { id: m.id }); toast('Removed'); draw(); } catch (err) { toast(err.message, 'error'); }
+      } }, icon('trash')))));
+    return h('div.card',
+      h('h2', 'People'),
+      h('p.muted', 'These people sign in with Discord and get straight in, no passcode. You (the owner) always can.'),
+      h('ul.role-list.small',
+        h('li', h('strong', 'Member: '), 'opens the spaces you allow (Uploads and your shared folders, see their "Who can open it" settings) and any folder a manager shares with them.'),
+        h('li', h('strong', 'Manager: '), 'everything a member can, plus their own space ("My folders") up to their storage limit. They create and manage folders there, share any folder with the people they pick, and can give each folder its own link with its own passcode. Nobody else gets into their folders unless they share them.')),
+      h('p.small.muted', 'To get a person ID: in Discord turn on Developer Mode (Settings, Advanced), then right-click them and choose Copy User ID.'),
+      usage?.me ? h('div.row.small', h('strong', 'Your own space: '), spaceBar(usage.me.usedBytes, usage.me.quotaMB)) : null,
+      rows.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Role'), h('th', 'Storage'), h('th', ''), h('th', ''))), h('tbody', rows))) : h('p.muted', 'Nobody added yet.'),
+      h('div.grid.grid-2', { style: { marginTop: '14px' } }, field('Discord user ID', id), field('Name', label)),
+      h('div.row.end', addBtn));
+  }
+
+  // ---------- folders people shared from the drop box ----------
+  function folderSharesCard() {
+    const nameOf = (id) => { const m = d.members.find(x => x.id === id); return m ? (m.label || m.name || id) : id; };
+    const rows = (d.folderShares || []).map(f => h('tr',
+      h('td', h('strong', f.path), h('div.small.muted', `${f.base === 'home' ? `In ${f.by || nameOf(f.byId)}'s own folders` : 'In Uploads'} · shared by ${f.by || 'unknown'}`)),
+      h('td.small', f.mode === 'write' ? 'Upload allowed' : 'Read only'),
+      h('td.small', (f.peopleList || []).length ? (f.peopleList || []).map(p => p.label || nameOf(p.id)).join(', ') : h('span.muted', 'No people'),
+        f.link ? h('div.small.muted', f.linkPass ? 'Link with its own passcode' : 'Open link (no passcode)') : null),
+      h('td', h('button.btn.sm.danger', { type: 'button', onclick: async () => {
+        if (!await confirmDialog('Stop sharing this folder?', `"${f.path}" stops being shared with everyone, and its link stops working. The files stay where they are.`, 'Stop sharing')) return;
+        try { await call('fshareoff', { id: f.id }); toast('Stopped'); draw(); } catch (err) { toast(err.message, 'error'); }
+      } }, 'Stop'))));
+    return h('div.card',
+      h('h2', 'Folders managers shared'),
+      h('p.muted', 'Managers open a folder (in their own space or in Uploads) and press "Share this folder" to give the people they pick, or anyone with a link and its passcode, access to just that folder. Only those people get in. You see and can stop every one here.'),
+      rows.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Folder'), h('th', 'Access'), h('th', 'Who'), h('th', ''))), h('tbody', rows))) : h('p.muted', 'Nothing shared yet.'));
+  }
+
+  // ---------- limits ----------
+  function limitsCard() {
+    const num = (v, min, max) => h('input', { type: 'number', value: v, min, max, step: 1 });
+    const keep = num(d.versionKeep, 0, 50), keepBig = num(d.versionKeepBig, 0, 50), bigMB = num(d.versionBigMB, 1, 102400), vOn = d.versioning, quota = num(d.homeQuotaMB, 1, 102400), mine = num(d.ownerQuotaMB, 1, 102400), hours = num(d.accessHours, 1, 720), mb = num(d.maxUploadMB, 1, 102400), tries = num(d.maxAttempts, 1, 50), lock = num(d.lockMinutes, 1, 1440);
+    const welcome = h('input', { type: 'text', value: d.welcome, maxlength: 400, placeholder: 'Shown above the passcode box (optional)' });
+    const btn = h('button.btn.primary', { type: 'button', onclick: () => busy(btn, async () => {
+      await call('save', { versionKeep: keep.value, versionKeepBig: keepBig.value, versionBigMB: bigMB.value, homeQuotaMB: quota.value, ownerQuotaMB: mine.value, accessHours: hours.value, maxUploadMB: mb.value, maxAttempts: tries.value, lockMinutes: lock.value, welcome: welcome.value });
+      draw();
+    }, 'Saved') }, 'Save limits');
+    return h('div.card',
+      h('h2', 'Limits and safety'),
+      h('div.grid.grid-2',
+        field('Stay signed in for (hours)', hours, 'After a correct passcode.'),
+        field('Biggest upload (MB)', mb, 'Per file.'),
+        field('Default space per manager (MB)', quota, 'Up to 102400 (100 GB). Give one person a different limit in the People card.'),
+        field('Your own space (MB)', mine, 'Up to 102400 (100 GB).'),
+        field('Wrong passcodes allowed', tries, 'Then that address is locked out.'),
+        field('Lock-out time (minutes)', lock)),
+      h('h3', { style: { marginTop: '16px' } }, 'Versions'),
+      h('p.muted', 'Uploading a file with the same name as one that is already there saves it as a new version and keeps the old one, like a drive with history. Old versions beyond these limits are cleaned up to save space.'),
+      switchInput(d.versioning, async (on) => { try { await call('save', { versioning: on }); toast(on ? 'Versioning on' : 'Versioning off: same names get a number added'); draw(); } catch (err) { toast(err.message, 'error'); } }, 'Keep versions when a file with the same name is uploaded'),
+      h('div.grid.grid-2', { style: { marginTop: '10px' } },
+        field('Old versions to keep per file', keep, 'Default 5.'),
+        field('...for big files', keepBig, 'Default 2.'),
+        field('A file counts as big above (MB)', bigMB, 'Default 1024 (1 GB).')),
+      field('Welcome text', welcome),
+      h('div.row.end', btn));
+  }
+
+  // ---------- drop box ----------
+  function dropboxCard() {
+    const sel = selectInput(MODES, d.storageMode, { onchange: async () => {
+      try { await call('save', { storageMode: sel.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
+    } });
+    const parent = h('input', { type: 'text', value: d.storageParent, placeholder: 'Default: the website data folder', 'aria-label': 'Where to create the Forge Files folder' });
+    const pick = h('button.btn', { type: 'button', onclick: () => pickFolder(parent.value).then(p => { if (p) parent.value = p; }) }, icon('folder'), 'Browse…');
+    const save = h('button.btn.primary', { type: 'button', onclick: () => busy(save, async () => { await call('save', { storageParent: parent.value }); draw(); }, 'Saved') }, 'Save location');
+    let people = d.storagePeople || [];
+    const who = selectInput([...WHO, { value: 'off', label: 'Nobody (only you)' }], d.storageAccess || 'everyone', { onchange: async () => {
+      try { await call('save', { storageAccess: who.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
+    } });
+    const savePeople = h('button.btn.sm.primary', { type: 'button', onclick: () => busy(savePeople, async () => { await call('save', { storagePeople: people }); draw(); }, 'Saved') }, 'Save people');
+    const cap = h('input', { type: 'number', min: 1, step: 1, value: d.storageQuotaMB || '', placeholder: 'No limit', 'aria-label': 'Total space for Uploads in MB' });
+    const saveCap = h('button.btn.sm', { type: 'button', onclick: () => busy(saveCap, async () => { await call('save', { storageQuotaMB: cap.value === '' ? null : cap.value }); draw(); loadUsage(); }, 'Saved') }, 'Save limit');
+    return h('div.card',
+      h('h2', 'Drop box (Uploads)'),
+      h('p.muted', `A shared folder for files people send you and files you leave for them. Forge creates a subfolder called "${d.subdir}" and keeps every Uploads file inside it. Nothing else on this computer is touched by it.`),
+      h('div.grid.grid-2', field('Who can open it', who), field('What they can do here', sel)),
+      (d.storageAccess || 'everyone') === 'people' ? h('div.choice-box', h('div.lbl-sm', 'People who can open Uploads'), peoplePicker(d.members, people, (list) => { people = list; }), h('div.row', { style: { marginTop: '8px' } }, savePeople)) : null,
+      field('Total space for Uploads (MB)', h('div.row.nowrap', cap, saveCap), 'Empty = no limit. Uploads stop when it is full.'),
+      usage?.uploads ? spaceBar(usage.uploads.usedBytes, usage.uploads.quotaMB) : null,
+      field('Create the subfolder inside', h('div.row.nowrap', parent, pick), 'Leave empty for the default. Files already in the old location stay there; they are not moved.'),
+      h('div.row.end', save),
+      h('p.small.muted', 'Files are stored in: ', h('code', d.storagePath)));
+  }
+
+  // ---------- shared folders and drives ----------
+  function sharesCard() {
+    const rows = d.shares.map(s => {
+      let people = s.people || [];
+      const name = h('input', { type: 'text', value: s.name, maxlength: 40, 'aria-label': 'Share name' });
+      const mode = selectInput(MODES.map(m => ({ value: m.value, label: MODE_NAME[m.value] })), s.mode, { 'aria-label': 'What they can do' });
+      const pickBox = h('div.choice-box', { hidden: (s.access || 'everyone') !== 'people' }, h('div.lbl-sm', 'People who can open it'), peoplePicker(d.members, people, (list) => { people = list; }));
+      const who = selectInput(WHO, s.access || 'everyone', { 'aria-label': 'Who can open it', onchange: () => { pickBox.hidden = who.value !== 'people'; } });
+      const on = h('input', { type: 'checkbox', checked: s.enabled, 'aria-label': 'Visible' });
+      const save = h('button.btn.sm.primary', { type: 'button', onclick: () => busy(save, async () => { await call('share', { id: s.id, name: name.value, mode: mode.value, enabled: on.checked, access: who.value, people }); draw(); }, 'Saved') }, 'Save');
+      const rm = h('button.btn.sm.danger', { type: 'button', 'aria-label': `Stop sharing ${s.name}`, onclick: async () => {
+        if (!await confirmDialog('Stop sharing?', `"${s.name}" will disappear from the site. Nothing on the computer is deleted.`, 'Stop sharing')) return;
+        try { await call('unshare', { id: s.id }); toast('Stopped sharing'); draw(); } catch (err) { toast(err.message, 'error'); }
+      } }, icon('trash'));
+      return h('div.item.share-item',
+        h('div.grid.grid-2', field('Name', name, s.path), field('Who can open it', who)),
+        pickBox,
+        h('div.row', { style: { marginTop: '8px' } }, field('What they can do', mode), h('label.row', on, h('span.small', 'Visible')), save, rm));
+    });
+
+    const path = h('input', { type: 'text', placeholder: 'Pick a folder or a whole drive, e.g. D:\\', 'aria-label': 'Folder on this computer' });
+    const name = h('input', { type: 'text', placeholder: 'Name people will see', maxlength: 40, 'aria-label': 'Share name' });
+    const mode = selectInput(MODES, 'read');
+    let newPeople = [];
+    const newPick = h('div.choice-box', { hidden: true }, h('div.lbl-sm', 'People who can open it'), peoplePicker(d.members, [], (list) => { newPeople = list; }));
+    const newWho = selectInput(WHO, 'people', { 'aria-label': 'Who can open it', onchange: () => { newPick.hidden = newWho.value !== 'people'; } });
+    newPick.hidden = false;
+    const browse = h('button.btn', { type: 'button', onclick: () => pickFolder(path.value).then(p => { if (p) { path.value = p; if (!name.value) name.value = p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p; } }) }, icon('folder'), 'Browse…');
+    const addBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(addBtn, async () => {
+      await call('share', { name: name.value, path: path.value, mode: mode.value, access: newWho.value, people: newPeople });
+      toast('Now shared');
+      draw();
+    }) }, icon('plus'), 'Share it');
+
+    return h('div.card',
+      h('h2', 'Shared folders and drives'),
+      h('p.muted', 'Share any folder, or a whole drive, from this computer. Visitors browse it like a repository: folders, downloads, a .zip of any folder. They never see where it really is. Start with Read only; only turn on upload or delete for folders you are happy to have changed.'),
+      h('div.notice.warn', h('strong', 'Careful: '), 'everyone who can open a shared folder sees everything inside it, and "Everyone on your list" includes people who got in with the temporary passcode. Sharing a whole drive shares all of it. Use "Only people I pick" for anything private. Files named .env and the website\'s own folder are always hidden.'),
+      d.shares.length ? h('div.stack', rows) : h('p.muted', 'Nothing shared yet.'),
+      h('h3', { style: { marginTop: '18px' } }, 'Share something new'),
+      h('div.grid.grid-2', field('Folder or drive', h('div.row.nowrap', path, browse)), field('Name', name)),
+      h('div.grid.grid-2', field('Who can open it', newWho, 'New shares start private: only the people you tick (and you).'), field('What they can do', mode)),
+      newPick,
+      h('div.row.end', addBtn));
+  }
+
+  // ---------- Forge Sync access tokens (everyone's) ----------
+  function tokensCard() {
+    const list = d.tokens || [];
+    return h('div.card',
+      h('h2', `Forge Sync access tokens (${list.length})`),
+      h('p.muted', 'People make these on the website to connect the Forge Sync app. A token gets the same access as its person. Revoke one and that app is signed out at once.'),
+      list.length ? h('div.table-wrap.stack', h('table',
+        h('thead', h('tr', h('th', 'Person'), h('th', 'Token'), h('th', 'Last used'), h('th', ''))),
+        h('tbody', list.map(t => h('tr',
+          h('td', h('strong', t.userName || t.userId), h('div.small.muted.fs-path', t.userId)),
+          h('td', t.label, h('div.small.muted', `Made ${new Date(t.created).toLocaleDateString()}`)),
+          h('td.small.muted', t.lastUsed ? `${new Date(t.lastUsed).toLocaleString()}${t.lastIp ? ` · ${t.lastIp}` : ''}` : 'Never'),
+          h('td', h('button.btn.sm.danger', { type: 'button', onclick: async () => {
+            if (!await confirmDialog('Revoke this token?', `"${t.label}" of ${t.userName || t.userId} stops working right away.`, 'Revoke')) return;
+            try { await call('tokenrevoke', { id: t.id }); toast('Revoked'); draw(); } catch (err) { toast(err.message, 'error'); }
+          } }, 'Revoke'))))))) : h('p.muted', 'Nobody has made one yet.'));
+  }
+
+  // ---------- activity ----------
+  function logCard() {
+    const rows = (d.log || []).map(l => h('tr', h('td.small.muted', new Date(l.t).toLocaleString()), h('td.small', l.who), h('td.small', h('strong', l.what), l.detail ? ` · ${l.detail}` : '')));
+    return h('div.card',
+      h('div.card-head', h('h2', 'Recent activity'), h('button.btn.sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { d = { ...d, log: (await filesAdmin('get')).log }; draw(); }) }, 'Refresh')),
+      rows.length ? h('div.table-wrap.fs-log.stack', h('table', h('tbody', rows))) : h('p.muted', 'Nothing yet. Unlocks, wrong passcodes, uploads, downloads and changes show up here.'));
+  }
+}
+
+// ---------- folder picker ----------
+function pickFolder(start) {
+  return new Promise(resolve => {
+    const list = h('div.fs-pick');
+    const where = h('div.small.muted', 'Choose a drive');
+    const choose = h('button.btn.primary', { type: 'button', disabled: true }, 'Use this folder');
+    let current = '';
+    const finish = (v) => { if (dlg.open) dlg.close(); dlg.remove(); resolve(v); };
+    const dlg = h('dialog.fs-picker',
+      h('h2', 'Pick a folder or drive'),
+      where, list,
+      h('div.row.end', h('button.btn', { type: 'button', onclick: () => finish(null) }, 'Cancel'), choose));
+    choose.onclick = () => finish(current || null);
+    dlg.addEventListener('close', () => finish(null));
+    document.body.append(dlg);
+    dlg.showModal();
+
+    async function open(p) {
+      clear(list, loading());
+      try {
+        const r = await filesAdmin('browse', { path: p });
+        current = r.path;
+        choose.disabled = !current;
+        where.textContent = current || 'Choose a drive';
+        clear(list,
+          current ? h('button.fs-pick-item', { type: 'button', onclick: () => open(r.parent) }, icon('back'), r.parent ? '.. (up)' : '.. (all drives)') : null,
+          r.dirs.length ? r.dirs.map(x => h('button.fs-pick-item', { type: 'button', onclick: () => open(x.path) }, icon(current ? 'folder' : 'drive'), x.name)) : h('p.small.muted', 'No folders in here.'));
+      } catch (err) {
+        clear(list, h('p.small', err.message), h('button.fs-pick-item', { type: 'button', onclick: () => open('') }, icon('back'), 'Back to drives'));
+      }
+    }
+    open(/^[A-Za-z]:\\|^\//.test(start || '') ? start : '');
+  }).catch(() => null);
+}

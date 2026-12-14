@@ -86,7 +86,7 @@ export async function render(app, ctx) {
     h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
       h('div.row', { style: { justifyContent: 'flex-end' } }, who, h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
     body, ctx.legalLinks()));
-  if (!landingSeen()) { clear(body, landing(() => render(app, ctx))); return; }
+  if (!landingSeen() && ctx.parts[1] !== 'connect') { clear(body, landing(() => render(app, ctx))); return; }
 
   let status;
   try { status = await filesApi('status'); } catch (err) { clear(body, errorBox(err)); return; }
@@ -105,6 +105,7 @@ export async function render(app, ctx) {
   const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
   const share = status.shares.find(s => s.id === shareId);
   if (shareId === 'dev') return devPage(body, status);
+  if (shareId === 'connect') return connectPage(body, pathParts[0] || '');
   if (!share) return shareList(body, status, again);
   await browser(body, status, share, pathParts.join('/'), () => mine === token, relock);
 }
@@ -654,6 +655,28 @@ async function historyDialog(share, filePath, name, refresh, relock) {
       h('div.fs-vers', rows),
       h('div.row.end', h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
   }
+}
+
+// ---------- sign in the Forge Sync app (the app opened this page with a code) ----------
+async function connectPage(body, code) {
+  let info;
+  try { info = await filesApi('applinkinfo', { code }); } catch (e) { clear(body, h('div.card.passcode', h('h2', 'Sign in to Forge Sync'), errorBox(e))); return; }
+  const other = async () => {
+    try { await fetch('/auth/logout', { method: 'POST', headers: { 'X-Forge': '1' } }); } catch {}
+    location.href = '/auth/login?switch=1&next=' + encodeURIComponent('/#/files/connect/' + code);
+  };
+  const ok = h('button.btn.primary.big', { type: 'button', onclick: async () => {
+    ok.disabled = true;
+    try { await filesApi('applinkok', { code }); clear(body, h('div.card.passcode', h('h2', 'Done'), h('p', `Forge Sync is signed in as ${info.user.name}. You can close this tab and go back to the app.`))); }
+    catch (e) { ok.disabled = false; toast(e.message, 'error'); }
+  } }, 'Sign in to Forge Sync');
+  clear(body, h('div.card.passcode', h('h2', 'Sign in to Forge Sync'),
+    h('div.row', { style: { gap: '12px', alignItems: 'center', margin: '8px 0 14px' } },
+      info.user.avatar ? h('img', { src: info.user.avatar, alt: '', width: 48, height: 48, style: { borderRadius: '50%' } }) : null,
+      h('div', h('strong', info.user.name), h('div.small.muted', 'Discord account ' + info.user.id))),
+    h('p', 'Check that the Forge Sync app shows this code: ', h('strong', { style: { fontSize: '18px', letterSpacing: '1px' } }, code)),
+    h('p.small.muted', 'Only press Sign in if you just pressed Sign in with Discord in your own Forge Sync app. Never do this for a link someone sent you.'),
+    h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, ok, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account'))));
 }
 
 // ---------- Forge Sync plans (seats on your team) ----------

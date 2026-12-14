@@ -71,6 +71,7 @@ export async function render(body) {
       peopleCard(),
       folderSharesCard(),
       dropboxCard(),
+      storageCard(),
       sharesCard(),
       limitsCard(),
       tokensCard(),
@@ -294,9 +295,6 @@ export async function render(body) {
     const sel = selectInput(MODES, d.storageMode, { onchange: async () => {
       try { await call('save', { storageMode: sel.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
     } });
-    const parent = h('input', { type: 'text', value: d.storageParent, placeholder: 'Default: the website data folder', 'aria-label': 'Where to create the Forge Files folder' });
-    const pick = h('button.btn', { type: 'button', onclick: () => pickFolder(parent.value).then(p => { if (p) parent.value = p; }) }, icon('folder'), 'Browse…');
-    const save = h('button.btn.primary', { type: 'button', onclick: () => busy(save, async () => { await call('save', { storageParent: parent.value }); draw(); }, 'Saved') }, 'Save location');
     let people = d.storagePeople || [];
     const who = selectInput([...WHO, { value: 'off', label: 'Nobody (only you)' }], d.storageAccess || 'everyone', { onchange: async () => {
       try { await call('save', { storageAccess: who.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
@@ -311,9 +309,48 @@ export async function render(body) {
       (d.storageAccess || 'everyone') === 'people' ? h('div.choice-box', h('div.lbl-sm', 'People who can open Uploads'), peoplePicker(d.members, people, (list) => { people = list; }), h('div.row', { style: { marginTop: '8px' } }, savePeople)) : null,
       field('Total space for Uploads (MB)', h('div.row.nowrap', cap, saveCap), 'Empty = no limit. Uploads stop when it is full.'),
       usage?.uploads ? spaceBar(usage.uploads.usedBytes, usage.uploads.quotaMB) : null,
-      field('Create the subfolder inside', h('div.row.nowrap', parent, pick), 'Leave empty for the default. Files already in the old location stay there; they are not moved.'),
-      h('div.row.end', save),
       h('p.small.muted', 'Files are stored in: ', h('code', d.storagePath)));
+  }
+
+  // ---------- where everything is stored (the real owner only) ----------
+  function storageCard() {
+    const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB';
+    const card = h('div.card', h('h2', 'Storage location'));
+    const m = d.move || {};
+    card.append(h('p.muted', 'Where the host PC keeps every file: Uploads, member folders, old versions and Forge Sync backups. Each person gets ' + Math.round((d.backupQuotaMB || 15360) / 1024) + ' GB for Forge Sync backups.'),
+      h('p.small', 'Now stored in: ', h('code', m.current || d.storageParent || 'the website data folder')));
+    if (!d.canMoveStorage) { card.append(h('p.small.muted', 'Only the owner can change where the files are stored.')); return card; }
+    const box = h('div');
+    const paint = (st) => {
+      clear(box);
+      if (st.running) {
+        const pct = st.total ? Math.round((st.copied / st.total) * 100) : 0;
+        box.append(h('p', `Moving to ${st.to}: ${st.filesDone} of ${st.files} files, ${GB(st.copied)} of ${GB(st.total)} (${pct}%)`),
+          h('div', { style: { height: '8px', background: 'var(--line, #333)', borderRadius: '99px', overflow: 'hidden' } }, h('div', { style: { width: pct + '%', height: '100%', background: '#e5432e', transition: 'width .4s' } })),
+          h('p.small.muted', 'Changes to files are paused until it finishes. Downloads keep working.'));
+        setTimeout(() => filesAdmin('storagemovestatus').then(paint).catch(() => setTimeout(() => paint(st), 3000)), 1000);
+        return;
+      }
+      if (st.error) box.append(h('p', { style: { color: '#ff6b8f' } }, 'The last move stopped: ' + st.error + ' Nothing was switched; the files are still in ' + st.from + '.'));
+      if (st.done && !st.oldRemoved && st.from) {
+        const clean = h('button.btn.danger', { type: 'button', onclick: async () => {
+          if (!(await confirmDialog('Delete the old copy?', `This permanently deletes the old copy of every file in ${st.from} (Forge Files, member folders, versions and backups). The new copy in ${st.to} is the one in use. This cannot be undone.`, 'Delete old copy'))) return;
+          busy(clean, async () => { paint(await filesAdmin('storageoldclean')); }, 'Old copy deleted');
+        } }, icon('trash'), 'Delete the old copy');
+        box.append(h('p', `Moved. Everything is now in ${st.to}. The old copy is still in ${st.from} until you delete it.`), h('div.row', clean));
+      }
+      const to = h('input', { type: 'text', placeholder: 'e.g. E:\\Forge Storage', 'aria-label': 'New storage folder on the host PC' });
+      const pick = h('button.btn', { type: 'button', onclick: () => pickFolder(to.value).then(p => { if (p) to.value = p; }) }, icon('folder'), 'Browse…');
+      const go = h('button.btn.primary', { type: 'button', onclick: async () => {
+        if (!to.value.trim()) return toast('Pick the new folder first', 'error');
+        if (!(await confirmDialog('Move all files?', `Every stored file is copied to ${to.value.trim()} and checked, then Forge switches over. Changes are paused while it copies (downloads keep working). The old copy stays where it is until you delete it.`, 'Move files', false))) return;
+        busy(go, async () => { paint(await filesAdmin('storagemove', { to: to.value.trim() })); }, 'Moving started');
+      } }, 'Move files here');
+      box.append(field('New location on the host PC', h('div.row.nowrap', to, pick), 'Pick a folder or a whole new drive. A folder that does not exist yet is created.'), h('div.row.end', go));
+    };
+    paint(m);
+    card.append(box);
+    return card;
   }
 
   // ---------- shared folders and drives ----------

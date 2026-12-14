@@ -4,8 +4,8 @@ import { site } from '../api.js';
 import { h, clear, busy, confirmDialog, toast, selectInput, errorBox, loading, field } from '../ui.js';
 
 const ROLES = [
-  { value: 'coowner', label: 'Co-owner', text: 'Everything an owner can do: all bots, the website, file sharing and this team list (except co-owners).' },
-  { value: 'admin', label: 'Administrator', text: 'Runs file sharing only: people, storage requests, blacklist, folders and limits.' },
+  { value: 'coowner', label: 'Co-owner', text: 'Everything an owner can do: all bots, the website, Forge Sync and this team list (except co-owners).' },
+  { value: 'admin', label: 'Administrator', text: 'Runs Forge Sync only: people, storage requests, blacklist, folders and limits.' },
   { value: 'dev', label: 'Developer', text: 'Sees everything and can start, stop, restart and redeploy, change settings and read logs, but can not delete or remove anything or run commands.' }
 ];
 const NAME = Object.fromEntries(ROLES.map(r => [r.value, r.label]));

@@ -159,7 +159,7 @@ export async function render(body) {
       h('div.chips', { style: { margin: '8px 0 12px' } }, conn(w.bots.utility, 'Forge Utility key'), conn(w.bots.ai, 'Forge AI key'), conn(w.bots.games, 'Forge Games key'), conn(w.files, 'File sharing on')),
       h('div.row.controls',
         confirmButton('Restart website', '', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, null, false),
-        h('a.btn', { href: '#/owner/files' }, 'Manage file sharing'),
+        h('a.btn', { href: '#/owner/files' }, 'Manage Forge Sync'),
         h('a.btn.ghost', { href: '/docs', target: '_blank', rel: 'noopener' }, 'Docs')),
       (w.log || []).length ? h('details.small', { style: { marginTop: '12px' } }, h('summary', 'Website log (last 120 lines)'),
         h('div.log-lines.tall', w.log.map(l => h(`div${/ ERROR |Error|Crashed|not answered/.test(l) ? '.danger-text' : ''}`, l)))) : null);

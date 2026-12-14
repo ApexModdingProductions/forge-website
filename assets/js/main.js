@@ -75,7 +75,7 @@ function renderHome(query) {
   const ownerCard = h('a.product-card.home-owner', { href: '#/owner', hidden: true },
     h('span.product-icon', icon('crown')),
     h('span.product-title', 'Owner panel'),
-    h('span.product-text', 'Start, stop and restart the bots and the website, and manage every bot and file sharing.'),
+    h('span.product-text', 'Start, stop and restart the bots and the website, and manage every bot and Forge Sync.'),
     h('span.product-go', 'Open →'));
   // Only owners see it (the bots and the website check again on every action).
   isAnyOwner().then(yes => { ownerCard.hidden = !yes; }).catch(() => {});
@@ -94,7 +94,7 @@ function renderHome(query) {
         h('span.product-go', 'Play →')),
       h('a.product-card', { href: '#/files', 'data-product': 'files' },
         h('span.product-icon', icon('folder')),
-        h('span.product-title', 'File sharing'),
+        h('span.product-title', 'Forge Sync'),
         h('span.product-text', 'Upload and download files, and browse shared folders and drives.'),
         h('span.product-go', 'Open →')),
       ownerCard),
@@ -112,13 +112,13 @@ function renderLanding(query) {
     h('div.landing-box.wide',
       h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
       h('h1', 'Forge'),
-      h('p', 'Sign in with Discord to use Forge: file sharing and the Forge Discord bots.'),
+      h('p', 'Sign in with Discord to use Forge: Forge Sync and the Forge Discord bots.'),
       msg ? h('div.notice.warn', msg) : null,
       h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord'),
       h('p.small.muted.landing-or', 'Or jump straight to one of the bots:'),
       productCards(false),
       h('p.small', 'Here to play? ', h('a', { href: '/games' }, 'Open the Forge Games Dashboard')),
-      h('p.small', 'Have a temporary passcode instead? ', h('a', { href: '#/files' }, 'Open file sharing with a passcode')),
+      h('p.small', 'Have a temporary passcode instead? ', h('a', { href: '#/files' }, 'Open Forge Sync with a passcode')),
       h('div.points.small',
         h('div', 'You log in with Discord. Forge only reads who you are (your Discord name and picture), never your password or messages.'),
         h('div', 'You can manage a server if you have the right staff role or Manage Server there.')

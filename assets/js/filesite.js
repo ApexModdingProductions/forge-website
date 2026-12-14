@@ -20,12 +20,12 @@ let token = 0;
 /** ctx: { parts: ['files', share?, ...path], legalLinks } */
 export async function render(app, ctx) {
   const mine = ++token;
-  document.title = 'File sharing · Forge';
+  document.title = 'Forge Sync · Forge';
   const body = h('div', loading('Checking…'));
   const lockBtn = h('button.btn.ghost.sm', { type: 'button', hidden: true }, icon('lock'), 'Lock');
   const who = h('span.small.muted', { hidden: true });
   clear(app, h('main.center-page.wide',
-    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge File Sharing'),
+    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
       h('div.row', who, h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
     body, ctx.legalLinks()));
 
@@ -55,7 +55,7 @@ function signIn(body, status, done) {
   const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
   const blocks = [];
   if (status.blocked) {
-    blocks.push(h('div.card.passcode', h('h2', 'No access'), h('p', 'The owner has turned off file sharing for your account.')));
+    blocks.push(h('div.card.passcode', h('h2', 'No access'), h('p', 'The owner has turned off Forge Sync for your account.')));
   } else if (status.canCreate) {
     blocks.push(createCard(status, done));
   } else if (status.user) {
@@ -109,7 +109,7 @@ function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
     h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
-      status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSync.exe', download: 'Forge Sync.exe' }, icon('download'), 'Download Forge Sync (Windows app)'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
+      status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', download: 'Forge Sync Setup.exe' }, icon('download'), 'Download the Forge Sync app'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
     h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
       h('span.fs-icon', icon(s.scoped || s.home || s.members ? 'folder' : s.builtin ? 'upload' : 'drive')),
       h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))));
@@ -408,7 +408,7 @@ async function shareDialog(share, dirPath, status) {
       !editable ? h('div.notice.warn', `${f.by || 'Someone else'} shared this folder. Only they (or the owner) can change it.`) : null,
       h('p.small.muted', 'People you share with only ever see this folder and what is inside it.'),
       h('label.field', h('span.lbl', 'What can they do?'),
-        selectInput([{ value: 'read', label: 'View and download' }, { value: 'write', label: 'View, download and upload' }], f?.mode || 'read', { disabled: !editable, onchange: (e) => save({ mode: e.target.value }) })),
+        selectInput([{ value: 'read', label: 'View and download' }, { value: 'write', label: 'View, download and upload' }, { value: 'full', label: 'Full: also rename and delete' }], f?.mode || 'read', { disabled: !editable, onchange: (e) => save({ mode: e.target.value }) })),
       h('h3', 'Share with a passcode'),
       h('p.small.muted', 'Give someone the link and a passcode you choose. They type it in and can open everything in this folder, including its subfolders. No Discord needed.'),
       editable ? switchInput(passOn || Boolean(f?.link), (on) => {
@@ -524,7 +524,7 @@ export async function renderLink(app, ctx) {
   document.title = 'Shared with you · Forge';
   const body = h('div', loading('Opening the link…'));
   clear(app, h('main.center-page.wide',
-    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge File Sharing')),
+    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync')),
     body, ctx.legalLinks()));
   let info;
   try { info = await filesApi('linkinfo', { token }); } catch (err) {
@@ -637,13 +637,13 @@ async function devPage(body, status) {
 
   clear(body,
     h('p', h('a', { href: '#/files' }, '← All shared folders')),
-    h('div.page-head', h('div', h('h1', 'Forge Sync'), h('p', 'Push and pull a folder on your computer to a folder here, like git. Every change you push becomes a new version you can go back to.'))),
+    h('div.page-head', h('div', h('h1', 'Forge Sync'), h('p', 'Keep project folders in sync with your team in real time: here on the Forge server, or in your own GitHub repositories.'))),
     h('div.card', h('h2', '1. Get the app'),
-      h('p.muted', 'Forge Sync is a small app: double-click it, sign in with the token from step 2, link a folder and press Sync. Nothing to install and no terminal needed.'),
-      h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSync.exe', download: 'Forge Sync.exe' }, icon('download'), 'Download Forge Sync for Windows'),
+      h('p.muted', 'Install the app, then it walks you through everything: sign in with the token from step 2 (and GitHub if you want), pick a folder in File Explorer, and invite your team. It updates itself when a new version is out.'),
+      h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', download: 'Forge Sync Setup.exe' }, icon('download'), 'Download Forge Sync for Windows'),
         h('a.btn', { href: '/downloads/forge.exe', download: 'forge.exe' }, icon('terminal'), 'forge.exe (command line)'),
         h('a.btn', { href: '/downloads/forge.js', download: 'forge.js' }, icon('download'), 'forge.js (Mac / Linux)')),
-      h('p.small.muted', 'Windows may warn the first time because the app is not code-signed: choose More info, then Run anyway.')),
+      h('p.small.muted', 'Windows may warn the first time because the installer is not code-signed: choose More info, then Run anyway. The old single-file app still works, but the new one replaces it.')),
     h('div.card', h('h2', '2. Make an access token'),
       h('p.muted', 'A token lets the app act as you, with only the access you already have. You can revoke it any time.'),
       h('div.row.nowrap', label, make), created,

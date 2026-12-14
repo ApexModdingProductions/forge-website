@@ -44,7 +44,7 @@ function peoplePicker(members, selected, onChange) {
 }
 
 export async function render(body) {
-  clear(body, loading('Loading file sharing…'));
+  clear(body, loading('Loading Forge Sync…'));
   let banner = null; // a freshly generated passcode stays on screen until you leave or change it again
   let d;
   let usage = null; // space used, loaded after the page shows (big folders take a moment to measure)
@@ -132,7 +132,7 @@ export async function render(body) {
     }, 'Saved') }, 'Set limit');
     const blockId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord user ID', 'aria-label': 'Discord user ID to block' });
     const blockBtn = h('button.btn.sm.danger', { type: 'button', onclick: async () => {
-      if (!await confirmDialog('Blacklist this account?', 'They can not use file sharing at all (their own folder, member access and folders shared with them). Their files stay on the PC. Unblock any time.', 'Blacklist')) return;
+      if (!await confirmDialog('Blacklist this account?', 'They can not use Forge Sync at all (their own folder, member access and folders shared with them). Their files stay on the PC. Unblock any time.', 'Blacklist')) return;
       await busy(blockBtn, async () => { await call('person', { id: blockId.value.trim(), blocked: true }); draw(); }, 'Blacklisted');
     } }, 'Blacklist');
     const people = (d.people || []).slice().sort((a, b) => (b.seen || 0) - (a.seen || 0));
@@ -145,7 +145,7 @@ export async function render(body) {
       h('td.small.muted', p.seen ? `Last in ${new Date(p.seen).toLocaleDateString()}` : 'Not signed in yet'),
       h('td', h('div.row.nowrap',
         h('button.btn.sm' + (p.blocked ? '' : '.danger'), { type: 'button', onclick: async (e) => {
-          if (!p.blocked && !await confirmDialog('Block this person?', `${p.name || p.id} can no longer use file sharing at all. Their files stay on the PC; unblock to give access back.`, 'Block')) return;
+          if (!p.blocked && !await confirmDialog('Block this person?', `${p.name || p.id} can no longer use Forge Sync at all. Their files stay on the PC; unblock to give access back.`, 'Block')) return;
           await busy(e.currentTarget, async () => { await call('person', { id: p.id, blocked: !p.blocked }); draw(); }, p.blocked ? 'Unblocked' : 'Blocked');
         } }, p.blocked ? 'Unblock' : 'Block'),
         h('button.btn.sm.ghost', { type: 'button', 'aria-label': `Forget ${p.name || p.id}`, title: 'Take them off this list (their files and folder stay; they come back on their next visit)', onclick: async (e) => {
@@ -168,7 +168,7 @@ export async function render(body) {
     const link = `${location.origin}/#/files`;
     const pass = h('input', { type: 'password', autocomplete: 'new-password', placeholder: d.passSet ? 'New temporary passcode (6+ characters)' : 'Temporary passcode (6+ characters, optional)', maxlength: 100, 'aria-label': 'Passcode' });
     const toggle = switchInput(d.enabled, async (on) => {
-      try { await call('save', { enabled: on }); toast(on ? 'File sharing is open' : 'File sharing is closed'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
+      try { await call('save', { enabled: on }); toast(on ? 'Forge Sync is open' : 'Forge Sync is closed'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
     }, d.enabled ? 'Site passcode ON: people who know it can get in' : 'Site passcode OFF (people you added by Discord ID and share links still work)');
     const setBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(setBtn, async () => {
       await call('passcode', { code: pass.value });
@@ -226,7 +226,7 @@ export async function render(body) {
         } }))) : h('span.small.muted', 'No own space')),
       h('td.small.muted', m.seen ? `Last in ${new Date(m.seen).toLocaleDateString()}` : 'Has not signed in yet'),
       h('td', h('button.btn.sm.danger', { type: 'button', 'aria-label': `Remove ${m.label || m.id}`, onclick: async () => {
-        if (!await confirmDialog('Remove access?', `${m.label || m.name || m.id} will no longer get into file sharing with their Discord account.`, 'Remove')) return;
+        if (!await confirmDialog('Remove access?', `${m.label || m.name || m.id} will no longer get into Forge Sync with their Discord account.`, 'Remove')) return;
         try { await call('unmember', { id: m.id }); toast('Removed'); draw(); } catch (err) { toast(err.message, 'error'); }
       } }, icon('trash')))));
     return h('div.card',

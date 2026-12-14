@@ -14,8 +14,8 @@ const TABS = [
     text: 'Forge AI as a whole: controls, status, profile, servers and AI models.' },
   { id: 'games', label: 'Forge Games', hash: '#/owner/games', title: 'Forge Games',
     text: 'Forge Games as a whole: controls, status, profile, servers and the economy in numbers.' },
-  { id: 'files', label: 'File sharing', hash: '#/owner/files', title: 'File sharing',
-    text: 'Forge File Sharing: who can get in, storage requests, the blacklist, and which folders and drives are shared.' },
+  { id: 'files', label: 'Forge Sync', hash: '#/owner/files', title: 'Forge Sync',
+    text: 'Forge Sync: who can get in, storage requests, the blacklist, and which folders and drives are shared.' },
   { id: 'team', label: 'Team', hash: '#/owner/team', title: 'Team',
     text: 'Co-owners, administrators and developers: who helps run Forge and what each can do.' }
 ];

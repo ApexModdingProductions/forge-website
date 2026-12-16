@@ -314,35 +314,71 @@ export async function render(body) {
   }
 
   // ---------- where everything is stored (the real owner only) ----------
-  /** Forge Sync plans: record who paid for seats. Only the owner sees this (it is money). */
+  /** Forge Sync plans: every team's plan, what it paid with Stripe, and changing it by hand. Only the owner sees this (it is money). */
   function plansAdminCard() {
     if (!d.canMoveStorage) return h('span');
-    const card = h('div.card', h('h2', 'Forge Sync plans'),
-      h('p.muted', 'Every team has its own plan. Free: 2 seats. Team plan ($15 once): 25 seats. Extra seats ($5 each) go on top of the Team plan. Website staff always have unlimited seats. Type the buyer\'s Discord ID, pick their team, and the purchase applies at once.'));
-    const id = h('input', { type: 'text', placeholder: 'Discord user ID', maxlength: 20, inputmode: 'numeric', 'aria-label': 'Discord user ID' });
-    const kind = h('select', { 'aria-label': 'What they bought' }, h('option', { value: 'team' }, 'Team plan (25 seats)'), h('option', { value: 'extra' }, 'Extra seats'), h('option', { value: 'remove' }, 'Remove their plan (back to free)'));
-    const count = h('input', { type: 'number', min: 1, max: 1000, value: 1, style: { width: '80px' }, 'aria-label': 'How many extra seats' });
-    const note = h('input', { type: 'text', placeholder: 'Note, e.g. PayPal receipt', maxlength: 120, 'aria-label': 'Note' });
+    const card = h('div.card', h('h2', 'Forge Sync plans'));
+    const status = h('div');
     const list = h('div', loading());
-    let TEAMS = [];
-    const team = h('select', { 'aria-label': 'Which team' }, h('option', { value: '' }, 'Type their Discord ID first'));
-    const fillTeams = () => { const ts = TEAMS.filter((t) => t.owner === id.value.trim()); clear(team, ts.length ? ts.map((t) => h('option', { value: t.id }, t.name)) : h('option', { value: '' }, id.value.trim() ? 'They have no team yet' : 'Type their Discord ID first')); };
-    id.addEventListener('input', fillTeams);
-    const paint = (r) => { TEAMS = r.teams || []; fillTeams(); return clear(list, r.plans.length ? h('div.table-wrap', h('table', h('tbody', r.plans.map((p) => h('tr',
-      h('td', h('strong', p.teamName || ''), h('div.small.muted', (p.name || p.id) + ' · ' + p.id)),
-      h('td', p.team ? `Team${p.extra ? ' + ' + p.extra + ' extra' : ''}` : 'Free'),
-      h('td.small.muted', `${p.used} of ${p.limit} seats used`),
-      h('td.small.muted', (p.history.slice(-1)[0] || {}).note || '')))))) : h('p.muted', 'Nobody has a paid plan yet.')); };
-    filesAdmin('plans').then(paint).catch((e) => clear(list, errorBox(e)));
-    const go = h('button.btn.primary', { type: 'button', onclick: async () => {
-      const k = kind.value;
-      if (k === 'remove' && !await confirmDialog('Remove their plan?', 'That team goes back to 2 seats. Nobody is removed, but nobody new can be invited while it is over.', 'Remove')) return;
-      go.disabled = true;
-      try { paint(await filesAdmin('plangrant', { team: team.value, kind: k, count: Number(count.value), note: note.value })); toast('Saved'); id.value = ''; note.value = ''; }
-      catch (e) { toast(e.message, 'error'); }
-      go.disabled = false;
-    } }, 'Save');
-    card.append(h('div.row', { style: { flexWrap: 'wrap', gap: '8px' } }, id, team, kind, count, note, go), h('h3', { style: { marginTop: '14px' } }, 'Paid plans'), list);
+    const find = h('input', { type: 'search', placeholder: 'Find a team, owner or Discord ID', 'aria-label': 'Find a team' });
+    let R = null; let open = '';
+    const money = (cents) => '$' + (cents / 100).toFixed(2);
+    const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
+    const call = async (btn, body) => {
+      btn.disabled = true;
+      try { R = await filesAdmin('plangrant', body); toast('Saved'); paint(); } catch (e) { toast(e.message, 'error'); }
+      btn.disabled = false;
+    };
+    function edit(p) {
+      const c = R.catalog;
+      const note = h('input', { type: 'text', placeholder: 'Note (optional), e.g. gift, refund, PayPal', maxlength: 120, 'aria-label': 'Note' });
+      const num = (v, label) => h('input', { type: 'number', min: 0, max: 10000, value: v || 0, style: { width: '80px' }, 'aria-label': label });
+      const tier = h('select', { 'aria-label': 'Monthly plan' }, h('option', { value: '' }, 'No monthly plan'), c.tiers.map((x) => h('option', { value: x.id, selected: p.tier === x.id }, `${x.name} ($${x.month}/mo, ${x.seats} seats)`)));
+      const fus = h('select', { 'aria-label': 'AI Fusion add-on' }, ['', 'monthly', 'lifetime'].map((v) => h('option', { value: v, selected: (p.fusionAddon || '') === v }, v ? 'AI Fusion ' + v : 'No AI Fusion add-on')));
+      const seats = num(p.tierSeats, 'Extra seats on Ultimate or Studio'); const packs = num(p.packs, 'Seat packs'); const extra = num(p.extra, 'Seats given by hand');
+      const btn = (label, body) => { const b = h('button.btn.sm', { type: 'button', onclick: () => call(b, { team: p.team_id, note: note.value, ...body() }) }, label); return b; };
+      const row = (label, ...x) => h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } }, h('span', { style: { minWidth: '190px' } }, label), ...x);
+      const subs = Object.entries(p.subs || {});
+      const dash = (R.payments.test ? 'https://dashboard.stripe.com/test/' : 'https://dashboard.stripe.com/');
+      const toFree = h('button.btn.sm.danger', { type: 'button', onclick: async () => {
+        if (!await confirmDialog('Put this team back on Free?', 'It drops to 2 seats and loses AI Fusion. Nobody is taken off the team, but nobody new can join while it is over. Stripe subscriptions keep billing until you cancel them in Stripe.', 'Back to Free')) return;
+        call(toFree, { team: p.team_id, kind: 'remove', note: note.value });
+      } }, 'Back to Free');
+      return h('div.choice-box', { style: { marginTop: '8px' } },
+        h('p.small.muted', 'Changes here apply at once and do not charge anyone. Use them for gifts, payments made another way, or fixing a plan. A Stripe subscription can still change it later when it renews or ends.'),
+        row('One-time Team plan (25 seats)', switchInput(p.teamPlan, (on) => call({ disabled: false }, { team: p.team_id, kind: 'team', on, note: note.value }))),
+        row('Monthly plan', tier, btn('Set', () => ({ kind: 'tier', tier: tier.value }))),
+        row('Extra seats ($2) on Ultimate/Studio', seats, btn('Set', () => ({ kind: 'tierSeats', count: Number(seats.value) || 0 }))),
+        row('5-seat packs (Team or Basic)', packs, btn('Set', () => ({ kind: 'packs', count: Number(packs.value) || 0 }))),
+        row('Seats given by hand', extra, btn('Set', () => ({ kind: 'extra', count: Number(extra.value) || 0 }))),
+        row('AI Fusion add-on', fus, btn('Set', () => ({ kind: 'fusion', value: fus.value }))),
+        row('Note for the history', note),
+        h('div.row', { style: { gap: '8px', marginTop: '8px' } }, toFree,
+          p.customer ? h('a.btn.sm', { href: dash + 'customers/' + encodeURIComponent(p.customer), target: '_blank', rel: 'noopener' }, icon('external'), 'Open in Stripe (refund, cancel)') : null),
+        subs.length ? h('div.small', { style: { marginTop: '8px' } }, h('strong', 'Stripe subscriptions: '), subs.map(([k, x]) => `${k} ${x.status}${x.cancelAtEnd ? ', ends' : ', renews'} ${when(x.end)}`).join(' · ')) : null,
+        p.payments && p.payments.length ? h('div.small', h('strong', 'One-time payments: '), p.payments.map((x) => `${x.kind} ${money(x.amount || 0)} ${when(x.at)}${x.refunded ? ' (refunded)' : ''}`).join(' · ')) : null,
+        p.history && p.history.length ? h('div.small.muted', { style: { marginTop: '6px' } }, 'History: ', p.history.slice().reverse().map((x) => `${when(x.at)} ${x.kind}${x.note ? ' (' + x.note + ')' : ''}`).join(' · ')) : null);
+    }
+    function paint() {
+      if (!R) return;
+      clear(status, R.payments.ready
+        ? h('p.small', R.payments.test ? 'Stripe is connected in TEST mode: no real money moves. Switch to live keys in the website .env when you are ready.' : 'Stripe is connected (live payments).')
+        : h('p.small.muted', 'Stripe is not connected yet: put STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the website .env on the Forge PC and restart the website. Until then, set plans by hand here.'));
+      const q = find.value.trim().toLowerCase();
+      const rows = R.plans.filter((p) => !q || [p.teamName, p.name, p.id].some((x) => String(x || '').toLowerCase().includes(q)));
+      clear(list, rows.length ? h('div.table-wrap', h('table', h('tbody', rows.map((p) => [
+        h('tr', { style: { cursor: p.team_id ? 'pointer' : '' }, onclick: () => { if (!p.team_id || p.plan === 'staff') return; open = open === p.team_id ? '' : p.team_id; paint(); } },
+          h('td', h('strong', p.teamName || ''), h('div.small.muted', (p.name || p.id) + ' · ' + p.id)),
+          h('td', p.label || p.plan, p.fusion && p.plan !== 'staff' ? h('div.small.muted', 'AI Fusion') : null),
+          h('td.small.muted', p.limit === null ? `${p.used} people · unlimited` : `${p.used} of ${p.limit} seats`),
+          h('td.small.muted', Object.keys(p.subs || {}).length ? 'Stripe' : (p.history[p.history.length - 1] || {}).note || ''),
+          h('td', p.team_id && p.plan !== 'staff' ? h('button.btn.sm', { type: 'button' }, open === p.team_id ? 'Close' : 'Manage') : null)),
+        open === p.team_id ? h('tr', h('td', { colspan: 5 }, edit(p))) : null])))) : h('p.muted', 'No teams found.'));
+    }
+    find.addEventListener('input', paint);
+    filesAdmin('plans').then((r) => { R = r; paint(); }).catch((e) => clear(list, errorBox(e)));
+    card.append(h('p.muted', 'Every Forge Sync team and its plan. Pay once: Team $25 (25 seats) + 5-seat packs at $5/mo. Monthly: Basic $7 (25), Plus $12 (25 + AI Fusion), Ultimate $14 (30 + AI Fusion, $2/mo per extra seat), Studio $50 (50 + AI Fusion, $2/mo per extra seat). AI Fusion add-on: $5/mo or $50 once. Free: 2 seats. Website staff are unlimited. Click a team to manage it.'),
+      status, find, list);
     return card;
   }
 

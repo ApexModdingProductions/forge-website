@@ -679,27 +679,95 @@ async function connectPage(body, code) {
     h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, ok, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account'))));
 }
 
-// ---------- Forge Sync plans (seats on your team) ----------
+// ---------- Forge Sync plans (seats on your team, AI Fusion, paying with Stripe) ----------
 function plansCard() {
   const mine = h('div', loading());
-  const tier = (name, price, what, on) => h('div.card', { style: { margin: '0', flex: '1 1 200px', borderColor: on ? 'var(--accent)' : '' } },
+  const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+  const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
+  let P = null; let pick = null;
+  const go = async (btn, action, body) => {
+    btn.disabled = true;
+    try {
+      const r = await filesApi(action, { team: pick.id, ...body });
+      if (r.url) { location.href = r.url; return; }
+      toast('Saved'); await load();
+    } catch (e) { toast(e.message, 'error'); }
+    btn.disabled = false;
+  };
+  const buy = (label, item, extra = {}, primary = false) => {
+    const b = h(primary ? 'button.btn.primary.sm' : 'button.btn.sm', { type: 'button', onclick: () => go(b, 'billcheckout', { item, ...extra }) }, label);
+    if (!P.payments.ready) b.disabled = true;
+    return b;
+  };
+  const card = (name, price, lines, on, action) => h('div.card', { style: { margin: '0', flex: '1 1 190px', borderColor: on ? 'var(--accent)' : '' } },
     h('h3', { style: { margin: '0 0 4px' } }, name, on ? h('span.small', { style: { marginLeft: '8px', color: 'var(--accent)' } }, 'Your plan') : null),
-    h('div', { style: { fontSize: '22px', fontWeight: '700' } }, price), h('p.small.muted', what));
-  filesApi('myplan').then((p) => {
-    const teams = p.teams && p.teams.length ? p.teams : [{ name: 'Your team', ...p }];
-    const row = (t) => h('tr', h('td', h('strong', t.name)), h('td', t.plan === 'staff' ? 'Forge staff' : t.plan === 'team' ? 'Team plan' + (t.extra ? ' + ' + t.extra + ' extra' : '') : 'Free'),
-      h('td.small.muted', t.limit === null ? `${t.used} people · unlimited` : `${t.used} of ${t.limit} seats used`));
+    h('div', { style: { fontSize: '22px', fontWeight: '700' } }, price),
+    h('ul.small.muted', { style: { margin: '6px 0 10px', paddingLeft: '18px' } }, lines.map((l) => h('li', l))),
+    action || null);
+
+  function draw() {
+    const c = P.catalog; const t = pick;
+    const staff = t.plan === 'staff';
+    const subs = t.subs || {};
+    const tierCards = c.tiers.map((x) => card(x.name, money(x.month) + '/mo',
+      [`${x.seats} seats`, x.fusion ? 'AI Fusion included' : 'AI Fusion as an add-on', x.perSeat ? `More seats: ${money(x.perSeat)}/mo each` : x.packs ? `More seats: ${c.pack.seats} for ${money(c.pack.month)}/mo` : 'Past 25 seats: move up to Ultimate'],
+      t.tier === x.id,
+      staff || t.tier === x.id || subs.tier ? null : (() => {
+        if (!x.perSeat) return buy('Subscribe', x.id, {}, x.id === 'plus');
+        const n = h('input', { type: 'number', min: 0, max: 1000, value: 0, style: { width: '64px' }, 'aria-label': 'Extra seats' });
+        return h('div.row', { style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, h('span.small.muted', '+ seats'), n, buy('Subscribe', x.id, { get seats() { return Number(n.value) || 0; } }));
+      })()));
+    // seat changes on what they already pay for
+    const extras = [];
+    if (!staff && t.tier && P.catalog.tiers.find((x) => x.id === t.tier).perSeat && subs.tier) {
+      const n = h('input', { type: 'number', min: 0, max: 1000, value: t.tierSeats || 0, style: { width: '72px' }, 'aria-label': 'Extra seats' });
+      const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'tierSeats', count: Number(n.value) || 0 }) }, 'Change');
+      extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Extra seats on ${P.catalog.tiers.find((x) => x.id === t.tier).name} (${money(c.tiers.find((x) => x.id === t.tier).perSeat)}/mo each):`), n, b));
+    }
+    if (!staff && (t.teamPlan || t.tier === 'basic')) {
+      if (subs.packs) {
+        const n = h('input', { type: 'number', min: 1, max: 200, value: t.packs || 1, style: { width: '72px' }, 'aria-label': 'Seat packs' });
+        const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'packs', count: Number(n.value) || 1 }) }, 'Change');
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Seat packs (${c.pack.seats} seats for ${money(c.pack.month)}/mo each):`), n, b));
+      } else {
+        const n = h('input', { type: 'number', min: 1, max: 200, value: 1, style: { width: '64px' }, 'aria-label': 'Seat packs' });
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Need more seats? ${c.pack.seats} seats for ${money(c.pack.month)}/mo per pack:`), n, buy('Add packs', 'packs', { get seats() { return Number(n.value) || 1; } })));
+      }
+    }
+    const subLine = Object.entries(subs).map(([k, x]) => `${k === 'tier' ? 'Monthly plan' : k === 'packs' ? 'Seat packs' : 'AI Fusion'}: ${x.cancelAtEnd ? 'ends' : x.status === 'past_due' ? 'payment failed, retrying, renews' : 'renews'} ${when(x.end)}`);
     clear(mine,
-      h('p.muted', 'Each of your teams has its own plan and its own seats. Make teams in the Forge Sync app (Team tab › New team).'),
-      h('div.table-wrap', h('table', h('tbody', teams.map(row)))),
-      h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } },
-        tier('Free', '$0', `${p.free} seats: you plus ${p.free} teammates.`, p.plan === 'free'),
-        tier('Team', `${p.priceTeam} once`, `${p.team} seats. Pay once, keep it.`, p.plan === 'team'),
-        tier('Extra seats', `${p.priceExtra} each`, 'Once, on top of the Team plan.', false)),
-      p.plan === 'staff' ? null : h('p.small.muted', { style: { marginTop: '10px' } }, 'Online payment is coming soon. To upgrade now, message the Forge owner on Discord with your Discord user ID and the name of the team; the new seats show up in the app right away.'));
-  }).catch((e) => clear(mine, errorBox(e)));
-  return h('div.card', h('h2', 'Plans: seats on your teams'),
-    h('p.muted', 'A seat is one person on a team (you do not count). Someone on two of your teams takes a seat on each. Everyone keeps their seat until you remove them.'), mine);
+      P.teams.length > 1 ? h('div.row', { style: { gap: '8px', alignItems: 'center', marginBottom: '10px' } }, h('span.muted', 'Team:'),
+        selectInput(P.teams.map((x) => ({ value: x.id, label: x.name })), t.id, { onchange: (e) => { pick = P.teams.find((x) => x.id === e.target.value); draw(); } })) : null,
+      h('div.notice', h('strong', t.name + ': '), staff ? 'Forge staff · unlimited seats · AI Fusion' : `${t.label} · ${t.used} of ${t.limit} seats used · AI Fusion ${t.fusion ? 'included' : 'not included'}`,
+        subLine.length ? h('div.small.muted', subLine.join(' · ')) : null,
+        t.canManageBilling ? h('div', { style: { marginTop: '8px' } }, (() => { const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billportal', {}) }, icon('external'), 'Manage billing (card, receipts, cancel)'); return b; })()) : null),
+      P.payments.ready ? (P.payments.test ? h('p.small', { style: { color: 'var(--accent)' } }, 'Test mode: no real money is charged. Use card 4242 4242 4242 4242.') : null)
+        : h('p.small.muted', 'Online payment is coming soon. To upgrade now, message the Forge owner on Discord with the name of your team.'),
+      staff ? null : h('div', [
+        h('h3', 'Pay once'),
+        h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } },
+          card('Free', '$0', [`${c.free.seats} seats`, 'No AI Fusion'], t.plan === 'free'),
+          card('Team', money(c.team.once) + ' once', [`${c.team.seats} seats, yours to keep`, `More seats: ${c.pack.seats} for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'], t.teamPlan, t.teamPlan ? null : buy('Buy once', 'team'))),
+        h('h3', { style: { marginTop: '16px' } }, 'Or pay monthly'),
+        h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } }, tierCards),
+        subs.tier ? h('p.small.muted', 'To switch to another monthly plan, cancel this one in Manage billing (it keeps working to the end of the month you paid for), then pick the new one.') : null,
+        extras.length ? h('div', { style: { marginTop: '14px', display: 'grid', gap: '8px' } }, extras) : null,
+        h('h3', { style: { marginTop: '16px' } }, 'AI Fusion add-on'),
+        h('p.small.muted', 'For the whole team, on Free, Team or Basic. Plus, Ultimate and Studio already include it.'),
+        t.fusion ? h('p', 'This team has AI Fusion.') : h('div.row', { style: { gap: '8px' } }, buy(`${money(c.fusion.month)}/month`, 'fusion'), buy(`${money(c.fusion.once)} once (lifetime)`, 'fusion_life')),
+      ]));
+  }
+  async function load() {
+    P = await filesApi('myplan');
+    P.teams = P.teams && P.teams.length ? P.teams : [{ id: '', name: 'Your team', ...P }];
+    pick = (pick && P.teams.find((x) => x.id === pick.id)) || P.teams[0];
+    if (!pick.id) { clear(mine, h('p.muted', 'Make a team in the Forge Sync app first (Teams tab › New team). Each team has its own plan.')); return; }
+    draw();
+  }
+  if (/[?&]paid=1/.test(location.hash)) toast('Thanks! Your plan switches on as soon as Stripe confirms the payment (usually a few seconds).');
+  load().catch((e) => clear(mine, errorBox(e)));
+  return h('div.card', h('h2', 'Plans'),
+    h('p.muted', 'Each team has its own plan. A seat is one person on the team (you do not count). Payments are handled by Stripe: Forge never sees your card.'), mine);
 }
 
 // ---------- developers: Forge Sync app + access tokens ----------

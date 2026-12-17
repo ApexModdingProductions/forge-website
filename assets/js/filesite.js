@@ -1,5 +1,6 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
 import { filesApi } from './api.js';
+import { addGoogle, googleButton, isGoogleAccount } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
@@ -86,6 +87,7 @@ export async function render(app, ctx) {
     h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
       h('div.row', { style: { justifyContent: 'flex-end' } }, who, h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
     body, ctx.legalLinks()));
+  if (ctx.parts[1] === 'dev') return renderSales(app, ctx); // the Forge Sync page is the sales page now
   if (!landingSeen() && ctx.parts[1] !== 'connect') { clear(body, landing(() => render(app, ctx))); return; }
 
   let status;
@@ -124,8 +126,8 @@ function signIn(body, status, done) {
       h('p.muted', `Send the owner your Discord user ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
   } else {
     blocks.push(h('div.card.passcode', h('h2', 'Sign in'),
-      h('p.muted', 'People the owner has added get in with their Discord account.'),
-      h('a.btn.big.discord-login', { href: here }, 'Sign in with Discord')));
+      h('p.muted', 'Sign in with the Discord or Google account you were added with.'),
+      addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: here }, 'Sign in with Discord')), decodeURIComponent(here.split('next=')[1] || '%2F%23%2Ffiles'))));
   }
   if (status.passcode) blocks.push(passcodeCard(status, done));
   clear(body, h('div.passcode-wrap.stack', blocks));
@@ -673,10 +675,10 @@ async function connectPage(body, code) {
   clear(body, h('div.card.passcode', h('h2', 'Sign in to Forge Sync'),
     h('div.row', { style: { gap: '12px', alignItems: 'center', margin: '8px 0 14px' } },
       info.user.avatar ? h('img', { src: info.user.avatar, alt: '', width: 48, height: 48, style: { borderRadius: '50%' } }) : null,
-      h('div', h('strong', info.user.name), h('div.small.muted', 'Discord account ' + info.user.id))),
+      h('div', h('strong', info.user.name), h('div.small.muted', isGoogleAccount(info.user.id) ? 'Google account' : 'Discord account ' + info.user.id))),
     h('p', 'Check that the Forge Sync app shows this code: ', h('strong', { style: { fontSize: '18px', letterSpacing: '1px' } }, code)),
-    h('p.small.muted', 'Only press Sign in if you just pressed Sign in with Discord in your own Forge Sync app. Never do this for a link someone sent you.'),
-    h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, ok, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account'))));
+    h('p.small.muted', 'Only press Sign in if you just pressed Sign in in your own Forge Sync app. Never do this for a link someone sent you.'),
+    addGoogle(h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, ok, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account')), '/#/files/connect/' + code, { big: false, label: 'Use a Google account' })));
 }
 
 // ---------- Forge Sync plans (seats on your team, AI Fusion, paying with Stripe) ----------
@@ -766,8 +768,141 @@ function plansCard() {
   }
   if (/[?&]paid=1/.test(location.hash)) toast('Thanks! Your plan switches on as soon as Stripe confirms the payment (usually a few seconds).');
   load().catch((e) => clear(mine, errorBox(e)));
-  return h('div.card', h('h2', 'Plans'),
+  return h('div.card', h('h2', 'Your team\'s plan'),
     h('p.muted', 'Each team has its own plan. A seat is one person on the team (you do not count). Payments are handled by Stripe: Forge never sees your card.'), mine);
+}
+
+// ---------- Forge Sync: the sales page (sync.forgedashboard.org, and #/sync on the main site) ----------
+const SIGN_IN = () => '/#/signin?next=' + encodeURIComponent('/#/sync'); // Discord or Google
+const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const FALLBACK = { free: { seats: 2 }, team: { seats: 25, once: 25 }, pack: { seats: 5, month: 5 }, fusion: { month: 5, once: 50 },
+  tiers: [{ id: 'basic', name: 'Basic', seats: 25, month: 7, fusion: false, perSeat: null, packs: true }, { id: 'plus', name: 'Plus', seats: 25, month: 12, fusion: true, perSeat: null },
+    { id: 'ultimate', name: 'Ultimate', seats: 30, month: 14, fusion: true, perSeat: 2 }, { id: 'studio', name: 'Studio', seats: 50, month: 50, fusion: true, perSeat: 2 }] };
+
+/** ctx: { legalLinks } */
+export async function renderSales(app, ctx) {
+  ++token;
+  landingDone = null;
+  document.title = 'Forge Sync · Live project sync for teams';
+  const userBox = h('div.row', { style: { gap: '8px', alignItems: 'center' } });
+  const priceBox = h('div', loading());
+  const devBox = h('div');
+  const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const feat = (ic, title, text) => h('div.sp-feat', h('span.sl-ic', icon(ic)), h('h3', title), h('p', text));
+  const step = (n, title, text) => h('div.sp-step', h('b.sp-num', String(n)), h('div', h('h3', title), h('p', text)));
+  const faq = (q, a) => h('details.sp-faq', h('summary', q), h('p', a));
+
+  clear(app, h('main.sales-page',
+    h('header.sp-nav',
+      h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync'),
+      h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
+        h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
+      userBox),
+
+    h('section.sp-hero',
+      h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
+      h('h1', 'Your whole team on the same version of the project. Always.'),
+      h('p.sp-lead', 'Forge Sync keeps a project folder identical on every teammate\'s PC. Someone saves, and a second later it is on everyone else\'s machine. No zip files in Discord, no "which one is the latest?", no overwriting a day of someone\'s work.'),
+      h('div.sl-cta',
+        h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download free'),
+        h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See pricing')),
+      h('p.small.muted', 'Free for you and 2 teammates. Windows 10 and 11. About 4 MB, and it keeps itself up to date.')),
+
+    h('section.sp-section#why',
+      h('div.sp-why',
+        h('div',
+          h('div.sl-eyebrow', 'WHY FORGE'),
+          h('h2', 'Made for projects that general cloud drives choke on'),
+          h('p', 'Forge comes out of game modding, where a project is a few thousand files, half of them huge binaries, and the "team" is a handful of people spread across time zones who talk on Discord. Regular cloud drives were never built for that. They sync slowly, they create "conflicted copy" files you find a week later, and two people can open the same model and both save over each other.'),
+          h('p', 'So we built the tool we wanted ourselves. It is fast, it understands big files, and it lets one person edit a file at a time when that matters. It also never quietly throws anyone\'s work away. If two people really did change the same file, both versions are kept, side by side, with names on them.')),
+        h('ul.sp-checks',
+          ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model', 'Nothing is ever silently overwritten', 'Your team signs in with the Discord account they already have', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
+
+    h('section.sp-section#features',
+      h('div.sl-eyebrow', 'FEATURES'),
+      h('h2', 'Everything a small studio needs. Nothing it doesn\'t.'),
+      h('div.sp-feats',
+        feat('bolt', 'Live sync', 'Turn on Live sync and every save goes up straight away. Teammates get it on their PC without pressing anything.'),
+        feat('roles', 'Teams by Discord', 'Invite people by their Discord ID as owner, developer or viewer. They accept inside the app. No new accounts.'),
+        feat('folder', 'GitHub or Forge', 'Keep full Git history in your own GitHub repositories, or use simple storage on the Forge server. Or both, as a backup.'),
+        feat('lock', 'File locking', 'Lock a model or a scene while you work on it. Everyone else sees it is yours until you let go.'),
+        feat('game', 'Game engine aware', 'Ready-made setups for Enfusion, Unity, Unreal Engine and Godot: the right files ignored, the right ones locked.'),
+        feat('bot', 'AI Fusion', 'Your team\'s own AI tools in one shared chat. Ask for something and it goes to whichever AI fits the job, working in your project.'))),
+
+    h('section.sp-section#how',
+      h('div.sl-eyebrow', 'GETTING STARTED'),
+      h('h2', 'Up and running in about five minutes'),
+      h('div.sp-steps',
+        step(1, 'Download and sign in', 'Install the app and sign in with Discord. Connect GitHub too if you want your projects in your own repositories.'),
+        step(2, 'Make your team', 'Name your team and invite people by Discord ID. Add a project folder and everyone on the team gets it.'),
+        step(3, 'Pick a plan when you need it', 'Start free. When your team grows, choose a plan below. It switches on for your team by itself a few seconds after you pay. There are no license keys to copy and paste.'))),
+
+    h('section.sp-section#pricing',
+      h('div.sl-eyebrow', 'PRICING'),
+      h('h2', 'Simple prices. Pay once, or by the month.'),
+      h('p.sp-sub', 'Every plan is per team. A seat is one person on the team besides you. Payments go through Stripe, so Forge never sees your card.'),
+      priceBox),
+
+    h('section.sp-section#faq',
+      h('div.sl-eyebrow', 'QUESTIONS'),
+      h('h2', 'Good to know'),
+      h('div.sp-faqs',
+        faq('Is there really a free plan?', 'Yes. You plus 2 teammates, every sync feature, no time limit. Only AI Fusion needs a paid plan or the add-on.'),
+        faq('How do I activate what I bought?', 'You don\'t have to do anything. Sign in on this page, pick your team and pay. Stripe tells Forge the payment went through and the plan switches on for that team within seconds. Your app shows the new seats right away.'),
+        faq('What is the difference between Team and the monthly plans?', 'Team is a one-time $25 for 25 seats that you keep. The monthly plans cost a little each month and add more seats and AI Fusion. Plus, Ultimate and Studio include AI Fusion. Team and Basic can add it for $5 a month or $50 once.'),
+        faq('What happens if I cancel?', 'Your plan keeps working until the end of the month you already paid for. After that the team goes back to the plan it had before. Nobody is removed and no files are touched. You just can\'t invite new people while you are over the limit.'),
+        faq('Where are my files stored?', 'Wherever you choose: in your own GitHub repositories, on the Forge server, or both. A copy of every project also stays on each teammate\'s PC.'),
+        faq('Can I change plans later?', 'Any time. Add seats from this page and Stripe only charges the difference. To switch to a different monthly plan, cancel the current one under Manage billing and pick the new one.'),
+        faq('Is it Windows only?', 'The app is for Windows 10 and 11. There is also a command-line tool for Mac and Linux.'))),
+
+    h('section.sp-final',
+      h('h2', 'Give your team one project, not ten copies of it.'),
+      h('div.sl-cta', h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download Forge Sync'),
+        h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'Choose a plan'))),
+
+    devBox,
+    ctx.legalLinks ? ctx.legalLinks() : null));
+
+  // Signed in? Show who, their teams' plans with buy buttons, and the developer tools. Otherwise the public prices.
+  let status = null;
+  try { status = await filesApi('status'); } catch {}
+  const user = status && status.user;
+  const ready = Boolean(user && status.unlocked && status.via === 'discord'); // signed in and set up: can buy here
+  if (user) clear(userBox, h('a.small.muted', { href: '#/account', title: 'Your account: Discord and Google sign-in' }, user.name), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
+  else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
+  let c = FALLBACK;
+  try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}
+  const mineBox = h('div#myplan.sp-mine');
+  clear(priceBox, publicPrices(c, user, ready, () => mineBox.scrollIntoView({ behavior: 'smooth', block: 'start' })), mineBox);
+  if (ready) { clear(mineBox, plansCard()); devPage(devBox, status); }
+  else if (user) clear(mineBox, h('div.card', h('h2', 'Almost there'), h('p.muted', 'Install the Forge Sync app and sign in to Forge in it once (Forge server tab). That sets up your account and your first team. Then come back here to pick a plan.')));
+  if (/[?&]paid=1/.test(location.hash) || /#myplan/.test(location.hash)) setTimeout(() => mineBox.scrollIntoView({ block: 'start' }), 300);
+}
+
+/** The price cards for people who are not signed in (buying needs Discord, so the buttons sign in first). */
+function publicPrices(c, user, ready, toMine) {
+  // Signed out: the buttons sign in first. Signed in: they jump to "Your team's plan" below, where buying happens.
+  const cta = (label, primary) => user
+    ? h(primary ? 'button.btn.primary' : 'button.btn', { type: 'button', onclick: toMine }, ready ? label : 'Set up first')
+    : h(primary ? 'a.btn.primary' : 'a.btn', { href: SIGN_IN() }, label);
+  const card = (o) => h('div.sp-plan' + (o.best ? '.best' : ''),
+    o.best ? h('div.sp-badge', 'Most popular') : null,
+    h('h3', o.name), h('div.sp-price', o.price, o.per ? h('span', o.per) : null), h('p.sp-for', o.for),
+    h('ul', o.lines.map((l) => h('li', icon('bolt'), l))), cta(o.button || 'Get ' + o.name, o.best));
+  const t = Object.fromEntries(c.tiers.map((x) => [x.id, x]));
+  return h('div',
+    h('h3.sp-row', 'Pay once'),
+    h('div.sp-plans',
+      card({ name: 'Free', price: '$0', for: 'Trying it out with a friend or two.', lines: [`${c.free.seats} teammates`, 'Every sync feature', 'GitHub or Forge server'], button: user ? 'Your teams' : 'Sign in to start' }),
+      card({ name: 'Team', price: money(c.team.once), per: ' once', for: 'A small team that wants to pay once and be done.', lines: [`${c.team.seats} seats, yours to keep`, `Need more? ${c.pack.seats} seats for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'] }),
+      card({ name: 'AI Fusion add-on', price: money(c.fusion.month), per: '/mo', for: `Or ${money(c.fusion.once)} once for a lifetime license.`, lines: ['For the whole team', 'Adds AI Fusion to Free, Team or Basic', 'Already included in Plus and up'], button: 'Add AI Fusion' })),
+    h('h3.sp-row', 'Monthly'),
+    h('div.sp-plans',
+      card({ name: t.basic.name, price: money(t.basic.month), per: '/mo', for: 'Growing teams who like to pay monthly.', lines: [`${t.basic.seats} seats`, `Need more? ${c.pack.seats} seats for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'] }),
+      card({ name: t.plus.name, price: money(t.plus.month), per: '/mo', for: 'Teams who want their AIs working together.', lines: [`${t.plus.seats} seats`, 'AI Fusion included', 'Everything in Basic'], best: true }),
+      card({ name: t.ultimate.name, price: money(t.ultimate.month), per: '/mo', for: 'Bigger teams that keep adding people.', lines: [`${t.ultimate.seats} seats`, 'AI Fusion included', `${money(t.ultimate.perSeat)}/mo per extra seat`] }),
+      card({ name: t.studio.name, price: money(t.studio.month), per: '/mo', for: 'Studios and large modding groups.', lines: [`${t.studio.seats} seats`, 'AI Fusion included', `${money(t.studio.perSeat)}/mo per extra seat`] })),
+    h('p.sp-note', user ? 'Pick your team and buy in "Your team\'s plan" just below. It switches on for that team by itself.' : 'Buying is quick: sign in with Discord, pick your team, and pay with Stripe. The plan switches on for your team by itself.'));
 }
 
 // ---------- developers: Forge Sync app + access tokens ----------
@@ -808,23 +943,14 @@ async function devPage(body, status) {
     make.disabled = false;
   } }, icon('key'), 'Create token');
 
-  clear(body,
-    h('p', h('a', { href: '#/files' }, '← All shared folders')),
-    h('div.page-head', h('div', h('h1', 'Forge Sync'), h('p', 'Keep project folders in sync with your team in real time: here on the Forge server, or in your own GitHub repositories.'))),
-    h('div.card', h('h2', '1. Get the app'),
-      h('p.muted', 'Install the app, then it walks you through everything: sign in with the token from step 2 (and GitHub if you want), pick a folder in File Explorer, and invite your team. It updates itself when a new version is out.'),
-      h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download Forge Sync for Windows'),
-        h('a.btn', { href: '/downloads/forge.exe', download: 'forge.exe' }, icon('terminal'), 'forge.exe (command line)'),
-        h('a.btn', { href: '/downloads/forge.js', download: 'forge.js' }, icon('download'), 'forge.js (Mac / Linux)')),
-      h('p.small.muted', 'Easiest, with no Windows warning: open PowerShell, paste this line and press Enter. It downloads the newest installer, checks it and installs it.'),
-      code('irm https://forgedashboard.org/downloads/install.ps1 | iex'),
-      h('p.small.muted', 'If you use the download button instead, Windows may warn because the installer is not code-signed: choose More info, then Run anyway. After that the app updates itself without any warning.')),
-    plansCard(),
-    h('div.card', h('h2', '2. Make an access token'),
+  clear(body, h('section.sp-section.sp-dev', h('div.sl-eyebrow', 'FOR DEVELOPERS'), h('h2', 'Command line and access tokens'),
+    h('p.sp-sub', 'The app is all most people need. If you want to script things or sync from Mac or Linux, make a token here and use the forge command-line tool.'),
+    h('div.card', h('h2', 'Make an access token'),
       h('p.muted', 'A token lets the app act as you, with only the access you already have. You can revoke it any time.'),
       h('div.row.nowrap', label, make), created,
       h('h3', { style: { marginTop: '14px' } }, 'Your tokens'), tokensBox),
-    h('div.card', h('h2', '3. Use it'),
+    h('div.card', h('h2', 'Use the command line'),
+      h('div.row', h('a.btn.sm', { href: '/downloads/forge.exe', download: 'forge.exe' }, icon('terminal'), 'forge.exe (Windows)'), h('a.btn.sm', { href: '/downloads/forge.js', download: 'forge.js' }, icon('download'), 'forge.js (Mac / Linux)')),
       code(`forge login ${server} <token>
 forge spaces                    # where you can sync to
 cd my-project
@@ -836,6 +962,6 @@ forge sync                      # pull then push
 forge watch                     # keep syncing while you work
 forge log src/app.js            # history of a file
 forge restore src/app.js 3      # bring back version 3`),
-      h('p.small.muted', 'Put files you never want synced in a .forgeignore file (like .gitignore). If the same file changed here and on the cloud, forge stops and tells you instead of overwriting anything; --force overrides, and nothing is lost because the overwritten version stays in the history.')));
+      h('p.small.muted', 'Put files you never want synced in a .forgeignore file (like .gitignore). If the same file changed here and on the cloud, forge stops and tells you instead of overwriting anything; --force overrides, and nothing is lost because the overwritten version stays in the history.'))));
   loadTokens();
 }

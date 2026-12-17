@@ -109,7 +109,8 @@ export async function render(body) {
     const st = stateOf(key);
     if (!r.ok || st === 'stopping' || st === 'stopped') {
       const text = r.forbidden && r.ok !== false ? null
-        : st === 'missing' ? `${b.name} isn't installed next to the website.`
+        : st === 'missing' ? `${b.name} isn't installed on the bot PC.`
+          : st === 'offline' ? `The bot PC is off or can't be reached, so ${b.name} is offline.`
           : st === 'starting' ? `${b.name} is starting. It's online in about 10 to 20 seconds.`
             : st === 'stopping' ? `${b.name} is shutting down.`
               : st === 'stopped' ? `${b.name} is off. Press Start to turn it on.`

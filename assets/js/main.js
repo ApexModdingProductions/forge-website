@@ -1,4 +1,5 @@
 import { getSession, logout, bot, state, loadMeta } from './api.js';
+import { addGoogle, renderAccount, renderSignIn } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
 import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent, isAnyOwner } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
@@ -126,9 +127,9 @@ function renderLanding(query) {
     h('div.landing-box.wide',
       h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
       h('h1', 'Forge'),
-      h('p', 'Sign in with Discord to use Forge: Forge Sync and the Forge Discord bots.'),
+      h('p', 'Sign in to use Forge: Forge Sync and the Forge Discord bots. Google works for Forge Sync; the bots need Discord.'),
       msg ? h('div.notice.warn', msg) : null,
-      h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord'),
+      addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')), want),
       h('p.small.muted.landing-or', 'Or go straight to:'),
       hubCards(false),
       h('div.points.small',
@@ -170,6 +171,7 @@ function userBadge() {
   return h('div.row',
     h('img', { src: u.avatar, alt: '', width: 30, height: 30, style: { borderRadius: '50%' } }),
     h('span.small', u.name),
+    h('a.btn.ghost.sm', { href: '#/account', title: 'Sign-in methods: Discord and Google' }, icon('user'), 'Account'),
     h('button.btn.ghost.sm', { type: 'button', onclick: doLogout }, icon('logout'), 'Log out'));
 }
 
@@ -255,6 +257,14 @@ async function route() {
     const mod = await import('./filesite.js');
     return mod.render(app, { parts, legalLinks });
   }
+  // Forge Sync's sales page: #/sync, and the home page of sync.forgedashboard.org (which only serves Forge Sync).
+  if (parts[0] === 'sync' || (/^sync\./i.test(location.hostname) && !['s', 'files', 'apply', 'account', 'signin'].includes(parts[0]))) {
+    shellGuild = null;
+    const mod = await import('./filesite.js');
+    return mod.renderSales(app, { legalLinks });
+  }
+  if (parts[0] === 'account') { shellGuild = null; return renderAccount(app, { query, legalLinks }); }
+  if (parts[0] === 'signin') { shellGuild = null; return renderSignIn(app, { query, legalLinks }); }
   if (!state.user) { renderLanding(query); return; }
   if (parts.length === 0) { shellGuild = null; return renderHome(query); }
   if (parts[0] === 'discord') { shellGuild = null; return renderDiscord(); }

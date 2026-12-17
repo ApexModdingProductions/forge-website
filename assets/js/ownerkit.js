@@ -249,7 +249,8 @@ export async function renderBotTab(body, key, opts = {}) {
       clear(body, h('div.card',
         h('div.card-head', h('h2', b.name), r.forbidden ? h('span.badge.warn', 'Not yours') : (stateBadge(st) || h('span.badge.danger', 'Offline'))),
         r.forbidden ? h('p.muted', `You aren't an owner or manager of ${b.name}.`)
-          : st?.state === 'missing' ? h('p', `${b.name} isn't installed next to the website (no start.bat in ${st.folder}).`)
+          : st?.state === 'missing' ? h('p', `${b.name} isn't installed on the bot PC (no start.bat in ${st.folder}).`)
+            : st?.state === 'offline' ? h('p', `The bot PC is off or can't be reached, so ${b.name} is offline. Everything else on the website keeps working.`)
             : st?.state === 'starting' ? h('p', `${b.name} is starting. It's online in about 10 to 20 seconds.`)
               : st?.state === 'stopping' ? h('p', `${b.name} is shutting down.`)
                 : h('div', h('p', `${b.name} is off. Press Start to turn it on.`), h('p.small.muted', r.why)),

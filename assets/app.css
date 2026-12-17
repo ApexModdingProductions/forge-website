@@ -1367,3 +1367,6 @@ a.g-tile { text-decoration: none; }
 .acct-ic.discord { background: #5865f2; color: #fff; }
 .acct-ic.big { width: 56px; height: 56px; border-radius: 50%; }
 .acct-merge { border-color: var(--accent); }
+
+/* Sales page: who it is for, under the hero text */
+.sp-for-who { margin: -14px auto 24px; max-width: 700px; color: var(--accent); font-weight: 600; font-size: 15px; }

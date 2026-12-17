@@ -92,6 +92,7 @@ const ICONS = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4v4h-4z',
   cart: 'M3 4h2l2.4 11h10.2L20 8H6.2M9 20h.01M17 20h.01',
   bolt: 'M13 3L4 14h7l-1 7 9-11h-7z',
+  film: 'M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h16M4 16h4M16 8h4M16 16h4',
   cards: 'M9 4h10v14H9zM5 7l4-1M5 7l2 13 4-1M13 9l2 3-2 3-2-3z'
 };
 

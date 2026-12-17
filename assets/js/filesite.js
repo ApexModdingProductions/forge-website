@@ -783,7 +783,7 @@ const FALLBACK = { free: { seats: 2 }, team: { seats: 25, once: 25 }, pack: { se
 export async function renderSales(app, ctx) {
   ++token;
   landingDone = null;
-  document.title = 'Forge Sync · Live project sync for teams';
+  document.title = 'Forge Sync · Live project sync for game and video teams';
   const userBox = h('div.row', { style: { gap: '8px', alignItems: 'center' } });
   const priceBox = h('div', loading());
   const devBox = h('div');
@@ -795,14 +795,15 @@ export async function renderSales(app, ctx) {
   clear(app, h('main.sales-page',
     h('header.sp-nav',
       h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync'),
-      h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
+      h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
       userBox),
 
     h('section.sp-hero',
       h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
       h('h1', 'Your whole team on the same version of the project. Always.'),
-      h('p.sp-lead', 'Forge Sync keeps a project folder identical on every teammate\'s PC. Someone saves, and a second later it is on everyone else\'s machine. No zip files in Discord, no "which one is the latest?", no overwriting a day of someone\'s work.'),
+      h('p.sp-lead', 'Forge Sync keeps a project folder identical on every teammate\'s PC, whether it is a game, a film edit or a motion graphics job. Someone saves, and a second later it is on everyone else\'s machine. No zip files in Discord, no "which one is the latest?", no overwriting a day of someone\'s work.'),
+      h('p.sp-for-who', 'For game developers, modders, video editors, filmmakers, motion designers and animators.'),
       h('div.sl-cta',
         h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download free'),
         h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See pricing')),
@@ -814,27 +815,41 @@ export async function renderSales(app, ctx) {
           h('div.sl-eyebrow', 'WHY FORGE'),
           h('h2', 'Made for projects that general cloud drives choke on'),
           h('p', 'Forge comes out of game modding, where a project is a few thousand files, half of them huge binaries, and the "team" is a handful of people spread across time zones who talk on Discord. Regular cloud drives were never built for that. They sync slowly, they create "conflicted copy" files you find a week later, and two people can open the same model and both save over each other.'),
+          h('p', 'Video teams run into the same wall, only heavier. There is one project file that only one editor should touch at a time, gigabytes of footage, and caches and previews that should never leave the PC that made them.'),
           h('p', 'So we built the tool we wanted ourselves. It is fast, it understands big files, and it lets one person edit a file at a time when that matters. It also never quietly throws anyone\'s work away. If two people really did change the same file, both versions are kept, side by side, with names on them.')),
         h('ul.sp-checks',
-          ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model', 'Nothing is ever silently overwritten', 'Your team signs in with the Discord account they already have', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
+          ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model or timeline', 'Video caches, previews and auto-saves left out for you', 'Nothing is ever silently overwritten', 'Your team signs in with Discord or Google', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
 
     h('section.sp-section#features',
       h('div.sl-eyebrow', 'FEATURES'),
       h('h2', 'Everything a small studio needs. Nothing it doesn\'t.'),
       h('div.sp-feats',
         feat('bolt', 'Live sync', 'Turn on Live sync and every save goes up straight away. Teammates get it on their PC without pressing anything.'),
-        feat('roles', 'Teams by Discord', 'Invite people by their Discord ID as owner, developer or viewer. They accept inside the app. No new accounts.'),
+        feat('roles', 'Teams in one click', 'Invite people by Discord ID or email address as owner, developer or viewer. They accept inside the app.'),
         feat('folder', 'GitHub or Forge', 'Keep full Git history in your own GitHub repositories, or use simple storage on the Forge server. Or both, as a backup.'),
         feat('lock', 'File locking', 'Lock a model or a scene while you work on it. Everyone else sees it is yours until you let go.'),
         feat('game', 'Game engine aware', 'Ready-made setups for Enfusion, Unity, Unreal Engine and Godot: the right files ignored, the right ones locked.'),
+        feat('film', 'Video tool aware', 'Ready-made setups for Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender: caches and previews left out, project files locked.'),
         feat('bot', 'AI Fusion', 'Your team\'s own AI tools in one shared chat. Ask for something and it goes to whichever AI fits the job, working in your project.'))),
+
+    h('section.sp-section#video',
+      h('div.sl-eyebrow', 'FOR VIDEO, FILM AND ANIMATION'),
+      h('h2', 'Not just for game developers'),
+      h('p.sp-sub', 'Editors, colorists, motion designers and animators have the same problem game teams do: one project, many people, huge files. Turn on the add-on for your tool and Forge Sync knows which files to share, which to lock and which to leave alone.'),
+      h('div.sp-feats',
+        feat('lock', 'One editor per timeline', 'Premiere, After Effects, Resolve and Vegas project files cannot be merged. Lock the project while you work on it and everyone else sees it is yours, so nobody cuts over a colleague\'s edit.'),
+        feat('folder', 'Caches stay home', 'Media cache, render previews, peak files, optimized media and auto-saves are made per PC. Forge leaves them out, so only the work itself travels.'),
+        feat('clock', 'Hold changes while you cut', 'Optionally keep teammates\' changes waiting until you close your editor, so nothing shifts under you mid-edit. Yours still go up live.'),
+        feat('restore', 'Earlier versions kept', 'Go back to an earlier cut: full Git history on GitHub, or saved versions on the Forge server.'),
+        feat('drive', 'Footage where it fits', 'Project files, graphics, music and proxies sync in moments. For camera originals, choose GitHub with Git LFS (up to 2 GB per file) or the Forge server, and plan the space.'),
+        feat('film', 'Your tools, found for you', 'Forge finds your Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender projects on your PC. Share one and it syncs live.'))),
 
     h('section.sp-section#how',
       h('div.sl-eyebrow', 'GETTING STARTED'),
       h('h2', 'Up and running in about five minutes'),
       h('div.sp-steps',
-        step(1, 'Download and sign in', 'Install the app and sign in with Discord. Connect GitHub too if you want your projects in your own repositories.'),
-        step(2, 'Make your team', 'Name your team and invite people by Discord ID. Add a project folder and everyone on the team gets it.'),
+        step(1, 'Download and sign in', 'Install the app and sign in with Discord or Google. Connect GitHub too if you want your projects in your own repositories.'),
+        step(2, 'Make your team', 'Name your team and invite people by Discord ID or email address. Add a project folder and everyone on the team gets it.'),
         step(3, 'Pick a plan when you need it', 'Start free. When your team grows, choose a plan below. It switches on for your team by itself a few seconds after you pay. There are no license keys to copy and paste.'))),
 
     h('section.sp-section#pricing',
@@ -853,6 +868,8 @@ export async function renderSales(app, ctx) {
         faq('What happens if I cancel?', 'Your plan keeps working until the end of the month you already paid for. After that the team goes back to the plan it had before. Nobody is removed and no files are touched. You just can\'t invite new people while you are over the limit.'),
         faq('Where are my files stored?', 'Wherever you choose: in your own GitHub repositories, on the Forge server, or both. A copy of every project also stays on each teammate\'s PC.'),
         faq('Can I change plans later?', 'Any time. Add seats from this page and Stripe only charges the difference. To switch to a different monthly plan, cancel the current one under Manage billing and pick the new one.'),
+        faq('Is it only for game developers?', 'No. It started in game modding, but it works for any project folder. There are ready-made add-ons for Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender, so video, film and animation teams get the right files locked and the caches left out from the start.'),
+        faq('Can it handle big video files?', 'Yes, with some planning. On GitHub, big files go through Git LFS: up to 2 GB per file, and GitHub counts storage and downloads against your GitHub plan. The Forge server has no per-file limit, but each person has a set amount of space. Most teams sync the project file, graphics, music and proxies, and share camera originals once.'),
         faq('Is it Windows only?', 'The app is for Windows 10 and 11. There is also a command-line tool for Mac and Linux.'))),
 
     h('section.sp-final',

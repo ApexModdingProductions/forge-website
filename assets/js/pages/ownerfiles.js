@@ -72,6 +72,7 @@ export async function render(body) {
       folderSharesCard(),
       dropboxCard(),
       storageCard(),
+      promoCard(),
       plansAdminCard(),
       sharesCard(),
       limitsCard(),
@@ -154,7 +155,14 @@ export async function render(body) {
           if (!await confirmDialog('Take them off the list?', 'Their files stay. If they sign in again they get their folder back with the default limit. To keep someone out, use Block instead.', 'Remove')) return;
           await busy(e.currentTarget, async () => { await call('personremove', { id: p.id }); draw(); }, 'Removed');
         } }, icon('trash'))))));
-    return h('div.card',
+    const syncCard = h('div.card',
+      h('div.card-head', h('h2', 'Forge Sync for everyone'), h('span.badge' + (d.syncOpen ? '.ok' : ''), d.syncOpen ? 'Open to everyone' : 'Managers only')),
+      h('p.muted', 'On: everyone who signs in (website or the Forge Sync app) gets their own folder right away, can make Forge server team projects, and can share their folders and files like Google Drive. Their plan\'s storage limits still apply. Off (locked): only you and managers can make Forge server projects or share; everything already shared keeps working.'),
+      switchInput(d.syncOpen, async (on) => {
+        if (!on && !await confirmDialog('Lock Forge Sync to managers?', 'People who are not managers can no longer make new Forge server projects or share folders. Nothing is deleted and existing projects keep syncing.', 'Lock it')) { draw(); return; }
+        try { await call('save', { syncOpen: on }); toast(on ? 'Forge Sync is open to everyone' : 'Forge Sync is locked to managers'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
+      }, 'Everyone who signs in can use Forge Sync'));
+    return h('div', syncCard, h('div.card',
       h('div.card-head', h('h2', 'Everyone\'s own folder'), h('span.badge' + (d.publicHomes ? '.ok' : ''), d.publicHomes ? 'Open to everyone' : 'Off')),
       h('p.muted', 'Anyone who signs in with Discord can press "Create my storage" to get a private folder ("My folders") that only they (and you) can open. They can not see Uploads, your shared drives or anyone else\'s files unless someone shares a folder with them.'),
       switchInput(d.publicHomes, async (on) => { try { await call('save', { publicHomes: on }); toast(on ? 'Everyone gets their own folder' : 'Only people on your list get in now'); draw(); } catch (err) { toast(err.message, 'error'); draw(); } }, 'Give everyone who signs in their own folder'),
@@ -162,7 +170,7 @@ export async function render(body) {
       h('h3', { style: { marginTop: '16px' } }, `People (${people.length})`),
       rows.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Used'), h('th', 'Limit'), h('th', ''), h('th', ''))), h('tbody', rows))) : h('p.muted', 'Nobody has used it yet.'),
       h('div.row', { style: { marginTop: '12px' } }, h('span.small.muted', 'Set someone\'s limit ahead of time:'), addId, addGb, addBtn),
-      h('div.row', { style: { marginTop: '8px' } }, h('span.small.muted', 'Blacklist someone (members too):'), blockId, blockBtn));
+      h('div.row', { style: { marginTop: '8px' } }, h('span.small.muted', 'Blacklist someone (members too):'), blockId, blockBtn)));
   }
 
   // ---------- access ----------
@@ -297,7 +305,7 @@ export async function render(body) {
       try { await call('save', { storageMode: sel.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
     } });
     let people = d.storagePeople || [];
-    const who = selectInput([...WHO, { value: 'off', label: 'Nobody (only you)' }], d.storageAccess || 'everyone', { onchange: async () => {
+    const who = selectInput([{ value: 'signedin', label: 'Everyone who signs in' }, ...WHO, { value: 'off', label: 'Nobody (only you)' }], d.storageAccess || 'signedin', { onchange: async () => {
       try { await call('save', { storageAccess: who.value }); toast('Saved'); draw(); } catch (err) { toast(err.message, 'error'); }
     } });
     const savePeople = h('button.btn.sm.primary', { type: 'button', onclick: () => busy(savePeople, async () => { await call('save', { storagePeople: people }); draw(); }, 'Saved') }, 'Save people');
@@ -324,6 +332,8 @@ export async function render(body) {
     let R = null; let open = '';
     const money = (cents) => '$' + (cents / 100).toFixed(2);
     const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
+    const gb = (bytes) => (bytes / 1073741824).toFixed(bytes >= 10737418240 ? 0 : 1) + ' GB';
+    const storageText = (p) => p.storageGB == null ? gb(p.storageUsed || 0) + ' · unlimited' : `${gb(p.storageUsed || 0)} of ${p.storageGB} GB`;
     const call = async (btn, body) => {
       btn.disabled = true;
       try { R = await filesAdmin('plangrant', body); toast('Saved'); paint(); } catch (e) { toast(e.message, 'error'); }
@@ -333,24 +343,49 @@ export async function render(body) {
       const c = R.catalog;
       const note = h('input', { type: 'text', placeholder: 'Note (optional), e.g. gift, refund, PayPal', maxlength: 120, 'aria-label': 'Note' });
       const num = (v, label) => h('input', { type: 'number', min: 0, max: 10000, value: v || 0, style: { width: '80px' }, 'aria-label': label });
-      const tier = h('select', { 'aria-label': 'Monthly plan' }, h('option', { value: '' }, 'No monthly plan'), c.tiers.map((x) => h('option', { value: x.id, selected: p.tier === x.id }, `${x.name} ($${x.month}/mo, ${x.seats} seats)`)));
+      const tier = h('select', { 'aria-label': 'Plan' }, h('option', { value: '' }, `Free (${c.free.storageGB} GB, ${c.free.seats} seats)`),
+        c.tiers.map((x) => h('option', { value: x.id, selected: p.tier === x.id }, `${x.name} ($${x.month}/mo, ${x.storageGB} GB, ${x.seats} seats)`)),
+        (c.legacy || []).filter((x) => x.id === p.tier).map((x) => h('option', { value: x.id, selected: true }, `${x.name} (old plan, ${x.storageGB} GB, ${x.seats} seats)`)));
       const fus = h('select', { 'aria-label': 'AI Fusion add-on' }, ['', 'monthly', 'lifetime'].map((v) => h('option', { value: v, selected: (p.fusionAddon || '') === v }, v ? 'AI Fusion ' + v : 'No AI Fusion add-on')));
-      const seats = num(p.tierSeats, 'Extra seats on Ultimate or Studio'); const packs = num(p.packs, 'Seat packs'); const extra = num(p.extra, 'Seats given by hand');
+      const seats = num(p.tierSeats, 'Extra seats on Ultimate'); const packs = num(p.packs, 'Seat packs'); const extra = num(p.extra, 'Seats given by hand');
+      const storeGB = h('input', { type: 'number', min: 0, max: 100000, value: p.storageOverride || 0, style: { width: '90px' }, 'aria-label': 'Storage limit in GB' });
+      const blocks = num(p.storagePacks, `Extra ${c.storage.gb} GB blocks`);
+      const trialDays = h('input', { type: 'number', min: 0, max: 365, value: 7, style: { width: '70px' }, 'aria-label': 'Trial days' });
+      const trialTier = h('select', { 'aria-label': 'Trial plan', style: { width: 'auto' } }, c.tiers.map((x) => h('option', { value: x.id, selected: x.id === (p.trialTier || 'starter') }, x.name)));
+      const dcode = h('input', { type: 'text', placeholder: 'Code, e.g. XMAS25', maxlength: 30, style: { width: '140px', textTransform: 'uppercase' }, 'aria-label': 'Discount code' });
+      const discount = (b, code) => async () => {
+        b.disabled = true;
+        try { await filesAdmin('teamdiscount', { team: p.team_id, code }); toast(code ? 'Discount applied' : 'Discount removed'); R = await filesAdmin('plans'); paint(); } catch (e) { toast(e.message, 'error'); }
+        b.disabled = false;
+      };
+      const applyD = h('button.btn.sm', { type: 'button' }, 'Apply'); applyD.onclick = () => discount(applyD, dcode.value.trim())();
+      const dropD = h('button.btn.sm', { type: 'button' }, 'Remove discount'); dropD.onclick = () => discount(dropD, '')();
       const btn = (label, body) => { const b = h('button.btn.sm', { type: 'button', onclick: () => call(b, { team: p.team_id, note: note.value, ...body() }) }, label); return b; };
       const row = (label, ...x) => h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } }, h('span', { style: { minWidth: '190px' } }, label), ...x);
       const subs = Object.entries(p.subs || {});
       const dash = (R.payments.test ? 'https://dashboard.stripe.com/test/' : 'https://dashboard.stripe.com/');
       const toFree = h('button.btn.sm.danger', { type: 'button', onclick: async () => {
-        if (!await confirmDialog('Put this team back on Free?', 'It drops to 2 seats and loses AI Fusion. Nobody is taken off the team, but nobody new can join while it is over. Stripe subscriptions keep billing until you cancel them in Stripe.', 'Back to Free')) return;
+        if (!await confirmDialog('Put this team back on Free?', `It drops to ${c.free.seats} seats and ${c.free.storageGB} GB of storage, and loses AI Fusion. Nothing is deleted: while it is over, nobody new can join and new files can't be added to its Forge server projects. Stripe subscriptions keep billing until you cancel them in Stripe.`, 'Back to Free')) return;
         call(toFree, { team: p.team_id, kind: 'remove', note: note.value });
       } }, 'Back to Free');
       return h('div.choice-box', { style: { marginTop: '8px' } },
+        p.freeForEveryone ? h('p.small', { style: { color: 'var(--accent)' } }, 'This team has its plan through "Everyone gets a plan for free".') : null,
         h('p.small.muted', 'Changes here apply at once and do not charge anyone. Use them for gifts, payments made another way, or fixing a plan. A Stripe subscription can still change it later when it renews or ends.'),
-        row('One-time Team plan (25 seats)', switchInput(p.teamPlan, (on) => call({ disabled: false }, { team: p.team_id, kind: 'team', on, note: note.value }))),
-        row('Monthly plan', tier, btn('Set', () => ({ kind: 'tier', tier: tier.value }))),
-        row('Extra seats ($2) on Ultimate/Studio', seats, btn('Set', () => ({ kind: 'tierSeats', count: Number(seats.value) || 0 }))),
-        row('5-seat packs (Team or Basic)', packs, btn('Set', () => ({ kind: 'packs', count: Number(packs.value) || 0 }))),
+        h('div.notice', { style: { margin: '8px 0' } }, h('strong', 'Storage: '), storageText(p), ` · ${p.projects || 0} Forge server project(s)`,
+          h('div', { style: { marginTop: '6px' } }, spaceBar(p.storageUsed || 0, (p.storageGB || 0) * 1024))),
+        p.trialUntil ? h('p.small', { style: { color: 'var(--accent)' } }, `On a free ${p.trialTier} trial until ${when(p.trialUntil)}. It goes back to Free after that unless they buy a plan.`) : null,
+        row('Plan', tier, btn('Set', () => ({ kind: 'tier', tier: tier.value }))),
+        row('Free trial (no credit card)', trialTier, trialDays, h('span.small.muted', 'days'), btn('Start', () => ({ kind: 'trial', tier: trialTier.value, count: Number(trialDays.value) || 0 })),
+          p.trialUntil ? btn('End trial', () => ({ kind: 'trial', count: 0 })) : null),
+        subs.tier ? row('Discount on its Stripe plan', dcode, applyD, dropD) : null,
+        row('Storage limit (GB)', storeGB, btn('Set', () => ({ kind: 'storageGB', count: Number(storeGB.value) || 0 })),
+          h('span.small.muted', `0 = what the plan gives (${p.planGB} GB). Any other number replaces it.`)),
+        row(`Extra ${c.storage.gb} GB blocks`, blocks, btn('Set', () => ({ kind: 'storagePacks', count: Number(blocks.value) || 0 })),
+          h('span.small.muted', `$${c.storage.month}/mo each when bought`)),
         row('Seats given by hand', extra, btn('Set', () => ({ kind: 'extra', count: Number(extra.value) || 0 }))),
+        p.teamPlan ? row('Old one-time Team plan', switchInput(p.teamPlan, (on) => call({ disabled: false }, { team: p.team_id, kind: 'team', on, note: note.value }))) : null,
+        p.tierSeats ? row('Old extra seats (Ultimate)', seats, btn('Set', () => ({ kind: 'tierSeats', count: Number(seats.value) || 0 }))) : null,
+        p.packs ? row('Old 5-seat packs', packs, btn('Set', () => ({ kind: 'packs', count: Number(packs.value) || 0 }))) : null,
         row('AI Fusion add-on', fus, btn('Set', () => ({ kind: 'fusion', value: fus.value }))),
         row('Note for the history', note),
         h('div.row', { style: { gap: '8px', marginTop: '8px' } }, toFree,
@@ -361,9 +396,17 @@ export async function render(body) {
     }
     function paint() {
       if (!R) return;
-      clear(status, R.payments.ready
-        ? h('p.small', R.payments.test ? 'Stripe is connected in TEST mode: no real money moves. Switch to live keys in the website .env when you are ready.' : 'Stripe is connected (live payments).')
-        : h('p.small.muted', 'Stripe is not connected yet: put STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the website .env on the Forge PC and restart the website. Until then, set plans by hand here.'));
+      const d0 = R.disk;
+      const over = d0 && R.promisedGB * 1073741824 > d0.freeBytes + (R.usedBytes || 0);
+      const diskLine = d0 ? h('div.notice', { style: { margin: '0 0 10px' } },
+        h('strong', 'Forge PC disk: '), `${gb(d0.freeBytes)} free of ${gb(d0.totalBytes)}. Teams use ${gb(R.usedBytes || 0)} and their plans allow ${R.promisedGB} GB in total.`,
+        h('div.small.muted', { style: { marginTop: '4px' } }, over
+          ? 'Plans now allow more than the disk can hold. That is normal (most teams use a small part of theirs), but keep an eye on "free": add a disk before it gets low.'
+          : 'The disk can hold every plan\'s full storage right now.'),
+        h('div.small.muted', `Plus each person's own space (outside teams): ${R.personalGB} GB. Change it under the member folders settings.`)) : null;
+      clear(status, diskLine, R.payments.ready
+        ? h('p.small', R.payments.test ? 'Stripe is connected in test mode: no real money moves.' : 'Stripe is connected (live payments).')
+        : h('p.small.muted', 'Stripe is not connected yet (connect it in "Payments" above). Until then, set plans by hand here.'));
       const q = find.value.trim().toLowerCase();
       const rows = R.plans.filter((p) => !q || [p.teamName, p.name, p.id].some((x) => String(x || '').toLowerCase().includes(q)));
       clear(list, rows.length ? h('div.table-wrap', h('table', h('tbody', rows.map((p) => [
@@ -371,14 +414,125 @@ export async function render(body) {
           h('td', h('strong', p.teamName || ''), h('div.small.muted', (p.name || p.id) + ' · ' + p.id)),
           h('td', p.label || p.plan, p.fusion && p.plan !== 'staff' ? h('div.small.muted', 'AI Fusion') : null),
           h('td.small.muted', p.limit === null ? `${p.used} people · unlimited` : `${p.used} of ${p.limit} seats`),
+          h('td.small.muted', storageText(p)),
           h('td.small.muted', Object.keys(p.subs || {}).length ? 'Stripe' : (p.history[p.history.length - 1] || {}).note || ''),
           h('td', p.team_id && p.plan !== 'staff' ? h('button.btn.sm', { type: 'button' }, open === p.team_id ? 'Close' : 'Manage') : null)),
-        open === p.team_id ? h('tr', h('td', { colspan: 5 }, edit(p))) : null])))) : h('p.muted', 'No teams found.'));
+        open === p.team_id ? h('tr', h('td', { colspan: 6 }, edit(p))) : null])))) : h('p.muted', 'No teams found.'));
     }
     find.addEventListener('input', paint);
     filesAdmin('plans').then((r) => { R = r; paint(); }).catch((e) => clear(list, errorBox(e)));
-    card.append(h('p.muted', 'Every Forge Sync team and its plan. Pay once: Team $25 (25 seats) + 5-seat packs at $5/mo. Monthly: Basic $7 (25), Plus $12 (25 + AI Fusion), Ultimate $14 (30 + AI Fusion, $2/mo per extra seat), Studio $50 (50 + AI Fusion, $2/mo per extra seat). AI Fusion add-on: $5/mo or $50 once. Free: 2 seats. Website staff are unlimited. Click a team to manage it.'),
+    card.append(h('p.muted', 'Every Forge Sync team, its plan and its storage on the Forge PC. Plans are sold by storage: Free 5 GB (5 seats, Forge server only), Starter $6/mo 50 GB (15 seats), Pro $12/mo 150 GB (50 seats + AI Fusion), Studio $29/mo 400 GB (250 seats + AI Fusion). GitHub and Google Drive come with Starter and up. Extra storage: 50 GB for $4/mo. Website staff are unlimited. Click a team to manage it, including setting its storage by hand.'),
       status, find, list);
+    return card;
+  }
+
+  /** Payments and promotions: connecting Stripe, "everyone gets Starter", the two free trials, discount codes. Only the owner. */
+  function promoCard() {
+    if (!d.canMoveStorage) return h('span');
+    const card = h('div.card', h('h2', 'Forge Sync payments, promotions and discounts'));
+    const body = h('div', loading());
+    const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
+    let R = null;
+    const run = async (btn, action, payload, msg) => {
+      btn.disabled = true;
+      try { R = await filesAdmin(action, payload); toast(msg || 'Saved'); paint(); } catch (e) { toast(e.message, 'error'); }
+      btn.disabled = false;
+    };
+    function paint() {
+      const P = R.promo, tiers = R.tiers.map((x) => ({ value: x.id, label: x.name }));
+      const num = (v, label, max = 90) => h('input', { type: 'number', min: 1, max, value: v, style: { width: '70px' }, 'aria-label': label });
+      // sign-up trial
+      let sOn = P.signup.on, cOn = P.card.on;
+      const sTier = selectInput(tiers, P.signup.tier, { 'aria-label': 'Credit-card-less trial plan', style: { width: 'auto' } });
+      const sDays = num(P.signup.days, 'Sign-up trial days');
+      const sFrom = h('input', { type: 'date', value: P.signup.from || '', 'aria-label': 'Starts' });
+      const sTo = h('input', { type: 'date', value: P.signup.to || '', 'aria-label': 'Ends' });
+      const sBanner = h('input', { type: 'text', value: P.signup.banner || '', maxlength: 160, style: { flex: '1 1 320px' }, 'aria-label': 'Banner on the sales page' });
+      const cTier = selectInput(tiers, P.card.tier, { 'aria-label': 'Credit card trial plan', style: { width: 'auto' } });
+      const cDays = num(P.card.days, 'Card trial days');
+      const row = (label, ...x) => h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } }, h('span', { style: { minWidth: '150px' } }, label), ...x);
+      // payments: connect Stripe with just the secret key
+      const st = R.stripe || {};
+      const keyIn = h('input', { type: 'password', placeholder: 'sk_test_… or sk_live_…', autocomplete: 'off', spellcheck: false, style: { flex: '1 1 300px' }, 'aria-label': 'Stripe secret key' });
+      const connectBtn = h('button.btn.primary.sm', { type: 'button' }, st.connected ? 'Replace key' : 'Connect Stripe');
+      connectBtn.onclick = async () => { const key = keyIn.value.trim(); keyIn.value = ''; await run(connectBtn, 'stripeconnect', { key }, 'Stripe connected'); };
+      const dropBtn = h('button.btn.sm.danger', { type: 'button' }, 'Disconnect');
+      dropBtn.onclick = async () => {
+        if (!await confirmDialog('Disconnect Stripe?', 'Nobody can buy a plan until you connect it again. Plans people already pay for keep running in Stripe; their changes reach Forge again once you reconnect.', 'Disconnect')) return;
+        run(dropBtn, 'stripedisconnect', {}, 'Stripe disconnected');
+      };
+      const payBox = h('div.choice-box',
+        h('h3', { style: { margin: '0 0 4px' } }, 'Payments (Stripe)'),
+        st.connected
+          ? h('p.small', h('strong', { style: { color: 'var(--accent)' } }, st.test ? 'Connected in test mode. ' : 'Connected: live payments. '),
+            `Key ending ${st.ending}${st.source === 'env' ? ' (from the website .env)' : ''}.`, st.test ? ' No real money moves. Test card: 4242 4242 4242 4242, any future date, any CVC.' : '',
+            st.webhookUrl ? h('div.small.muted', 'Payment notices go to ' + st.webhookUrl) : null,
+            (st.notes || []).length ? h('div.small.muted', st.notes.join(' ')) : null)
+          : h('p.small.muted', 'Not connected. In Stripe open Developers → API keys, reveal the Secret key, and paste it here. Forge sets up the rest by itself: the payment notices, the Manage billing page and the plan prices. Start with the test key (sk_test_) to try it; switch to the live key (sk_live_) when you are ready to take real money.'),
+        st.source === 'env' ? null : h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, keyIn, connectBtn, st.connected ? dropBtn : null),
+        h('p.small.muted', { style: { margin: '6px 0 0' } }, 'The key is kept on the Forge PC only (website data folder) and is never shown again, here or anywhere else.'));
+      // everyone gets a plan for free
+      let eOn = P.everyone.on;
+      const eTier = selectInput(tiers, P.everyone.tier, { 'aria-label': 'Plan everyone gets', style: { width: 'auto' } });
+      const eSave = h('button.btn.sm', { type: 'button' }, 'Save');
+      eSave.onclick = () => run(eSave, 'everyone', { on: eOn, tier: eTier.value });
+      const everyoneBox = h('div.choice-box', { style: { marginTop: '10px', borderColor: P.everyone.on ? 'var(--accent)' : '' } },
+        h('h3', { style: { margin: '0 0 4px' } }, 'Everyone gets a plan for free'),
+        h('p.small.muted', 'While this is on, every team without a paid plan gets this plan free: its storage, seats, GitHub and Google Drive. Turn it off once payments are running; teams then drop to Free (nothing is deleted) unless they buy a plan.'),
+        row('On', switchInput(eOn, (v) => { eOn = v; run(eSave, 'everyone', { on: v, tier: eTier.value }, v ? 'Everyone has it now' : 'Switched off'); })),
+        row('Plan', eTier, eSave));
+      const save = h('button.btn.primary.sm', { type: 'button' }, 'Save trials');
+      save.onclick = () => run(save, 'promosave', { everyone: { on: eOn, tier: eTier.value },
+        signup: { on: sOn, tier: sTier.value, days: Number(sDays.value), from: sFrom.value, to: sTo.value, banner: sBanner.value },
+        card: { on: cOn, tier: cTier.value, days: Number(cDays.value) } });
+      // discount codes
+      const code = h('input', { type: 'text', placeholder: 'XMAS25', maxlength: 30, style: { width: '120px', textTransform: 'uppercase' }, 'aria-label': 'Code' });
+      const kind = selectInput([{ value: 'percent', label: '% off' }, { value: 'amount', label: '$ off' }], 'percent', { 'aria-label': 'Percent or dollars', style: { width: 'auto' } });
+      const howMuch = h('input', { type: 'number', min: 1, max: 100, value: 25, style: { width: '70px' }, 'aria-label': 'How much off' });
+      const dur = selectInput([{ value: 'once', label: 'First month only' }, { value: 'repeating', label: 'For some months' }, { value: 'forever', label: 'Every month' }], 'once', { 'aria-label': 'How long', style: { width: 'auto' } });
+      const months = h('input', { type: 'number', min: 1, max: 36, value: 3, style: { width: '64px' }, 'aria-label': 'Months' });
+      const maxUses = h('input', { type: 'number', min: 0, value: '', placeholder: 'No limit', style: { width: '90px' }, 'aria-label': 'Most uses' });
+      const expires = h('input', { type: 'date', 'aria-label': 'Last day' });
+      let firstTime = false;
+      const make = h('button.btn.primary.sm', { type: 'button' }, icon('plus'), 'Make code');
+      make.onclick = () => run(make, 'codecreate', { code: code.value, [kind.value]: Number(howMuch.value), duration: dur.value, months: Number(months.value), maxUses: Number(maxUses.value) || 0, expires: expires.value, firstTime }, 'Code made');
+      const off = (x) => { const b = h('button.btn.sm.danger', { type: 'button' }, 'Stop'); b.onclick = async () => {
+        if (!await confirmDialog(`Stop the code ${x.code}?`, 'Nobody can use it any more. Teams that already used it keep their discount.', 'Stop code')) return;
+        run(b, 'codeoff', { id: x.id, code: x.code }, 'Code stopped'); }; return b; };
+      const what = (x) => (x.percent ? `${x.percent}% off` : `$${x.amount} off`) + ' · ' + (x.duration === 'once' ? 'first month' : x.duration === 'forever' ? 'every month' : `${x.months} months`);
+      clear(body,
+        payBox, everyoneBox,
+        h('h3', { style: { marginTop: '18px' } }, 'Free trials'),
+        h('p.small', R.signupActive ? h('strong', { style: { color: 'var(--accent)' } }, 'The credit-card-less trial is running now. ') : h('span.muted', 'The credit-card-less trial is not running today. '),
+          `${R.onTrial} team(s) on a free trial right now · ${R.trials} people have used their one free trial.`),
+        h('div.choice-box',
+          h('h3', { style: { margin: '0 0 4px' } }, 'Credit-card-less trial'),
+          h('p.small.muted', 'Every new team gets this plan free while the dates are on, with no credit card. When it ends the team goes back to Free unless it buys a plan. One free trial per person. While "Everyone gets a plan for free" is on, new teams keep their trial for later.'),
+          row('On', switchInput(sOn, (v) => { sOn = v; })),
+          row('Plan and length', sTier, sDays, h('span.small.muted', 'days')),
+          row('Runs from', sFrom, h('span.small.muted', 'to'), sTo, h('span.small.muted', '(both days included; empty = no limit)')),
+          row('Banner on the sales page', sBanner)),
+        h('div.choice-box', { style: { marginTop: '10px' } },
+          h('h3', { style: { margin: '0 0 4px' } }, 'Credit card trial'),
+          h('p.small.muted', 'Buying this plan on the website starts with free days. They enter a credit card, and it is charged only when the trial ends, unless they cancel first. Only for people who have not had a free trial.'),
+          row('On', switchInput(cOn, (v) => { cOn = v; })),
+          row('Plan and length', cTier, cDays, h('span.small.muted', 'days'))),
+        h('div.row', { style: { marginTop: '10px' } }, save),
+        h('h3', { style: { marginTop: '18px' } }, 'Discount codes'),
+        R.codesError ? h('p.small.muted', 'Discount codes live in Stripe. ' + (R.codesError.includes('not set up') ? 'Connect Stripe above to make them.' : R.codesError))
+          : h('div',
+            h('p.small.muted', 'People type the code on the Stripe payment page. You can also put a code on one team\'s plan under "Forge Sync plans" below.'),
+            h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, code, howMuch, kind, dur, months, h('span.small.muted', 'months'),
+              h('span.small.muted', 'Most uses'), maxUses, h('span.small.muted', 'Last day'), expires,
+              switchInput(false, (v) => { firstTime = v; }, 'New customers only'), make),
+            R.codes.length ? h('div.table-wrap', { style: { marginTop: '10px' } }, h('table', h('tbody', R.codes.map((x) => h('tr',
+              h('td', h('strong', x.code), x.active ? null : h('span.small.muted', ' (stopped)')),
+              h('td.small.muted', what(x) + (x.firstTime ? ' · new customers' : '')),
+              h('td.small.muted', `${x.used}${x.max ? ' of ' + x.max : ''} used${x.expires ? ' · until ' + when(x.expires) : ''}`),
+              h('td', x.active ? off(x) : null)))))) : h('p.small.muted', 'No codes yet.')));
+    }
+    filesAdmin('promos').then((r) => { R = r; paint(); }).catch((e) => clear(body, errorBox(e)));
+    card.append(body);
     return card;
   }
 

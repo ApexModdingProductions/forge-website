@@ -707,56 +707,54 @@ function plansCard() {
     h('ul.small.muted', { style: { margin: '6px 0 10px', paddingLeft: '18px' } }, lines.map((l) => h('li', l))),
     action || null);
 
+  let yearly = false;
   function draw() {
     const c = P.catalog; const t = pick;
     const staff = t.plan === 'staff';
     const subs = t.subs || {};
-    const tierCards = c.tiers.map((x) => card(x.name, money(x.month) + '/mo',
-      [`${x.seats} seats`, x.fusion ? 'AI Fusion included' : 'AI Fusion as an add-on', x.perSeat ? `More seats: ${money(x.perSeat)}/mo each` : x.packs ? `More seats: ${c.pack.seats} for ${money(c.pack.month)}/mo` : 'Past 25 seats: move up to Ultimate'],
-      t.tier === x.id,
-      staff || t.tier === x.id || subs.tier ? null : (() => {
-        if (!x.perSeat) return buy('Subscribe', x.id, {}, x.id === 'plus');
-        const n = h('input', { type: 'number', min: 0, max: 1000, value: 0, style: { width: '64px' }, 'aria-label': 'Extra seats' });
-        return h('div.row', { style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, h('span.small.muted', '+ seats'), n, buy('Subscribe', x.id, { get seats() { return Number(n.value) || 0; } }));
-      })()));
-    // seat changes on what they already pay for
+    const gbUsed = ((t.storageUsed || 0) / 1073741824).toFixed(1);
+    const offer = P.trialOffer;
+    const tierCards = c.tiers.map((x) => card(x.name, yearly ? money(x.year) + '/yr' : money(x.month) + '/mo',
+      [`${x.storageGB} GB team storage on the Forge server`, `${x.seats} seats`, 'GitHub and Google Drive projects', x.fusion ? 'AI Fusion included' : 'AI Fusion as an add-on'],
+      (t.tier || t.trialTier) === x.id,
+      staff || t.tier === x.id || subs.tier ? null : buy(offer && offer.tier === x.id ? `Start ${offer.days}-day free trial` : 'Choose ' + x.name, x.id, { yearly }, x.id === (offer ? offer.tier : 'pro'))));
     const extras = [];
-    if (!staff && t.tier && P.catalog.tiers.find((x) => x.id === t.tier).perSeat && subs.tier) {
-      const n = h('input', { type: 'number', min: 0, max: 1000, value: t.tierSeats || 0, style: { width: '72px' }, 'aria-label': 'Extra seats' });
-      const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'tierSeats', count: Number(n.value) || 0 }) }, 'Change');
-      extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Extra seats on ${P.catalog.tiers.find((x) => x.id === t.tier).name} (${money(c.tiers.find((x) => x.id === t.tier).perSeat)}/mo each):`), n, b));
-    }
-    if (!staff && (t.teamPlan || t.tier === 'basic')) {
-      if (subs.packs) {
-        const n = h('input', { type: 'number', min: 1, max: 200, value: t.packs || 1, style: { width: '72px' }, 'aria-label': 'Seat packs' });
-        const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'packs', count: Number(n.value) || 1 }) }, 'Change');
-        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Seat packs (${c.pack.seats} seats for ${money(c.pack.month)}/mo each):`), n, b));
+    if (!staff && t.tier) {
+      if (subs.storage) {
+        const n = h('input', { type: 'number', min: 1, max: 200, value: t.storagePacks || 1, style: { width: '72px' }, 'aria-label': 'Storage blocks' });
+        const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'storage', count: Number(n.value) || 1 }) }, 'Change');
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', `Extra storage (${c.storage.gb} GB for ${money(c.storage.month)}/mo each):`), n, b));
       } else {
-        const n = h('input', { type: 'number', min: 1, max: 200, value: 1, style: { width: '64px' }, 'aria-label': 'Seat packs' });
-        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('span', `Need more seats? ${c.pack.seats} seats for ${money(c.pack.month)}/mo per pack:`), n, buy('Add packs', 'packs', { get seats() { return Number(n.value) || 1; } })));
+        const n = h('input', { type: 'number', min: 1, max: 200, value: 1, style: { width: '64px' }, 'aria-label': 'Storage blocks' });
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', `Need more room? ${c.storage.gb} GB for ${money(c.storage.month)}/mo per block:`), n, buy('Add storage', 'storage', { get count() { return Number(n.value) || 1; } })));
       }
     }
-    const subLine = Object.entries(subs).map(([k, x]) => `${k === 'tier' ? 'Monthly plan' : k === 'packs' ? 'Seat packs' : 'AI Fusion'}: ${x.cancelAtEnd ? 'ends' : x.status === 'past_due' ? 'payment failed, retrying, renews' : 'renews'} ${when(x.end)}`);
+    const kindName = { tier: 'Plan', storage: 'Extra storage', fusion: 'AI Fusion', packs: 'Seat packs' };
+    const subLine = Object.entries(subs).map(([k, x]) => `${kindName[k] || k}: ${x.cancelAtEnd ? 'ends' : x.status === 'trialing' ? 'free trial, first charge on' : x.status === 'past_due' ? 'payment failed, retrying, renews' : 'renews'} ${when(x.end)}`);
     clear(mine,
       P.teams.length > 1 ? h('div.row', { style: { gap: '8px', alignItems: 'center', marginBottom: '10px' } }, h('span.muted', 'Team:'),
         selectInput(P.teams.map((x) => ({ value: x.id, label: x.name })), t.id, { onchange: (e) => { pick = P.teams.find((x) => x.id === e.target.value); draw(); } })) : null,
-      h('div.notice', h('strong', t.name + ': '), staff ? 'Forge staff · unlimited seats · AI Fusion' : `${t.label} · ${t.used} of ${t.limit} seats used · AI Fusion ${t.fusion ? 'included' : 'not included'}`,
+      h('div.notice', h('strong', t.name + ': '), staff ? 'Forge staff · unlimited seats and storage · AI Fusion'
+        : `${t.label} · ${t.used} of ${t.limit} seats · ${gbUsed} of ${t.storageGB} GB team storage · AI Fusion ${t.fusion ? 'included' : 'not included'}`,
+        t.legacy ? h('div.small.muted', 'This is an older plan. It keeps working as it is; you can move to a new plan any time.') : null,
+        t.trialUntil ? h('div.small', { style: { color: 'var(--accent)', marginTop: '4px' } }, `Free trial until ${when(t.trialUntil)}. After that the team goes back to Free (5 GB, Forge server only) unless you pick a plan. Nothing is deleted.`) : null,
         subLine.length ? h('div.small.muted', subLine.join(' · ')) : null,
         t.canManageBilling ? h('div', { style: { marginTop: '8px' } }, (() => { const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billportal', {}) }, icon('external'), 'Manage billing (card, receipts, cancel)'); return b; })()) : null),
       P.payments.ready ? (P.payments.test ? h('p.small', { style: { color: 'var(--accent)' } }, 'Test mode: no real money is charged. Use card 4242 4242 4242 4242.') : null)
         : h('p.small.muted', 'Online payment is coming soon. To upgrade now, message the Forge owner on Discord with the name of your team.'),
       staff ? null : h('div', [
-        h('h3', 'Pay once'),
-        h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } },
-          card('Free', '$0', [`${c.free.seats} seats`, 'No AI Fusion'], t.plan === 'free'),
-          card('Team', money(c.team.once) + ' once', [`${c.team.seats} seats, yours to keep`, `More seats: ${c.pack.seats} for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'], t.teamPlan, t.teamPlan ? null : buy('Buy once', 'team'))),
-        h('h3', { style: { marginTop: '16px' } }, 'Or pay monthly'),
-        h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch' } }, tierCards),
-        subs.tier ? h('p.small.muted', 'To switch to another monthly plan, cancel this one in Manage billing (it keeps working to the end of the month you paid for), then pick the new one.') : null,
+        h('div.row', { style: { justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } }, h('h3', { style: { margin: '0' } }, 'Plans'),
+          periodTabs(yearly, (y) => { yearly = y; draw(); })),
+        t.freeForEveryone ? h('p.small', { style: { color: 'var(--accent)' } }, `Right now every team gets ${t.label.split(' (')[0]} free. You can still pick a plan to keep it when that ends.`) : null,
+        offer ? h('p.small.muted', `${c.tiers.find((x) => x.id === offer.tier).name} starts with ${offer.days} days free. You enter a credit card, and it is only charged when the trial ends; cancel before then and you pay nothing.`) : null,
+        h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch', marginTop: '10px' } },
+          card('Free', '$0', [`${c.free.storageGB} GB team storage`, `${c.free.seats} seats`, 'Forge server projects only', 'AI Fusion as an add-on'], t.plan === 'free'), tierCards),
+        h('p.small.muted', 'GitHub and Google Drive projects come with Starter and up. They use your own GitHub or Google space, never your team storage.'),
+        subs.tier ? h('p.small.muted', 'To switch plans, cancel this one in Manage billing (it keeps working to the end of what you paid for), then pick the new one.') : null,
         extras.length ? h('div', { style: { marginTop: '14px', display: 'grid', gap: '8px' } }, extras) : null,
-        h('h3', { style: { marginTop: '16px' } }, 'AI Fusion add-on'),
-        h('p.small.muted', 'For the whole team, on Free, Team or Basic. Plus, Ultimate and Studio already include it.'),
-        t.fusion ? h('p', 'This team has AI Fusion.') : h('div.row', { style: { gap: '8px' } }, buy(`${money(c.fusion.month)}/month`, 'fusion'), buy(`${money(c.fusion.once)} once (lifetime)`, 'fusion_life')),
+        t.fusion ? null : h('div', h('h3', { style: { marginTop: '16px' } }, 'AI Fusion add-on'),
+          h('p.small.muted', 'For the whole team, on Free or Starter. Pro and Studio already include it.'),
+          h('div.row', { style: { gap: '8px' } }, buy(`${money(c.fusion.month)}/month`, 'fusion'))),
       ]));
   }
   async function load() {
@@ -769,15 +767,16 @@ function plansCard() {
   if (/[?&]paid=1/.test(location.hash)) toast('Thanks! Your plan switches on as soon as Stripe confirms the payment (usually a few seconds).');
   load().catch((e) => clear(mine, errorBox(e)));
   return h('div.card', h('h2', 'Your team\'s plan'),
-    h('p.muted', 'Each team has its own plan. A seat is one person on the team (you do not count). Payments are handled by Stripe: Forge never sees your card.'), mine);
+    h('p.muted', 'Each team has its own plan. Plans give your team storage on the Forge server; a seat is one person on the team besides you. Payments are handled by Stripe: Forge never sees your card.'), mine);
 }
 
 // ---------- Forge Sync: the sales page (sync.forgedashboard.org, and #/sync on the main site) ----------
 const SIGN_IN = () => '/#/signin?next=' + encodeURIComponent('/#/sync'); // Discord or Google
 const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
-const FALLBACK = { free: { seats: 2 }, team: { seats: 25, once: 25 }, pack: { seats: 5, month: 5 }, fusion: { month: 5, once: 50 },
-  tiers: [{ id: 'basic', name: 'Basic', seats: 25, month: 7, fusion: false, perSeat: null, packs: true }, { id: 'plus', name: 'Plus', seats: 25, month: 12, fusion: true, perSeat: null },
-    { id: 'ultimate', name: 'Ultimate', seats: 30, month: 14, fusion: true, perSeat: 2 }, { id: 'studio', name: 'Studio', seats: 50, month: 50, fusion: true, perSeat: 2 }] };
+const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storage: { gb: 50, month: 4 }, fusion: { month: 4 }, promo: { signup: null, card: { tier: 'starter', days: 7 } },
+  tiers: [{ id: 'starter', name: 'Starter', seats: 15, storageGB: 50, month: 6, fusion: false },
+    { id: 'pro', name: 'Pro', seats: 50, storageGB: 150, month: 12, fusion: true },
+    { id: 'studio', name: 'Studio', seats: 250, storageGB: 400, month: 29, fusion: true }] };
 
 /** ctx: { legalLinks } */
 export async function renderSales(app, ctx) {
@@ -854,22 +853,26 @@ export async function renderSales(app, ctx) {
 
     h('section.sp-section#pricing',
       h('div.sl-eyebrow', 'PRICING'),
-      h('h2', 'Simple prices. Pay once, or by the month.'),
-      h('p.sp-sub', 'Every plan is per team. A seat is one person on the team besides you. Payments go through Stripe, so Forge never sees your card.'),
+      h('h2', 'Pay for storage, not for people.'),
+      h('p.sp-sub', 'Every plan is per team and gives your team its own storage on the Forge server. Bring the whole crew: a seat is one person besides you, and every plan has plenty. Payments go through Stripe, so Forge never sees your card.'),
       priceBox),
 
     h('section.sp-section#faq',
       h('div.sl-eyebrow', 'QUESTIONS'),
       h('h2', 'Good to know'),
       h('div.sp-faqs',
-        faq('Is there really a free plan?', 'Yes. You plus 2 teammates, every sync feature, no time limit. Only AI Fusion needs a paid plan or the add-on.'),
-        faq('How do I activate what I bought?', 'You don\'t have to do anything. Sign in on this page, pick your team and pay. Stripe tells Forge the payment went through and the plan switches on for that team within seconds. Your app shows the new seats right away.'),
-        faq('What is the difference between Team and the monthly plans?', 'Team is a one-time $25 for 25 seats that you keep. The monthly plans cost a little each month and add more seats and AI Fusion. Plus, Ultimate and Studio include AI Fusion. Team and Basic can add it for $5 a month or $50 once.'),
-        faq('What happens if I cancel?', 'Your plan keeps working until the end of the month you already paid for. After that the team goes back to the plan it had before. Nobody is removed and no files are touched. You just can\'t invite new people while you are over the limit.'),
-        faq('Where are my files stored?', 'Wherever you choose: in your own GitHub repositories, on the Forge server, or both. A copy of every project also stays on each teammate\'s PC.'),
-        faq('Can I change plans later?', 'Any time. Add seats from this page and Stripe only charges the difference. To switch to a different monthly plan, cancel the current one under Manage billing and pick the new one.'),
+        faq('Is there really a free plan?', 'Yes. Five teammates and 5 GB of team storage on the Forge server, with every sync feature and no time limit. GitHub and Google Drive projects start at Starter.'),
+        faq('Is there a free trial?', 'Yes. Starter starts with a free week: you enter a credit card, and it is only charged when the week is over. Cancel before then and you pay nothing. While a promotion is running, new teams get the free week with no credit card at all. One free trial per person.'),
+        faq('Monthly or yearly?', 'Either. Yearly costs the same as 10 months, so you get two months free. Extra storage and the AI Fusion add-on are always monthly.'),
+        faq('How do I activate what I bought?', 'You don\'t have to do anything. Sign in on this page, pick your team and pay. Stripe tells Forge the payment went through and the plan switches on for that team within seconds. Your app shows the new storage right away.'),
+        faq('What counts toward team storage?', 'Only projects your team keeps on the Forge server, with their older versions. Projects in Google Drive or GitHub use your own Google or GitHub space and never count. The app shows how much your team has used.'),
+        faq('Why pay for storage instead of per person?', 'Because people are not what costs money to run; storage is. So you can bring your whole crew without paying more each time someone joins.'),
+        faq('What happens if we run out of storage?', 'Nothing is deleted. New files just can\'t be added to your Forge server projects until you free up space, add 50 GB, or move to a bigger plan.'),
+        faq('What happens if I cancel, or my trial ends?', 'Your plan keeps working until the end of what you already paid for (or the end of the trial). After that the team goes back to Free. Nobody is removed and no files are deleted, but GitHub and Google Drive projects stop syncing, you can\'t add files to Forge server projects while you are over 5 GB, and you can\'t invite new people while you are over 5 seats.'),
+        faq('Where are my files stored?', 'Wherever you choose: in your own GitHub repositories, your own Google Drive, or on the Forge server. A copy of every project also stays on each teammate\'s PC.'),
+        faq('Can I change plans later?', 'Any time. Add storage from this page and Stripe only charges the difference. To switch plans, cancel the current one under Manage billing and pick the new one.'),
         faq('Is it only for game developers?', 'No. It started in game modding, but it works for any project folder. There are ready-made add-ons for Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender, so video, film and animation teams get the right files locked and the caches left out from the start.'),
-        faq('Can it handle big video files?', 'Yes, with some planning. On GitHub, big files go through Git LFS: up to 2 GB per file, and GitHub counts storage and downloads against your GitHub plan. The Forge server has no per-file limit, but each person has a set amount of space. Most teams sync the project file, graphics, music and proxies, and share camera originals once.'),
+        faq('Can it handle big video files?', 'Yes, with some planning. On GitHub, big files go through Git LFS: up to 2 GB per file, and GitHub counts storage and downloads against your GitHub plan. The Forge server has no per-file limit; footage counts toward your team storage. Google Drive is often the easiest home for big footage. Most teams sync the project file, graphics, music and proxies, and share camera originals once.'),
         faq('Is it Windows only?', 'The app is for Windows 10 and 11. There is also a command-line tool for Mac and Linux.'))),
 
     h('section.sp-final',
@@ -896,30 +899,47 @@ export async function renderSales(app, ctx) {
   if (/[?&]paid=1/.test(location.hash) || /#myplan/.test(location.hash)) setTimeout(() => mineBox.scrollIntoView({ block: 'start' }), 300);
 }
 
-/** The price cards for people who are not signed in (buying needs Discord, so the buttons sign in first). */
+/** Monthly / Yearly tabs. Monthly is always first and picked by default. */
+function periodTabs(yearly, pick) {
+  return h('div.sp-period-row', h('div.sp-period', { role: 'tablist', 'aria-label': 'Billing period' },
+    h('button' + (yearly ? '' : '.on'), { type: 'button', role: 'tab', 'aria-selected': String(!yearly), onclick: () => pick(false) }, 'Monthly'),
+    h('button' + (yearly ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': String(yearly), onclick: () => pick(true) }, 'Yearly', h('span', '2 months free'))));
+}
+
+/** The price cards (everyone sees them; buying happens in "Your team's plan" below, after signing in). */
 function publicPrices(c, user, ready, toMine) {
-  // Signed out: the buttons sign in first. Signed in: they jump to "Your team's plan" below, where buying happens.
   const cta = (label, primary) => user
     ? h(primary ? 'button.btn.primary' : 'button.btn', { type: 'button', onclick: toMine }, ready ? label : 'Set up first')
     : h(primary ? 'a.btn.primary' : 'a.btn', { href: SIGN_IN() }, label);
+  const box = h('div');
+  const promo = c.promo || {};
   const card = (o) => h('div.sp-plan' + (o.best ? '.best' : ''),
     o.best ? h('div.sp-badge', 'Most popular') : null,
-    h('h3', o.name), h('div.sp-price', o.price, o.per ? h('span', o.per) : null), h('p.sp-for', o.for),
+    h('h3', o.name), h('div.sp-price', o.price, o.per ? h('span', o.per) : null), o.note2 ? h('div.sp-price-sub', o.note2) : null, o.note ? h('div.sp-price-note', o.note) : null, h('p.sp-for', o.for),
     h('ul', o.lines.map((l) => h('li', icon('bolt'), l))), cta(o.button || 'Get ' + o.name, o.best));
   const t = Object.fromEntries(c.tiers.map((x) => [x.id, x]));
-  return h('div',
-    h('h3.sp-row', 'Pay once'),
+  let yearly = false;
+  const price = (x) => yearly ? { price: money(x.year), per: '/yr', note2: money(Math.round((x.year / 12) * 100) / 100) + ' a month, billed yearly' } : { price: money(x.month), per: '/mo' };
+  const trialNote = (id) => promo.everyone && promo.everyone.tier === id ? 'Free for everyone right now'
+    : promo.signup && promo.signup.tier === id ? `${promo.signup.days} days free when you sign up. No credit card.`
+    : promo.card && promo.card.tier === id ? `Try it free for ${promo.card.days} days` : '';
+  const endDay = promo.signup && promo.signup.to ? new Date(promo.signup.to + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
+  const tierName = (id) => (c.tiers.find((x) => x.id === id) || {}).name || id;
+  const draw = () => clear(box,
+    periodTabs(yearly, (y) => { yearly = y; draw(); }),
+    promo.everyone ? h('div.sp-promo', icon('bolt'), h('div', h('strong', `${tierName(promo.everyone.tier)} is free for every team right now.`), h('span', ' Sign up and start syncing: no credit card, nothing to pay.')))
+    : promo.signup ? h('div.sp-promo', icon('bolt'), h('div', h('strong', promo.signup.banner || 'Try it free, no credit card needed.'), endDay ? h('span', ` Sign up by ${endDay}.`) : null)) : null,
     h('div.sp-plans',
-      card({ name: 'Free', price: '$0', for: 'Trying it out with a friend or two.', lines: [`${c.free.seats} teammates`, 'Every sync feature', 'GitHub or Forge server'], button: user ? 'Your teams' : 'Sign in to start' }),
-      card({ name: 'Team', price: money(c.team.once), per: ' once', for: 'A small team that wants to pay once and be done.', lines: [`${c.team.seats} seats, yours to keep`, `Need more? ${c.pack.seats} seats for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'] }),
-      card({ name: 'AI Fusion add-on', price: money(c.fusion.month), per: '/mo', for: `Or ${money(c.fusion.once)} once for a lifetime license.`, lines: ['For the whole team', 'Adds AI Fusion to Free, Team or Basic', 'Already included in Plus and up'], button: 'Add AI Fusion' })),
-    h('h3.sp-row', 'Monthly'),
-    h('div.sp-plans',
-      card({ name: t.basic.name, price: money(t.basic.month), per: '/mo', for: 'Growing teams who like to pay monthly.', lines: [`${t.basic.seats} seats`, `Need more? ${c.pack.seats} seats for ${money(c.pack.month)}/mo`, 'AI Fusion as an add-on'] }),
-      card({ name: t.plus.name, price: money(t.plus.month), per: '/mo', for: 'Teams who want their AIs working together.', lines: [`${t.plus.seats} seats`, 'AI Fusion included', 'Everything in Basic'], best: true }),
-      card({ name: t.ultimate.name, price: money(t.ultimate.month), per: '/mo', for: 'Bigger teams that keep adding people.', lines: [`${t.ultimate.seats} seats`, 'AI Fusion included', `${money(t.ultimate.perSeat)}/mo per extra seat`] }),
-      card({ name: t.studio.name, price: money(t.studio.month), per: '/mo', for: 'Studios and large modding groups.', lines: [`${t.studio.seats} seats`, 'AI Fusion included', `${money(t.studio.perSeat)}/mo per extra seat`] })),
-    h('p.sp-note', user ? 'Pick your team and buy in "Your team\'s plan" just below. It switches on for that team by itself.' : 'Buying is quick: sign in with Discord, pick your team, and pay with Stripe. The plan switches on for your team by itself.'));
+      card({ name: 'Free', price: '$0', per: '', for: 'Trying it out with a small team on the Forge server.', lines: [`${c.free.storageGB} GB team storage on the Forge server`, `${c.free.seats} seats`, 'Every sync feature'], button: user ? 'Your teams' : 'Start free' }),
+      card({ name: t.starter.name, ...price(t.starter), note: trialNote('starter'), for: 'Small teams that sync with GitHub, Google Drive or the Forge server.', lines: [`${t.starter.storageGB} GB team storage`, `${t.starter.seats} seats`, 'GitHub and Google Drive projects', `AI Fusion add-on: ${money(c.fusion.month)}/mo`], button: promo.everyone && promo.everyone.tier === 'starter' ? 'Start free' : trialNote('starter') ? 'Start free trial' : 'Get Starter' }),
+      card({ name: t.pro.name, ...price(t.pro), note: trialNote('pro'), for: 'Most teams: modding groups, studios and video crews of 20 to 50.', lines: [`${t.pro.storageGB} GB team storage`, `${t.pro.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'], best: true }),
+      card({ name: t.studio.name, ...price(t.studio), note: trialNote('studio'), for: 'Big groups and heavy footage.', lines: [`${t.studio.storageGB} GB team storage`, `${t.studio.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'] })),
+    h('div.sp-addons',
+      h('div', h('strong', 'Need more room? '), `Add ${c.storage.gb} GB to any paid plan for ${money(c.storage.month)}/mo.`),
+      h('div', h('strong', 'GitHub and Google Drive come with Starter and up. '), 'Projects there use your own GitHub or Google space, so they never use your team storage.')),
+    h('p.sp-note', user ? 'Pick your team and buy in "Your team\'s plan" just below. It switches on for that team by itself.' : 'Buying is quick: sign in, pick your team, and pay with Stripe. The plan switches on for your team by itself.'));
+  draw();
+  return box;
 }
 
 // ---------- developers: Forge Sync app + access tokens ----------

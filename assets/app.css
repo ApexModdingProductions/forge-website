@@ -1370,3 +1370,17 @@ a.g-tile { text-decoration: none; }
 
 /* Sales page: who it is for, under the hero text */
 .sp-for-who { margin: -14px auto 24px; max-width: 700px; color: var(--accent); font-weight: 600; font-size: 15px; }
+
+/* Pricing: trial note under a price, promotion banner, storage add-on line */
+.sp-period-row { display: flex; justify-content: center; margin: 0 0 18px; }
+.sp-plan-card .sp-period-row, .row > .sp-period-row { margin: 0; }
+.sp-period { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.sp-period button { border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.sp-period button span { font-size: 11px; font-weight: 700; color: var(--accent); }
+.sp-period button.on { background: var(--accent); color: #fff; }
+.sp-period button.on span { color: #fff; opacity: .85; }
+.sp-price-sub { color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.sp-price-note { color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 2px; }
+.sp-promo { display: flex; gap: 12px; align-items: center; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--accent); border-radius: 14px; background: #e5432e14; font-size: 15px; }
+.sp-promo svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.sp-addons { display: grid; gap: 8px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; }

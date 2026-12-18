@@ -1367,6 +1367,19 @@ a.g-tile { text-decoration: none; }
 .acct-ic.discord { background: #5865f2; color: #fff; }
 .acct-ic.big { width: 56px; height: 56px; border-radius: 50%; }
 .acct-merge { border-color: var(--accent); }
+.acct-facts { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: flex-start; }
+.acct-facts .lbl-sm { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 4px; }
+.acct-id { font-size: 15px; letter-spacing: .04em; padding: 4px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); user-select: all; }
+.acct-usage { display: grid; gap: 6px; margin: 10px 0; }
+.acct-usage-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.acct-bar { height: 8px; border-radius: 99px; background: #ffffff14; overflow: hidden; }
+.acct-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s; }
+.acct-bar.high i { background: #f0b54a; }
+.acct-bar.full i { background: #ff5a4a; }
+.acct-teams { display: grid; gap: 12px; margin-top: 14px; }
+.acct-team { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); display: grid; gap: 6px; }
+.acct-team-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.acct-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Sales page: who it is for, under the hero text */
 .sp-for-who { margin: -14px auto 24px; max-width: 700px; color: var(--accent); font-weight: 600; font-size: 15px; }

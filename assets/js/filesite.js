@@ -63,14 +63,14 @@ function landing(done) {
     h('img.sl-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 96, height: 96 }),
     h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
     h('h1', 'Your projects, synced live with your team.'),
-    h('p.sl-lead', 'Pick a folder, invite your team by Discord ID, and every save shows up on their PC in under a second. Store it on the Forge server, in your own GitHub repositories, or both.'),
+    h('p.sl-lead', 'Pick a folder, invite your team by Forge ID or email, and every save shows up on their PC in under a second. Store it on the Forge server, in your own GitHub repositories, or both.'),
     h('div.sl-cta',
       h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: go }, icon('download'), 'Download Forge Sync')),
     h('p.small.muted', 'Free, about 4 MB. Updates itself. Or install from PowerShell with no Windows warning:'),
     h('pre.fs-code.sl-cmd', 'irm https://forgedashboard.org/downloads/install.ps1 | iex'),
     h('div.sl-feats',
       feat('bolt', 'Live sync', 'Saves go up within a second and come down on your teammates\' PCs straight away.'),
-      feat('roles', 'Your team', 'Invite people by Discord ID as owner, developer or viewer. They accept in their app.'),
+      feat('roles', 'Your team', 'Invite people by Forge ID, Discord ID or email as owner, developer or viewer. They accept in their app.'),
       feat('folder', 'GitHub or Forge', 'Full Git history with file locks on GitHub, or simple storage on the Forge server.'),
       feat('game', 'Game engines', 'Add-ons for Enfusion, Unity, Unreal Engine and Godot: the right files ignored and locked.')));
 }
@@ -116,14 +116,19 @@ export async function render(app, ctx) {
 function signIn(body, status, done) {
   const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
   const blocks = [];
-  if (status.blocked) {
-    blocks.push(h('div.card.passcode', h('h2', 'No access'), h('p', 'The owner has turned off Forge Sync for your account.')));
+  if (status.needsGoogle && !status.blocked) {
+    blocks.push(h('div.card.passcode', h('h2', 'Link Google to use Forge Sync'),
+      h('p', 'Forge Sync (your own storage, teams and the desktop app) needs a Google account linked to your Forge account. It takes a few seconds, and you keep signing in with Discord as before.'),
+      h('p.muted', 'You can still open and download anything someone shares with you by link or passcode.'),
+      h('a.btn.primary', { href: '#/account' }, 'Link Google on your Account page')));
+  } else if (status.blocked) {
+    blocks.push(h('div.card.passcode', h('h2', 'Your account is suspended'), h('p', 'You can not use Forge Sync or the Forge server while it is suspended.'), h('a.btn', { href: '#/account' }, 'See why on your Account page')));
   } else if (status.canCreate) {
     blocks.push(createCard(status, done));
   } else if (status.user) {
     blocks.push(h('div.card.passcode', h('h2', 'You are not on the list'),
       h('p', `You are signed in as ${status.user.name}, but the owner has not given this account file access.`),
-      h('p.muted', `Send the owner your Discord user ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
+      h('p.muted', `Send the owner your Forge ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
   } else {
     blocks.push(h('div.card.passcode', h('h2', 'Sign in'),
       h('p.muted', 'Sign in with the Discord or Google account you were added with.'),
@@ -170,6 +175,7 @@ function createCard(status, done) {
 function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
+    status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, 'link Google on your Account page'), '.') : null,
     h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
       status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download the Forge Sync app'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
     h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
@@ -437,7 +443,7 @@ async function spaceDialog() {
   dlg.showModal();
 }
 
-// ---------- share one folder (people by Discord ID, or a link) ----------
+// ---------- share one folder (people by Discord or Forge ID, or a link with an optional passcode) ----------
 async function shareDialog(share, dirPath, status) {
   let info;
   try { info = await filesApi('shareget', { share: share.id, path: dirPath }); } catch (err) { toast(err.message, 'error'); return; }
@@ -461,7 +467,7 @@ async function shareDialog(share, dirPath, status) {
   function draw() {
     const editable = !f || f.canEdit;
     const linkUrl = f?.link ? `${location.origin}/#/s/${f.link.token}` : '';
-    const idBox = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord user ID', maxlength: 20, 'aria-label': 'Discord user ID' });
+    const idBox = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord or Forge ID', maxlength: 20, 'aria-label': 'Discord or Forge ID' });
     const nameBox = h('input', { type: 'text', placeholder: 'Name (optional)', maxlength: 40, 'aria-label': 'Name' });
     const passBox = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Type your own passcode', maxlength: 100, 'aria-label': 'Link passcode' });
     clear(body,
@@ -824,7 +830,7 @@ export async function renderSales(app, ctx) {
       h('h2', 'Everything a small studio needs. Nothing it doesn\'t.'),
       h('div.sp-feats',
         feat('bolt', 'Live sync', 'Turn on Live sync and every save goes up straight away. Teammates get it on their PC without pressing anything.'),
-        feat('roles', 'Teams in one click', 'Invite people by Discord ID or email address as owner, developer or viewer. They accept inside the app.'),
+        feat('roles', 'Teams in one click', 'Invite people by Forge ID, Discord ID or email address as owner, developer or viewer. They accept inside the app.'),
         feat('folder', 'GitHub or Forge', 'Keep full Git history in your own GitHub repositories, or use simple storage on the Forge server. Or both, as a backup.'),
         feat('lock', 'File locking', 'Lock a model or a scene while you work on it. Everyone else sees it is yours until you let go.'),
         feat('game', 'Game engine aware', 'Ready-made setups for Enfusion, Unity, Unreal Engine and Godot: the right files ignored, the right ones locked.'),
@@ -848,7 +854,7 @@ export async function renderSales(app, ctx) {
       h('h2', 'Up and running in about five minutes'),
       h('div.sp-steps',
         step(1, 'Download and sign in', 'Install the app and sign in with Discord or Google. Connect GitHub too if you want your projects in your own repositories.'),
-        step(2, 'Make your team', 'Name your team and invite people by Discord ID or email address. Add a project folder and everyone on the team gets it.'),
+        step(2, 'Make your team', 'Name your team and invite people by Forge ID, Discord ID or email address. Add a project folder and everyone on the team gets it.'),
         step(3, 'Pick a plan when you need it', 'Start free. When your team grows, choose a plan below. It switches on for your team by itself a few seconds after you pay. There are no license keys to copy and paste.'))),
 
     h('section.sp-section#pricing',

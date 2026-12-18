@@ -44,6 +44,7 @@ function peoplePicker(members, selected, onChange) {
 }
 
 export async function render(body) {
+  let lookQ = '', lookR = null, lookOpen = ''; // account lookup: kept across redraws (declared first: draw() runs early)
   clear(body, loading('Loading Forge Sync…'));
   let banner = null; // a freshly generated passcode stays on screen until you leave or change it again
   let d;
@@ -52,6 +53,61 @@ export async function render(body) {
   draw();
   const loadUsage = () => filesAdmin('usage').then(u => { usage = u; draw(); }).catch(() => {});
   loadUsage();
+
+  // ---------- look up an account: by Forge ID, name, Discord username or Google email ----------
+  async function lookup(q) {
+    lookQ = q;
+    try { lookR = (await filesAdmin('lookup', { q })).results; if (lookR.length === 1) lookOpen = lookR[0].forgeId; }
+    catch (e) { toast(e.message, 'error'); lookR = null; }
+    draw();
+  }
+  function lookupCard() {
+    const input = h('input', { type: 'search', value: lookQ, placeholder: 'Discord or Forge ID, name, Discord username or Google email', style: { flex: '1 1 320px' }, 'aria-label': 'Find an account' });
+    const go = h('button.btn.primary.sm', { type: 'submit' }, 'Look up');
+    const form = h('form.row', { style: { gap: '8px', flexWrap: 'wrap' }, onsubmit: (e) => { e.preventDefault(); busy(go, () => lookup(input.value.trim())); } }, input, go);
+    const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
+    const one = (a) => {
+      const isOpen = lookOpen === a.forgeId;
+      const head = h('div.row', { style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap', cursor: 'pointer' }, onclick: () => { lookOpen = isOpen ? '' : a.forgeId; draw(); } },
+        h('div', { style: { flex: '1 1 240px', minWidth: 0 } }, h('strong', a.name || 'Unnamed account'),
+          h('div.small.muted', [a.signIn.discord && a.signIn.discord.username ? 'Discord @' + a.signIn.discord.username : null, a.email || (a.signIn.google && a.signIn.google.email) || null].filter(Boolean).join(' · ') || 'No sign-in details yet')),
+        h('code.small', a.forgeId),
+        a.staff ? h('span.badge', a.staff) : null,
+        h('span.badge' + (a.status === 'suspended' ? '.danger' : '.ok'), a.status === 'suspended' ? 'Suspended' : 'Active'),
+        h('button.btn.sm', { type: 'button' }, isOpen ? 'Close' : 'Manage'));
+      if (!isOpen) return h('div.choice-box', { style: { marginTop: '8px' } }, head);
+      const gb = h('input', { type: 'number', min: 1, max: 100000, value: a.personal.quotaMB ? Math.round(a.personal.quotaMB / 102.4) / 10 : '', style: { width: '90px' }, 'aria-label': 'Own space in GB' });
+      const saveGb = h('button.btn.sm', { type: 'button' }, 'Set');
+      saveGb.onclick = () => busy(saveGb, async () => { await call('person', { id: a.forgeId, quotaMB: gb.value === '' ? null : Math.round(Number(gb.value) * 1024) }); await lookup(lookQ); }, 'Saved');
+      const reason = h('input', { type: 'text', maxlength: 200, placeholder: 'Reason (they see it on their Account page)', style: { flex: '1 1 260px' }, 'aria-label': 'Reason' });
+      const block = h('button.btn.sm.danger', { type: 'button' }, 'Suspend');
+      block.onclick = async () => {
+        if (!await confirmDialog(`Suspend ${a.name || a.forgeId}?`, 'They can no longer use Forge Sync, the Forge server or shared files. Their files and teams are kept. You can lift it any time.', 'Suspend')) return;
+        busy(block, async () => { await call('person', { id: a.forgeId, blocked: true, reason: reason.value }); await lookup(lookQ); }, 'Suspended');
+      };
+      const unblock = h('button.btn.sm', { type: 'button' }, 'Lift suspension');
+      unblock.onclick = () => busy(unblock, async () => { await call('person', { id: a.forgeId, blocked: false }); await lookup(lookQ); }, 'Suspension lifted');
+      const row = (label, ...x) => h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' } }, h('span', { style: { minWidth: '150px' } }, label), ...x);
+      return h('div.choice-box', { style: { marginTop: '8px', borderColor: 'var(--accent)' } }, head,
+        h('div.small.muted', { style: { margin: '8px 0' } }, [a.created ? 'Member since ' + when(a.created) : null, a.lastSeen ? 'last seen ' + when(a.lastSeen) : null,
+          a.signIn.discord ? 'signs in with Discord' : null, a.signIn.google ? 'signs in with Google' : null].filter(Boolean).join(' · ')),
+        a.status === 'suspended' ? h('div.notice.danger', 'Suspended' + (a.blockedAt ? ' since ' + when(a.blockedAt) : '') + (a.blockReason ? ': ' + a.blockReason : '')) : null,
+        h('div.lbl-sm', { style: { marginTop: '8px' } }, 'Their own space (folders and Forge Sync backups)'), spaceBar(a.personal.usedBytes, a.personal.quotaMB),
+        a.staff === 'owner' ? null : row('Own space (GB)', gb, saveGb, h('span.small.muted', 'Empty = the default for everyone')),
+        a.staff ? h('p.small.muted', 'Forge staff can not be suspended here.') : a.status === 'suspended' ? row('Suspension', unblock) : row('Suspend', reason, block),
+        h('div.lbl-sm', { style: { marginTop: '10px' } }, `Teams (${a.teams.length})`),
+        a.teams.length ? h('div.table-wrap', h('table', h('tbody', a.teams.map((t) => h('tr',
+          h('td', h('strong', t.name), h('div.small.muted', t.owner ? 'Their team' : `On ${t.ownerName || 'someone'}'s team · ${t.role}${t.pending ? ' (invite waiting)' : ''}`)),
+          h('td.small', t.plan),
+          h('td.small.muted', t.owner ? `${(t.storageUsed / 1073741824).toFixed(1)} of ${t.storageGB || '∞'} GB · ${t.seatsUsed} of ${t.seats ?? '∞'} seats` : ''),
+          h('td', t.owner ? h('button.btn.sm', { type: 'button', onclick: () => window.__forgePlanFind && window.__forgePlanFind(t.name) }, 'Plan and storage') : null)))))) : h('p.small.muted', 'Not on any team.'));
+    };
+    return h('div.card',
+      h('h2', 'Look up an account'),
+      h('p.muted', 'Every person has a Forge ID: their Discord ID, or an ID made for them when they signed up with Google. They can find it on their Account page. Look someone up to see their plan, storage and teams, give them more space, or suspend them.'),
+      form,
+      lookR === null ? null : lookR.length ? h('div', lookR.map(one)) : h('p.muted', { style: { marginTop: '10px' } }, 'No account matches that.'));
+  }
 
   async function call(action, payload = {}) {
     const next = await filesAdmin(action, payload);
@@ -65,6 +121,7 @@ export async function render(body) {
     if (extra !== undefined) banner = extra;
     clear(body,
       banner,
+      lookupCard(),
       requestsCard(),
       publicCard(),
       accessCard(),
@@ -118,7 +175,7 @@ export async function render(body) {
         } }, icon('trash')))));
     return h('div.card',
       h('div.card-head', h('h2', 'Requests for more space'), pending.length ? h('span.badge.warn', `${pending.length} waiting`) : h('span.badge', 'None waiting')),
-      h('p.muted', 'People ask from their own folder ("Ask for more space"). You see their Discord name, username and ID. Approving sets their new limit right away; you can change it again here or in the card below.'),
+      h('p.muted', 'People ask from their own folder ("Ask for more space"). You see their name, username and Forge ID. Approving sets their new limit right away; you can change it again here or in the card below.'),
       pending.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Space'), h('th', 'Why'), h('th', 'Decide'))), h('tbody', pending.map(pendingRow)))) : h('p.muted', 'No requests waiting.'),
       done.length ? h('details', { style: { marginTop: '12px' } }, h('summary', `Answered requests (${done.length})`),
         h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Result'), h('th', 'Why'), h('th', ''))), h('tbody', done.map(doneRow))))) : null);
@@ -128,12 +185,12 @@ export async function render(body) {
   function publicCard() {
     const def = h('input', { type: 'number', min: 1, max: 100, step: 1, value: Math.round(d.publicQuotaMB / 1024), 'aria-label': 'Default space per person in GB' });
     const saveDef = h('button.btn.sm.primary', { type: 'button', onclick: () => busy(saveDef, async () => { await call('save', { publicQuotaMB: Math.round(Number(def.value) * 1024) }); draw(); loadUsage(); }, 'Default saved') }, 'Save');
-    const addId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord user ID', 'aria-label': 'Discord user ID' });
+    const addId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord or Forge ID', 'aria-label': 'Discord or Forge ID' });
     const addGb = h('input.fs-quota', { type: 'number', min: 1, max: 100, step: 1, placeholder: 'GB', 'aria-label': 'Limit in GB' });
     const addBtn = h('button.btn.sm', { type: 'button', onclick: () => busy(addBtn, async () => {
       await call('person', { id: addId.value.trim(), quotaMB: addGb.value === '' ? null : Math.round(Number(addGb.value) * 1024) }); draw(); loadUsage();
     }, 'Saved') }, 'Set limit');
-    const blockId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord user ID', 'aria-label': 'Discord user ID to block' });
+    const blockId = h('input', { type: 'text', inputmode: 'numeric', maxlength: 20, placeholder: 'Discord or Forge ID', 'aria-label': 'Discord or Forge ID to block' });
     const blockBtn = h('button.btn.sm.danger', { type: 'button', onclick: async () => {
       if (!await confirmDialog('Blacklist this account?', 'They can not use Forge Sync at all (their own folder, member access and folders shared with them). Their files stay on the PC. Unblock any time.', 'Blacklist')) return;
       await busy(blockBtn, async () => { await call('person', { id: blockId.value.trim(), blocked: true }); draw(); }, 'Blacklisted');
@@ -161,10 +218,15 @@ export async function render(body) {
       switchInput(d.syncOpen, async (on) => {
         if (!on && !await confirmDialog('Lock Forge Sync to managers?', 'People who are not managers can no longer make new Forge server projects or share folders. Nothing is deleted and existing projects keep syncing.', 'Lock it')) { draw(); return; }
         try { await call('save', { syncOpen: on }); toast(on ? 'Forge Sync is open to everyone' : 'Forge Sync is locked to managers'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
-      }, 'Everyone who signs in can use Forge Sync'));
+      }, 'Everyone who signs in can use Forge Sync'),
+      h('div', { style: { borderTop: '1px solid var(--line)', marginTop: '14px', paddingTop: '14px' } },
+        h('p.muted', { style: { marginTop: 0 } }, 'Needs Google: people must link a Google account (Account page) before they get their own storage, teams or the Forge Sync app. Discord-only accounts can still open share links, passcode links and folders shared with them. You, Forge staff and people on your People list are exempt.'),
+        switchInput(d.syncNeedsGoogle !== false, async (on) => {
+          try { await call('save', { syncNeedsGoogle: on }); toast(on ? 'Forge Sync now needs a Google account' : 'Discord-only accounts can use Forge Sync again'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
+        }, 'Forge Sync needs a Google account')));
     return h('div', syncCard, h('div.card',
       h('div.card-head', h('h2', 'Everyone\'s own folder'), h('span.badge' + (d.publicHomes ? '.ok' : ''), d.publicHomes ? 'Open to everyone' : 'Off')),
-      h('p.muted', 'Anyone who signs in with Discord can press "Create my storage" to get a private folder ("My folders") that only they (and you) can open. They can not see Uploads, your shared drives or anyone else\'s files unless someone shares a folder with them.'),
+      h('p.muted', 'Anyone who signs in can press "Create my storage" to get a private folder ("My folders") that only they (and you) can open. They can not see Uploads, your shared drives or anyone else\'s files unless someone shares a folder with them.'),
       switchInput(d.publicHomes, async (on) => { try { await call('save', { publicHomes: on }); toast(on ? 'Everyone gets their own folder' : 'Only people on your list get in now'); draw(); } catch (err) { toast(err.message, 'error'); draw(); } }, 'Give everyone who signs in their own folder'),
       h('div.row', { style: { marginTop: '12px' } }, h('span.small.muted', 'Default space per person (GB)'), def, saveDef),
       h('h3', { style: { marginTop: '16px' } }, `People (${people.length})`),
@@ -179,7 +241,7 @@ export async function render(body) {
     const pass = h('input', { type: 'password', autocomplete: 'new-password', placeholder: d.passSet ? 'New temporary passcode (6+ characters)' : 'Temporary passcode (6+ characters, optional)', maxlength: 100, 'aria-label': 'Passcode' });
     const toggle = switchInput(d.enabled, async (on) => {
       try { await call('save', { enabled: on }); toast(on ? 'Forge Sync is open' : 'Forge Sync is closed'); draw(); } catch (err) { toast(err.message, 'error'); draw(); }
-    }, d.enabled ? 'Site passcode ON: people who know it can get in' : 'Site passcode OFF (people you added by Discord ID and share links still work)');
+    }, d.enabled ? 'Site passcode ON: people who know it can get in' : 'Site passcode OFF (people you added by Forge ID and share links still work)');
     const setBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(setBtn, async () => {
       await call('passcode', { code: pass.value });
       pass.value = '';
@@ -213,7 +275,7 @@ export async function render(body) {
 
   // ---------- people (Discord accounts) ----------
   function peopleCard() {
-    const id = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord user ID, e.g. 123456789012345678', maxlength: 20, 'aria-label': 'Discord user ID' });
+    const id = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Discord or Forge ID, e.g. 123456789012345678', maxlength: 20, 'aria-label': 'Forge ID' });
     const label = h('input', { type: 'text', placeholder: 'Who is this? (optional)', maxlength: 40, 'aria-label': 'Label' });
     const addBtn = h('button.btn.primary', { type: 'button', onclick: () => busy(addBtn, async () => {
       await call('member', { id: id.value, label: label.value });
@@ -248,7 +310,7 @@ export async function render(body) {
       h('p.small.muted', 'To get a person ID: in Discord turn on Developer Mode (Settings, Advanced), then right-click them and choose Copy User ID.'),
       usage?.me ? h('div.row.small', h('strong', 'Your own space: '), spaceBar(usage.me.usedBytes, usage.me.quotaMB)) : null,
       rows.length ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Person'), h('th', 'Role'), h('th', 'Storage'), h('th', ''), h('th', ''))), h('tbody', rows))) : h('p.muted', 'Nobody added yet.'),
-      h('div.grid.grid-2', { style: { marginTop: '14px' } }, field('Discord user ID', id), field('Name', label)),
+      h('div.grid.grid-2', { style: { marginTop: '14px' } }, field('Discord or Forge ID', id), field('Name', label)),
       h('div.row.end', addBtn));
   }
 
@@ -328,7 +390,7 @@ export async function render(body) {
     const card = h('div.card', h('h2', 'Forge Sync plans'));
     const status = h('div');
     const list = h('div', loading());
-    const find = h('input', { type: 'search', placeholder: 'Find a team, owner or Discord ID', 'aria-label': 'Find a team' });
+    const find = h('input', { type: 'search', placeholder: 'Find a team, owner, Discord or Forge ID', 'aria-label': 'Find a team' });
     let R = null; let open = '';
     const money = (cents) => '$' + (cents / 100).toFixed(2);
     const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';
@@ -420,6 +482,7 @@ export async function render(body) {
         open === p.team_id ? h('tr', h('td', { colspan: 6 }, edit(p))) : null])))) : h('p.muted', 'No teams found.'));
     }
     find.addEventListener('input', paint);
+    window.__forgePlanFind = (name) => { find.value = name; const m = R && R.plans.filter((x) => x.teamName === name); if (m && m.length === 1) open = m[0].team_id; paint(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     filesAdmin('plans').then((r) => { R = r; paint(); }).catch((e) => clear(list, errorBox(e)));
     card.append(h('p.muted', 'Every Forge Sync team, its plan and its storage on the Forge PC. Plans are sold by storage: Free 5 GB (5 seats, Forge server only), Starter $6/mo 50 GB (15 seats), Pro $12/mo 150 GB (50 seats + AI Fusion), Studio $29/mo 400 GB (250 seats + AI Fusion). GitHub and Google Drive come with Starter and up. Extra storage: 50 GB for $4/mo. Website staff are unlimited. Click a team to manage it, including setting its storage by hand.'),
       status, find, list);

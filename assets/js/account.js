@@ -1,6 +1,6 @@
 // Sign in (Discord everywhere; Forge Sync needs Google too), and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
 import { h, clear, icon, loading, toast, errorBox } from './ui.js';
-import { logout } from './api.js';
+import { logout, state } from './api.js';
 import { siteUrl, hostKind } from './sites.js';
 
 let googleReady = null; // does the website have Google sign-in set up?
@@ -52,6 +52,18 @@ export function googleButton(next, { big = true, label = 'Sign in with Google' }
 }
 
 /** Puts a Google button into `box` once we know Google sign-in is set up. */
+/**
+ * The small "Forge home" button that sits above the logo, top left on every section: back to the page where you pick
+ * the Discord bots, Forge Sync or the games (forgedashboard.org). Left out on that page itself.
+ */
+export function withHomeUp(brand) {
+  const onHub = hostKind() === 'main' && !/^\/games/.test(location.pathname) && /^(#\/?(home)?)?$/.test((location.hash || '').split('?')[0]);
+  if (onHub) return brand;
+  return h('div.brand-stack',
+    h('a.home-up', { href: siteUrl('main', state.user ? '#/home' : ''), title: 'Forge home: the Discord bots, Forge Sync and games' }, icon('home'), 'Forge home'),
+    brand);
+}
+
 export function addGoogle(box, next, opts) {
   googleOn().then((on) => { if (on) box.append(googleButton(next, opts)); });
   return box;

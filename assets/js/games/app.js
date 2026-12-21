@@ -6,7 +6,7 @@ import { getSession, logout, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
-import { accountMenu, addGoogle, isGoogleAccount, discordMark } from '../account.js';
+import { accountMenu, addGoogle, isGoogleAccount, discordMark, withHomeUp } from '../account.js';
 
 const app = document.getElementById('app');
 
@@ -27,8 +27,8 @@ function route() {
 }
 
 function brand() {
-  return h('a.gd-brand', { href: '/games#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }),
-    h('span', h('strong', 'Forge Games'), h('small', 'Dashboard')));
+  return withHomeUp(h('a.gd-brand', { href: '/games#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }),
+    h('span', h('strong', 'Forge Games'), h('small', 'Dashboard'))));
 }
 
 // Your picture: your account, switching accounts, adding one, signing out (the same menu as the rest of Forge).

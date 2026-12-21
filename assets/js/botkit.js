@@ -2,7 +2,7 @@
 // Forge, Forge AI and Forge Games only differ in their own menu and their own extras.
 import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
-import { discordButton } from './account.js';
+import { discordButton, withHomeUp } from './account.js';
 import { hostKind, siteUrl } from './sites.js';
 
 export const BOT_ORDER = ['utility', 'ai', 'games'];
@@ -64,8 +64,8 @@ export function topnav(current, helpers) {
     if (install && info.inviteUrl) { install.href = info.inviteUrl; install.hidden = false; }
   });
   return h('header.topnav',
-    // The Forge logo always goes to the Forge home page (forgedashboard.org).
-    h('a.brand', { href: siteUrl('main'), title: 'forgedashboard.org' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
+    // The logo goes to this section's home (your bots); the small button above it goes to the Forge home page.
+    withHomeUp(h('a.brand', { href: hostKind() === 'main' ? '#/home' : siteUrl('bots', '#/home'), title: 'Your bots' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge')),
     // The bot switch is for the bots; the hub on forgedashboard.org covers bots, Forge Sync and games alike.
     hostKind() === 'main' && current === 'home' ? h('div', { style: { flex: '1' } }) : productSwitch(current),
     h('div.row.topnav-links', owner, support, install, helpers.userBadge()));

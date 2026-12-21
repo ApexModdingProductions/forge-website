@@ -1,7 +1,7 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
 import { filesApi, state } from './api.js';
 import { siteUrl } from './sites.js';
-import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu, discordMark } from './account.js';
+import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu, discordMark, withHomeUp } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
@@ -88,8 +88,8 @@ export async function render(app, ctx) {
   clear(app, h('main.fs-shell',
     h('header.fs-top',
       h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => side.classList.toggle('open') }, icon('menu')),
-      // The Forge logo goes to the Forge home page, like on every other Forge page.
-      h('a.brand', { href: siteUrl('main'), title: 'forgedashboard.org' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync'),
+      // The logo goes to your folders (Forge Sync's home); the small button above it goes to the Forge home page.
+      withHomeUp(h('a.brand', { href: '#/files', title: 'Your folders' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
       h('div.fs-top-right', discordButton(), lockBtn, who)),
     h('div.fs-body', side,
       h('div.fs-main', body, ctx.legalLinks()))));
@@ -690,7 +690,7 @@ export async function renderLink(app, ctx) {
   // Same top bar as the rest of Forge Sync. Someone opening a link may not have an account, so it offers the Forge Sync page.
   clear(app, h('main.fs-shell.fs-link',
     h('header.fs-top',
-      h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync'),
+      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
       h('div.fs-top-right', discordButton(), h('a.btn.sm', { href: '#/sync' }, 'What is Forge Sync?'))),
     h('div.fs-main', h('div.fs-page', body), ctx.legalLinks())));
   let info;
@@ -942,7 +942,7 @@ export async function renderSales(app, ctx) {
 
   clear(app, h('main.sales-page',
     h('header.sp-nav',
-      h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync'),
+      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync')),
       h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
       discordButton(), userBox),

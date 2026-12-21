@@ -3,7 +3,7 @@
 // Both are public: they tell people what Forge is and send them to the right place.
 import { h, clear, icon } from '../ui.js';
 import { state } from '../api.js';
-import { discordButton, discordMark, accountMenu } from '../account.js';
+import { discordButton, discordMark, accountMenu, withHomeUp } from '../account.js';
 import { BOTS, BOT_ORDER, botInfo } from '../botkit.js';
 import { siteUrl } from '../sites.js';
 import { KNOWN_BOTS, matchBots } from './replaces.js';
@@ -19,7 +19,7 @@ const checks = (list) => h('ul.wl-list', list.map((t) => h('li', icon('check'), 
 function topBar(brand, links, home = siteUrl('main')) {
   const u = state.user;
   return h('header.sp-nav',
-    h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), brand),
+    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), brand)),
     h('nav.sp-links', links),
     discordButton(),
     ...(u ? [h('a.btn.sm', { href: '#/home', title: 'Your dashboard' }, 'Dashboard'), accountMenu(u)]

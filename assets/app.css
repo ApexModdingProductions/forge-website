@@ -1589,3 +1589,10 @@ a.g-tile { text-decoration: none; }
 /* Full-window sign-in and welcome screens: the Docs / Privacy / Terms links sit at the bottom of the window. */
 .landing, .gd-landing { position: relative; padding-bottom: 76px; }
 .landing-box > .legal-links:last-child, .gd-landing > .legal-links:last-child { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; }
+
+/* ---------- The small "Forge home" button above the logo, top left on every section (2026-12-21) ---------- */
+.brand-stack { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-width: 0; }
+.brand-stack > .brand img, .brand-stack > .gd-brand img { width: 28px; height: 28px; }
+.home-up { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 5px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 650; line-height: 16px; color: var(--text-3); text-decoration: none; white-space: nowrap; }
+.home-up svg { width: 11px; height: 11px; }
+.home-up:hover { color: var(--text); border-color: var(--accent); }

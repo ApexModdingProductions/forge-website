@@ -41,7 +41,7 @@ export async function isAnyOwner() {
 /** Home + the Utility / AI / Games switch: the same row at the top of every page. */
 function productSwitch(current) {
   return h('nav.product-switch', { 'aria-label': 'Where to go' },
-    h('a.ps-home', { href: '#/', 'aria-current': current === 'home' ? 'page' : null }, icon('home'), h('span', 'Home')),
+    h('a.ps-home', { href: '#/home', 'aria-current': current === 'home' ? 'page' : null }, icon('home'), h('span', 'Home')),
     BOT_ORDER.map(k => h('a', { href: BOTS[k].list, 'aria-current': current === k ? 'page' : null }, icon(BOTS[k].icon), h('span', BOTS[k].short))));
 }
 
@@ -62,14 +62,14 @@ export function topnav(current, helpers) {
     if (install && info.inviteUrl) { install.href = info.inviteUrl; install.hidden = false; }
   });
   return h('header.topnav',
-    h('a.brand', { href: '#/', title: 'Home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
+    h('a.brand', { href: '#/home', title: 'Home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
     productSwitch(current),
     h('div.row.topnav-links', owner, support, install, helpers.userBadge()));
 }
 
 /** "Home / …" */
 export function crumbs(...last) {
-  const parts = [h('a', { href: '#/' }, 'Home')];
+  const parts = [h('a', { href: '#/home' }, 'Home')];
   for (const p of last) parts.push(' / ', p);
   return h('p.crumbs', parts);
 }
@@ -147,7 +147,7 @@ export function botShell(app, key, helpers, opts) {
   const side = h('aside.side',
     h('div.side-brand',
       h('a.side-brand-link', { href: b.list, title: 'All your servers' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 28, height: 28 }), h('span', b.name)),
-      h('a.side-home', { href: '#/', title: 'Home', 'aria-label': 'Home' }, icon('home'))),
+      h('a.side-home', { href: '#/home', title: 'Home', 'aria-label': 'Home' }, icon('home'))),
     h('div.side-switch', productSwitch(key)), // phones: the bot switch lives in the menu
     h('div.side-head', guildIcon(g, 36), h('div', { style: { minWidth: '0' } }, h('div.gname', g.name), h('a', { href: b.list }, 'Switch server'))),
     opts.sideExtra || null,
@@ -166,7 +166,7 @@ export function botShell(app, key, helpers, opts) {
   const pageName = h('span.ab-page');
   const topbar = h('header.appbar',
     h('button.btn.ghost.icon-btn.ab-menu', { type: 'button', 'aria-label': 'Open menu', onclick: () => toggle(true) }, icon('menu')),
-    h('a.btn.ab-home', { href: '#/', 'aria-label': 'Home' }, icon('home'), h('span', 'Home')),
+    h('a.btn.ab-home', { href: '#/home', 'aria-label': 'Home' }, icon('home'), h('span', 'Home')),
     h('nav.ab-trail', { 'aria-label': 'You are here' },
       h('a.ab-bot', { href: b.list }, b.name), h('span.ab-sep', { 'aria-hidden': 'true' }, '›'),
       h('span.ab-guild', g.name), h('span.ab-sep.ab-page-sep', { 'aria-hidden': 'true' }, '›'), pageName),

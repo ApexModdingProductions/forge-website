@@ -1429,3 +1429,64 @@ a.g-tile { text-decoration: none; }
   .topnav .row > .small.muted { display: none; } /* the signed-in name: no room next to the buttons on a phone */
   .btn.discord-btn span { display: none; } .btn.discord-btn { padding-left: 9px; padding-right: 9px; }
 }
+
+/* ---------- Welcome page and Discord bots landing page (2026-12-21) ---------- */
+.wl .sp-hero { padding: 64px 0 32px; }
+.wl-cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0 0 14px; }
+.wl-cta .btn svg { flex: none; }
+.wl-back { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; margin: 16px 0 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.wl-back span { margin-right: auto; }
+.wl-back a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.wl-av { width: 18px; height: 18px; border-radius: 50%; }
+.wl-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; color: var(--text-2); }
+.wl-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.wl-list li svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--accent); }
+.wl-ic { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: #e5432e1f; color: var(--accent); }
+.wl-ic svg { width: 24px; height: 24px; }
+.wl-tag { color: var(--text-3); font-size: 13px; }
+.wl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.wl-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.wl-product { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+.wl-product p { margin: 0; color: var(--text-2); line-height: 1.6; }
+.wl-product-head { display: flex; gap: 14px; align-items: center; }
+.wl-product-head h3 { margin: 0; font-size: 20px; }
+.wl-product[data-tone="discord"] .wl-ic, .wl-bot#utility .wl-ic { background: #5865f22b; color: #8b95ff; }
+.wl-product[data-tone="discord"] .wl-list li svg { color: #8b95ff; }
+.wl-product[data-tone="discord"]:hover { border-color: #5865f2aa; }
+.wl-product[data-tone="sync"]:hover, .wl-product[data-tone="games"]:hover { border-color: var(--accent); }
+.wl-why { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; }
+.wl-why p { color: var(--text-2); font-size: 16px; line-height: 1.7; }
+.wl-botcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.wl-botcard { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration: none; }
+.wl-botcard .wl-ic { grid-row: span 2; }
+.wl-botcard span:last-child { color: var(--text-3); font-size: 13px; }
+.wl-botcard:hover { border-color: var(--accent); }
+.wl-bot-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.wl-bot-head h2 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); }
+.wl-bot-head .wl-tag { margin: 2px 0 0; font-size: 15px; }
+.wl-bot-head .wl-actions { margin-left: auto; margin-top: 0; }
+.wl-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.wl-group { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.wl-group h3 { margin: 0 0 12px; font-size: 16px; }
+.wl-finder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+.wl-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); resize: vertical; }
+.wl-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wl-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.wl-pick { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-2); cursor: pointer; }
+.wl-pick:hover { border-color: var(--accent); color: var(--text); }
+.wl-results { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-height: 160px; }
+.wl-sum { font-size: 18px; margin-bottom: 14px; }
+.wl-sum b { color: var(--accent); }
+.wl-rows { display: grid; gap: 10px; }
+.wl-row { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border-left: 3px solid var(--line); background: var(--bg); }
+.wl-row-name { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wl-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.wl-row[data-v="full"] { border-left-color: #3ba55d; } .wl-row[data-v="full"] .wl-badge { color: #3ba55d; }
+.wl-row[data-v="most"] { border-left-color: #7fc35a; } .wl-row[data-v="most"] .wl-badge { color: #7fc35a; }
+.wl-row[data-v="part"] { border-left-color: #f0b54a; } .wl-row[data-v="part"] .wl-badge { color: #f0b54a; }
+.wl-row[data-v="none"], .wl-row[data-v="unknown"] { border-left-color: var(--text-3); } .wl-row[data-v="none"] .wl-badge, .wl-row[data-v="unknown"] .wl-badge { color: var(--text-3); }
+@media (max-width: 900px) {
+  .wl-why, .wl-finder { grid-template-columns: 1fr; }
+  .wl-botcards { grid-template-columns: 1fr; }
+  .wl-bot-head .wl-actions { margin-left: 0; width: 100%; }
+}

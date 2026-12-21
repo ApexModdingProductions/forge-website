@@ -3,6 +3,7 @@ import { addGoogle, renderAccount, renderSignIn } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
 import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent, isAnyOwner } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
+import { hostKind } from './sites.js';
 
 const app = document.getElementById('app');
 
@@ -122,7 +123,7 @@ function renderLanding(query) {
     : query.get('login') === 'canceled' ? 'Login was canceled.' : null;
   document.title = 'Forge';
   // After login, go back to the page they were trying to open (or the home page).
-  const want = location.hash && !location.hash.startsWith('#/?') && location.hash !== '#/' ? `/${location.hash}` : '/#/';
+  const want = location.hash && !location.hash.startsWith('#/?') && location.hash !== '#/' ? `/${location.hash}` : '/#/home';
   clear(app, h('main.landing',
     h('div.landing-box.wide',
       h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
@@ -263,10 +264,24 @@ async function route() {
     const mod = await import('./filesite.js');
     return mod.renderSales(app, { legalLinks });
   }
+  // games.forgedashboard.org: the Forge Games Dashboard for players
+  if (hostKind() === 'games' && parts.length === 0) { location.replace('/games'); return; }
+  // The Discord bots landing page: #/bots, and the home page of bots.forgedashboard.org
+  if (parts[0] === 'bots' || (hostKind() === 'bots' && parts.length === 0)) {
+    shellGuild = null;
+    const mod = await import('./pages/landing.js');
+    return mod.renderBotsLanding(app, { legalLinks });
+  }
+  // forgedashboard.org: the welcome page, for everyone (signed in or not)
+  if (parts.length === 0) {
+    shellGuild = null;
+    const mod = await import('./pages/landing.js');
+    return mod.renderWelcome(app, { query, legalLinks });
+  }
   if (parts[0] === 'account') { shellGuild = null; return renderAccount(app, { query, legalLinks }); }
   if (parts[0] === 'signin') { shellGuild = null; return renderSignIn(app, { query, legalLinks }); }
   if (!state.user) { renderLanding(query); return; }
-  if (parts.length === 0) { shellGuild = null; return renderHome(query); }
+  if (parts[0] === 'home') { shellGuild = null; return renderHome(query); } // the signed-in hub: your bots, files and games
   if (parts[0] === 'discord') { shellGuild = null; return renderDiscord(); }
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(parts[1], parts[2] || 'overview');
   if (parts[0] === 'servers') { shellGuild = null; return renderServers(); }

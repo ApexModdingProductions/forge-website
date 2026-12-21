@@ -1,5 +1,5 @@
 // One layout for every Forge bot on the website: the same top bar, server picker and sidebar.
-// Forge Utility, Forge AI and Forge Games only differ in their own menu and their own extras.
+// Forge, Forge AI and Forge Games only differ in their own menu and their own extras.
 import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
 import { discordButton } from './account.js';
@@ -7,7 +7,7 @@ import { discordButton } from './account.js';
 export const BOT_ORDER = ['utility', 'ai', 'games'];
 export const BOTS = {
   utility: {
-    key: 'utility', name: 'Forge Utility', short: 'Utility', icon: 'shield', call: bot, stateKey: 'bot',
+    key: 'utility', name: 'Forge', short: 'Forge', icon: 'shield', call: bot, stateKey: 'bot',
     list: '#/servers', home: (id) => `#/g/${id}/overview`, owner: '#/owner/utility',
     blurb: 'Tickets, applications, moderation, welcome cards, logging, role tools and every slash command.'
   },

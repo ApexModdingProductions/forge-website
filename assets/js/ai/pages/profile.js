@@ -1,4 +1,4 @@
-// Forge AI in this server: its picture, banner and nickname here (same as Forge Utility's Bot profile page).
+// Forge AI in this server: its picture, banner and nickname here (same as Forge's Bot profile page).
 import { aiBot } from '../../api.js';
 import { h, clear, busy, errorBox, textInput, toast } from '../../ui.js';
 import { profileEditor } from '../../profile.js';

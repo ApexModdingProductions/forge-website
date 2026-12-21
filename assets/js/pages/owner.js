@@ -8,8 +8,8 @@ import { site } from '../api.js';
 const TABS = [
   { id: 'monitor', label: 'FORGE Monitor', hash: '#/owner', title: 'FORGE Monitor',
     text: 'Every Forge bot and the website at a glance. Start, stop, restart or redeploy one bot or all of them, and restart the website.' },
-  { id: 'utility', label: 'Forge Utility', hash: '#/owner/utility', title: 'Forge Utility',
-    text: 'Forge Utility as a whole: controls, status, profile, servers, bot managers and saved data.' },
+  { id: 'utility', label: 'Forge', hash: '#/owner/utility', title: 'Forge',
+    text: 'Forge as a whole: controls, status, profile, servers, bot managers and saved data.' },
   { id: 'ai', label: 'Forge AI', hash: '#/owner/ai', title: 'Forge AI',
     text: 'Forge AI as a whole: controls, status, profile, servers and AI models.' },
   { id: 'games', label: 'Forge Games', hash: '#/owner/games', title: 'Forge Games',

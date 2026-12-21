@@ -15,9 +15,10 @@ export async function render(root) {
       h('h2', cat.name),
       items.map(f => h('div.setting',
         h('div', h('div.name', f.name), h('div.desc', f.description, f.logChannel && !settings[f.logChannel] ? ' — no log channel set yet' : '')),
-        h('div', { style: { justifySelf: 'end' } }, switchInput(off[f.key] !== false, async (on) => {
+        h('div', { style: { justifySelf: 'end' } }, switchInput(f.defaultOff ? off[f.key] === true : off[f.key] !== false, async (on) => {
           try {
-            await bot('features.set', { key: f.key, enabled: on });
+            const now = await bot('features.set', { key: f.key, enabled: on });
+            Object.keys(off).forEach(k => delete off[k]); Object.assign(off, now || {});
             toast(`${f.name} ${on ? 'on' : 'off'}`);
           } catch (err) {
             toast(err.message, 'error');

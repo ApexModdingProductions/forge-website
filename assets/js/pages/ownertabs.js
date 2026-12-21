@@ -1,10 +1,10 @@
-// Owner panel → the Forge Utility, Forge AI and Forge Games tabs. They share one layout
+// Owner panel → the Forge, Forge AI and Forge Games tabs. They share one layout
 // (ownerkit.js); this file only adds what each bot has that the others don't.
 import { bot, aiBot, gamesBot } from '../api.js';
 import { h, clear, busy, confirmDialog, toast, textInput, selectInput, errorBox, loading, switchInput } from '../ui.js';
 import { renderBotTab } from '../ownerkit.js';
 
-// ---------- Forge Utility: bot managers and saved server data ----------
+// ---------- Forge: bot managers and saved server data ----------
 export function utility(body) {
   return renderBotTab(body, 'utility', {
     stats: (i) => [['Commands', i.commands]],
@@ -24,7 +24,7 @@ function managersCard(info, reload) {
   const removeBtn = (m) => {
     const btn = h('button.btn.sm.ghost', { type: 'button' }, 'Remove');
     btn.addEventListener('click', async () => {
-      if (!await confirmDialog(`Remove ${m.tag || m.id}?`, 'They lose access to the Owner panel and can no longer restart or redeploy Forge Utility.', 'Remove')) return;
+      if (!await confirmDialog(`Remove ${m.tag || m.id}?`, 'They lose access to the Owner panel and can no longer restart or redeploy Forge.', 'Remove')) return;
       busy(btn, async () => {
         try { await bot('owner.managers.remove', { guildId: null, id: m.id }); toast('Removed'); await reload(); }
         catch (err) { toast(err.message, 'error'); }
@@ -53,7 +53,7 @@ function managersCard(info, reload) {
       info.managers.length ? info.managers.map(m => person(m, info.isRealOwner ? removeBtn(m) : h('span.badge', 'Manager'))) : h('p.small.muted', 'No bot managers yet.')));
 }
 
-// Saved data folders on the hosting PC, including servers Forge Utility has left.
+// Saved data folders on the hosting PC, including servers Forge has left.
 function dataCard(info) {
   const card = h('div.card', h('h2', 'Server data'), loading());
   const load = async () => {
@@ -69,9 +69,9 @@ function dataCard(info) {
         const go = h('button.btn.danger', { type: 'button' }, 'Purge data');
         const cancel = h('button.btn', { type: 'button' }, 'Cancel');
         const holder = h('tr.confirm-row', h('td', { colspan: 4 }, h('div.notice.danger',
-          h('p', h('strong', `Delete everything Forge Utility saved for ${d.name || d.id}? `),
+          h('p', h('strong', `Delete everything Forge saved for ${d.name || d.id}? `),
             'Settings, cases, tickets, ticket logs, applications, logs and backups for this server are all deleted.',
-            d.inServer ? ' Forge Utility is still in this server, so it starts over there with default settings.' : ''),
+            d.inServer ? ' Forge is still in this server, so it starts over there with default settings.' : ''),
           h('label.row', keep, 'Keep a safety copy in FORGE\\backups\\purged (recommended)'),
           h('p.small', 'Type the server ID to confirm:'), input,
           h('div.row', { style: { marginTop: '8px' } }, go, cancel))));
@@ -89,9 +89,9 @@ function dataCard(info) {
     };
     clear(card,
       h('h2', `Server data (${rows.length})`),
-      h('p.muted.small', 'Everything Forge Utility has saved on the hosting PC, one folder per server, including servers it has left.' + (info.isRealOwner ? ' Purging deletes a server\'s folder.' : ' Only owners can purge.')),
+      h('p.muted.small', 'Everything Forge has saved on the hosting PC, one folder per server, including servers it has left.' + (info.isRealOwner ? ' Purging deletes a server\'s folder.' : ' Only owners can purge.')),
       rows.length ? h('div.table-wrap.stack', h('table',
-        h('thead', h('tr', h('th', 'Server'), h('th', 'Forge Utility is'), h('th', 'Size'), h('th', ''))),
+        h('thead', h('tr', h('th', 'Server'), h('th', 'Forge is'), h('th', 'Size'), h('th', ''))),
         h('tbody', rows.map(d => h('tr',
           h('td', h('div', d.name || h('span.muted', 'Unknown name')), h('div.small.muted.mono', d.id)),
           h('td', d.inServer ? h('span.badge.ok', 'In this server') : h('span.badge', 'Not in it')),

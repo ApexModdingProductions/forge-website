@@ -15,6 +15,7 @@ const PAGES = [
   { id: 'roles', label: 'Staff roles', icon: 'roles', section: 'Server', cap: 'settings' },
   { id: 'features', label: 'Features', icon: 'toggle', section: 'Server', cap: 'settings' },
   { id: 'automod', label: 'Auto-mod', icon: 'shield', section: 'Server', cap: 'settings' },
+  { id: 'antinuke', label: 'Anti-nuke', icon: 'lock', section: 'Server', cap: 'settings' },
   { id: 'tickets', label: 'Tickets', icon: 'ticket', section: 'Community', cap: 'tickets' },
   { id: 'applications', label: 'Applications', icon: 'form', section: 'Community', cap: 'community' },
   { id: 'welcome', label: 'Welcome', icon: 'wave', section: 'Community', cap: 'settings' },
@@ -22,6 +23,8 @@ const PAGES = [
   { id: 'panels', label: 'Other panels', icon: 'panel', section: 'Community', cap: 'community' },
   { id: 'roletools', label: 'Role tools', icon: 'roles', section: 'Community', cap: 'settings' },
   { id: 'invites', label: 'Invites', icon: 'link', section: 'Community', cap: 'settings' },
+  { id: 'autoreplies', label: 'Auto replies', icon: 'message', section: 'Community', cap: 'community' },
+  { id: 'tools', label: 'Tools', icon: 'bolt', section: 'Community', cap: 'community' },
   { id: 'members', label: 'Members', icon: 'user', section: 'Staff', cap: 'moderation' },
   { id: 'moderation', label: 'Moderation', icon: 'gavel', section: 'Staff', cap: 'moderation' },
   { id: 'messages', label: 'Send message', icon: 'message', section: 'Staff', cap: 'community' },
@@ -78,7 +81,7 @@ function hubCards(loggedIn) {
       h('a.hub-card', { href: loggedIn ? '#/discord' : login('/#/discord'), 'data-product': 'discord' },
         h('span.hub-ic.discord', discordMark(30)),
         h('h2', 'Discord bots'),
-        h('p', 'Forge Utility, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
+        h('p', 'Forge, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
         chips(BOT_ORDER.map(k => BOTS[k].name)),
         h('span.hub-go', loggedIn ? 'Open the bots →' : 'Log in to open →')),
       h('a.hub-card', { href: '#/files', 'data-product': 'files' },
@@ -151,7 +154,7 @@ function topnav(current = null) {
 // ---------- server picker ----------
 function renderServers() {
   return serverPicker(app, 'utility', helpers(), {
-    intro: 'Choose a server. You see the servers where you and Forge Utility are both members.',
+    intro: 'Choose a server. You see the servers where you and Forge are both members.',
     load: async () => {
       const [guilds, info] = await Promise.all([bot('me.guilds', { guildId: null }), bot('bot.info', { guildId: null })]);
       state.bot = info;
@@ -221,7 +224,7 @@ async function renderGuild(guildId, page) {
   }
   const def = visiblePages().find(p => p.id === page) || visiblePages()[0] || PAGES[0];
   markCurrent(shellEls.nav, def.id);
-  document.title = `${def.label} · ${state.meta.guild.name} · Forge Utility`;
+  document.title = `${def.label} · ${state.meta.guild.name} · Forge`;
   const root = shellEls.content;
   clear(root, loading());
   window.scrollTo(0, 0);
@@ -266,6 +269,12 @@ async function route() {
   }
   // games.forgedashboard.org: the Forge Games Dashboard for players
   if (hostKind() === 'games' && parts.length === 0) { location.replace('/games'); return; }
+  // "Which of your bots can Forge replace?": its own page (public, works signed in or not)
+  if (parts[0] === 'replace') {
+    shellGuild = null;
+    const mod = await import('./pages/landing.js');
+    return mod.renderReplace(app, { legalLinks });
+  }
   // The Discord bots landing page: #/bots, and the home page of bots.forgedashboard.org
   if (parts[0] === 'bots' || (hostKind() === 'bots' && parts.length === 0)) {
     shellGuild = null;
@@ -286,7 +295,7 @@ async function route() {
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(parts[1], parts[2] || 'overview');
   if (parts[0] === 'servers') { shellGuild = null; return renderServers(); }
   if (parts[0] === 'ai') {
-    // Forge AI has its own pages; it borrows state.meta for the channel/role pickers, so Forge Utility reloads its own after.
+    // Forge AI has its own pages; it borrows state.meta for the channel/role pickers, so Forge reloads its own after.
     shellGuild = null;
     state.guildId = null;
     const mod = await import('./ai/main.js');

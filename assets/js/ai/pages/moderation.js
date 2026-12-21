@@ -18,7 +18,7 @@ export async function render(root) {
   add(root, pageHead('Moderation', 'Staff can ask Forge AI to find who said what, show deleted or edited messages, check a member\'s record and warn, time out, kick or ban.', reset));
 
   add(root, linked
-    ? h('div.notice.ok', h('strong', 'Linked with Forge Utility. '), 'Forge cases and message logs are included, and warnings become real Forge cases. ', h('a', { href: `#/g/${gid}/moderation` }, 'Forge Utility moderation →'))
+    ? h('div.notice.ok', h('strong', 'Linked with Forge. '), 'Forge cases and message logs are included, and warnings become real Forge cases. ', h('a', { href: `#/g/${gid}/moderation` }, 'Forge moderation →'))
     : h('div.notice', h('strong', 'Working on its own. '), 'Records come from Discord\'s audit log and messages Forge AI has seen.'));
 
   add(root, card('Staff helper', 'Try: "forge ai, what has @Sam said today?", "who posted that discord.gg link?", "show @Sam\'s record".',

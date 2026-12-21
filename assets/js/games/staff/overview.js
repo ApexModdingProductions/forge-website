@@ -33,6 +33,6 @@ export async function render(out) {
       link('roles', 'roles', 'Staff roles', 'Who can do what.', 3)),
     d.top.length ? h('section.card', h('h2', 'Richest players'), h('ol.g-board', d.top.map((r, i) => h('li', h('span.g-rank', String(i + 1)), personChip(d.people[r.userId]), h('span.g-board-val', money(r.value)))))) : null,
     h('section.card', h('h2', 'Connected'),
-      h('p.small', d.link.utility ? '✓ Forge Utility: its staff roles count here and money logs go to its Server log.' : 'Forge Utility isn\'t in this server.'),
+      h('p.small', d.link.utility ? '✓ Forge: its staff roles count here and money logs go to its Server log.' : 'Forge isn\'t in this server.'),
       h('p.small', d.link.ai ? '✓ Forge AI: it can coach players when the AI Game Helper is on (More settings, Forge AI).' : 'Forge AI isn\'t in this server.')));
 }

@@ -4,7 +4,7 @@ import { aiBot, state } from '../api.js';
 import { h, clear, loading, errorBox } from '../ui.js';
 import { serverPicker, botShell, markCurrent, botInfo } from '../botkit.js';
 
-// Laid out like Forge Utility's menu (Server / … / Staff, same page names for the same kind of setting).
+// Laid out like Forge's menu (Server / … / Staff, same page names for the same kind of setting).
 // module = file in ./pages (when it differs from the id).
 const PAGES = [
   { id: 'overview', label: 'Overview', icon: 'home', section: 'Server' },

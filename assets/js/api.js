@@ -66,7 +66,7 @@ export const state = {
   gamesBot: null,     // Forge Games bot.info
   user: null,
   guildId: null,
-  meta: null,      // guild.meta result for the open server (Forge Utility, or Forge AI while in that section: the pickers read it)
+  meta: null,      // guild.meta result for the open server (Forge, or Forge AI while in that section: the pickers read it)
   bot: null,       // bot.info
   aiGuildId: null, // open Forge AI server
   aiBot: null      // Forge AI bot.info

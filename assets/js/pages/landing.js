@@ -1,4 +1,5 @@
-// The welcome page (forgedashboard.org) and the Discord bots landing page (bots.forgedashboard.org).
+// The welcome page (forgedashboard.org), the Discord bots landing page (bots.forgedashboard.org)
+// and the "Which of your bots can Forge replace?" checker page (#/replace).
 // Both are public: they tell people what Forge is and send them to the right place.
 import { h, clear, icon } from '../ui.js';
 import { state } from '../api.js';
@@ -7,6 +8,8 @@ import { BOTS, BOT_ORDER, botInfo } from '../botkit.js';
 import { siteUrl } from '../sites.js';
 import { KNOWN_BOTS, matchBots } from './replaces.js';
 
+// The checker page, on the bots site once its address is live.
+const REPLACE_URL = () => siteUrl('bots', '#/replace');
 const login = (next) => `/auth/login?next=${encodeURIComponent(next)}`;
 const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const checks = (list) => h('ul.wl-list', list.map((t) => h('li', icon('check'), h('span', t))));
@@ -56,10 +59,10 @@ export function renderWelcome(app, { query, legalLinks }) {
       h('div.wl-products',
         product({ id: 'bots', tone: 'discord', ic: discordMark(26), name: 'Discord bots', tag: 'For server owners and staff',
           text: 'Three bots that replace a pile of others. Set everything up from this website, no commands to memorize.',
-          points: ['Forge Utility: moderation, auto-mod, anti-nuke, tickets, applications, logs, welcome cards and 30 more tools',
+          points: ['Forge: moderation, auto-mod, anti-nuke, tickets, applications, logs, welcome cards and 30 more tools',
             'Forge AI: an AI that knows your server, answers members and builds channels and roles for you',
             'Forge Games: economy, casino games, levels, shop and giveaways'],
-          href: siteUrl('bots'), cta: 'Explore the bots', more: h('a.btn', { href: siteUrl('bots') + (siteUrl('bots').includes('#') ? '' : '#') + '', onclick: (e) => { e.preventDefault(); location.href = siteUrl('bots'); setTimeout(() => { const el = document.getElementById('replace'); if (el) el.scrollIntoView(); }, 400); } }, icon('search'), 'What can it replace?') }),
+          href: siteUrl('bots'), cta: 'Explore the bots', more: h('a.btn', { href: REPLACE_URL() }, icon('search'), 'What can it replace?') }),
         product({ id: 'sync', tone: 'sync', ic: icon('sync'), name: 'Forge Sync', tag: 'For game, mod and video teams',
           text: 'A folder on your PC that stays identical on every teammate\'s PC. Save, and it is on their machine a second later.',
           points: ['Live sync with file locks, so two people never overwrite each other', 'Your own GitHub, Google Drive or the Forge server', 'Made for Enfusion, Unreal, Unity, Godot, Premiere and more', 'Encrypted backups of any folder'],
@@ -116,7 +119,7 @@ const BOT_PAGES = {
 };
 
 export function renderBotsLanding(app, { legalLinks }) {
-  document.title = 'Forge Discord bots · Forge Utility, Forge AI and Forge Games';
+  document.title = 'Forge Discord bots · Forge, Forge AI and Forge Games';
   const u = state.user;
   const open = u ? '#/discord' : login('/#/discord');
   const botSection = (key) => {
@@ -128,22 +131,63 @@ export function renderBotsLanding(app, { legalLinks }) {
       h('div.wl-bot-head', h('span.wl-ic', icon(b.icon)), h('div', h('h2', b.name), h('p.wl-tag', p.tag)), h('div.wl-actions', add, invite)),
       h('div.wl-groups', p.groups.map(([title, items]) => h('div.wl-group', h('h3', title), checks(items)))));
   };
+  clear(app, h('main.sales-page.wl',
+    topBar('Forge bots', [
+      h('a', { href: '#utility', onclick: jump('utility') }, 'Forge'), h('a', { href: '#ai', onclick: jump('ai') }, 'Forge AI'),
+      h('a', { href: '#games', onclick: jump('games') }, 'Forge Games'), h('a', { href: REPLACE_URL() }, 'What it replaces')]),
+    h('section.sp-hero.wl-hero',
+      h('div.sl-eyebrow', 'FORGE DISCORD BOTS'),
+      h('h1', 'Three bots. Everything your server needs.'),
+      h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
+      h('div.wl-cta',
+        h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'),
+        h('a.btn.big', { href: REPLACE_URL() }, icon('search'), 'What can it replace?'))),
+    h('div.wl-botcards', BOT_ORDER.map((k) => h('a.wl-botcard', { href: '#' + k, onclick: jump(k) }, h('span.wl-ic', icon(BOTS[k].icon)), h('b', BOTS[k].name), h('span', BOT_PAGES[k].tag)))),
+    BOT_ORDER.map(botSection),
+    h('section.sp-section.wl-replace#replace',
+      h('div.sl-eyebrow', 'BOT CLEAN-UP'),
+      h('h2', 'Which of your bots can Forge replace?'),
+      h('p.sp-sub', 'List the bots in your server and see which ones Forge can replace, which Forge bots you need, and which to keep.'),
+      h('div.wl-cta', h('a.btn.primary.big', { href: REPLACE_URL() }, icon('search'), 'Check your bots'))),
+    h('section.sp-final',
+      h('h2', 'Set it up in a few minutes'),
+      h('div.wl-cta', h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
+    legalLinks()));
+}
+
+// ---------- What can Forge replace? (its own page: #/replace, linked from the bots and welcome pages) ----------
+export function renderReplace(app, { legalLinks }) {
+  document.title = 'Which of your bots can Forge replace? · Forge';
+  const u = state.user;
+  const open = u ? '#/discord' : login('/#/discord');
   const result = h('div.wl-results');
   const input = h('textarea.wl-input', { rows: 4, placeholder: 'MEE6, Dyno, Ticket Tool, Carl-bot…', 'aria-label': 'The bots in your server', spellcheck: false });
-  const LABEL = { full: 'Forge replaces it', most: 'Forge replaces most of it', part: 'Forge covers part of it', none: 'Not yet' };
+  // Can replace: Forge does what people use that bot for (all of it, or everything but a few extras).
+  // Keep: it has features the Forge bots don't have, so the server still needs it.
+  const LABEL = { full: 'Forge can replace it', most: 'Forge can replace it', part: 'Keep it: it has features Forge doesn\'t', none: 'Keep it: Forge doesn\'t do this' };
+  const canReplace = (b) => b.verdict === 'full' || b.verdict === 'most';
+  const botNames = (keys) => keys.map((k) => BOTS[k].name);
+  const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
   const check = () => {
     const found = matchBots(input.value);
     if (!found.length) { clear(result, h('p.muted', 'Type or pick the bots in your server, then press Check.')); return; }
-    const known = found.filter((x) => x.bot); const gone = known.filter((x) => x.bot.verdict === 'full' || x.bot.verdict === 'most');
-    const needs = [...new Set(known.flatMap((x) => x.bot.by))].sort((a, b) => BOT_ORDER.indexOf(a) - BOT_ORDER.indexOf(b));
+    const known = found.filter((x) => x.bot);
+    const replaced = known.filter((x) => canReplace(x.bot));
+    const kept = known.filter((x) => !canReplace(x.bot));
+    const unknown = found.filter((x) => !x.bot);
+    // Only the Forge bots needed for the ones Forge replaces.
+    const needs = [...new Set(replaced.flatMap((x) => x.bot.by))].sort((a, b) => BOT_ORDER.indexOf(a) - BOT_ORDER.indexOf(b));
     clear(result,
-      h('div.wl-sum', h('b', `${gone.length} of ${found.length}`), ` bot${found.length === 1 ? '' : 's'} can go`,
-        needs.length ? h('span', ' with ', needs.map((k) => BOTS[k].name).join(' + ')) : null, '.'),
+      h('div.wl-sum',
+        h('div', h('b', `${replaced.length} of ${found.length}`), ` bot${found.length === 1 ? '' : 's'} Forge can replace.`),
+        needs.length ? h('div.small', 'You\'ll need: ', h('b', joinAnd(botNames(needs))), '.') : null,
+        kept.length ? h('div.small.muted', `Keep ${kept.length}: ${kept.length === 1 ? 'it has' : 'they have'} features Forge doesn't have.`) : null,
+        unknown.length ? h('div.small.muted', `${unknown.length} we don't know yet.`) : null),
       h('div.wl-rows', found.map(({ typed, bot }) => bot
         ? h('div.wl-row', { 'data-v': bot.verdict },
           h('div.wl-row-name', h('b', bot.name), h('span.wl-badge', LABEL[bot.verdict])),
-          bot.by.length ? h('div.small', 'With ', bot.by.map((k) => BOTS[k].name).join(' and '), ': ', bot.covers, '.') : null,
-          bot.missing ? h('div.small.muted', (bot.verdict === 'none' ? 'Forge doesn\'t do ' : 'Not covered: ') + bot.missing + '.') : null)
+          bot.by.length ? h('div.small', h('b', canReplace(bot) ? `Needs ${joinAnd(botNames(bot.by))}` : `${joinAnd(botNames(bot.by))} ${bot.by.length > 1 ? 'cover' : 'covers'}`), ': ', bot.covers, '.') : null,
+          bot.missing ? h('div.small.muted', (bot.verdict === 'none' ? 'Forge doesn\'t do ' : bot.verdict === 'most' ? 'Small extras Forge doesn\'t have: ' : 'Only this bot has: ') + bot.missing + '.') : null)
         : h('div.wl-row', { 'data-v': 'unknown' }, h('div.wl-row-name', h('b', typed), h('span.wl-badge', 'Not on our list')),
           h('div.small.muted', 'Tell us what it does on our Discord and we\'ll check it.')))));
   };
@@ -152,21 +196,11 @@ export function renderBotsLanding(app, { legalLinks }) {
 
   clear(app, h('main.sales-page.wl',
     topBar('Forge bots', [
-      h('a', { href: '#utility', onclick: jump('utility') }, 'Forge Utility'), h('a', { href: '#ai', onclick: jump('ai') }, 'Forge AI'),
-      h('a', { href: '#games', onclick: jump('games') }, 'Forge Games'), h('a', { href: '#replace', onclick: jump('replace') }, 'What it replaces')]),
-    h('section.sp-hero.wl-hero',
-      h('div.sl-eyebrow', 'FORGE DISCORD BOTS'),
-      h('h1', 'Three bots. Everything your server needs.'),
-      h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
-      h('div.wl-cta',
-        h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'),
-        h('a.btn.big', { href: '#replace', onclick: jump('replace') }, icon('search'), 'What can it replace?'))),
-    h('div.wl-botcards', BOT_ORDER.map((k) => h('a.wl-botcard', { href: '#' + k, onclick: jump(k) }, h('span.wl-ic', icon(BOTS[k].icon)), h('b', BOTS[k].name), h('span', BOT_PAGES[k].tag)))),
-    BOT_ORDER.map(botSection),
+      h('a', { href: siteUrl('bots') }, 'The bots'), h('a', { href: siteUrl('games') }, 'Forge Games Dashboard'), h('a', { href: '/docs' }, 'Docs')]),
     h('section.sp-section.wl-replace#replace',
       h('div.sl-eyebrow', 'BOT CLEAN-UP'),
-      h('h2', 'Which of your bots can Forge replace?'),
-      h('p.sp-sub', 'List the bots in your server, or click the ones you have. We\'ll tell you which ones Forge takes over and what it doesn\'t do yet.'),
+      h('h1', 'Which of your bots can Forge replace?'),
+      h('p.sp-sub', 'List the bots in your server, or click the ones you have. You\'ll see which ones Forge can replace, which Forge bots you need for that, and which to keep because they have features Forge doesn\'t.'),
       h('div.wl-finder',
         h('div',
           input,
@@ -177,8 +211,8 @@ export function renderBotsLanding(app, { legalLinks }) {
           h('p.small.muted', `We know ${KNOWN_BOTS.length} popular bots. Nothing you type is sent anywhere: the check runs in your browser.`)),
         result)),
     h('section.sp-final',
-      h('h2', 'Set it up in a few minutes'),
-      h('div.wl-cta', h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
+      h('h2', 'Ready to clean up?'),
+      h('div.wl-cta', h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'), h('a.btn.big', { href: siteUrl('bots') }, 'See all the bots'))),
     legalLinks()));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) check(); });
   check();

@@ -1,4 +1,4 @@
-// Shared profile picture + banner editor (server page and owner page, Forge Utility and Forge AI).
+// Shared profile picture + banner editor (server page and owner page, Forge and Forge AI).
 import { bot } from './api.js';
 import { h, clear, busy, confirmDialog, toast } from './ui.js';
 
@@ -22,7 +22,7 @@ export function pickImage() {
  * opts.scope: 'server' | 'global'
  * opts.get(): { avatar, banner, fallbackAvatar, fallbackBanner }
  * opts.apply(result): store the result of profile.set; opts.canEdit; opts.lockedText
- * opts.call: API function (default bot = Forge Utility, aiBot for Forge AI); opts.name: shown in messages
+ * opts.call: API function (default bot = Forge, aiBot for Forge AI); opts.name: shown in messages
  */
 export function profileEditor(opts) {
   const call = opts.call || bot;

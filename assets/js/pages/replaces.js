@@ -48,7 +48,7 @@ export const KNOWN_BOTS = [
   { name: 'Discohook', aka: ['embed generator', 'embed builder'], verdict: 'full', by: ['utility'], covers: 'building and posting embeds and scheduled messages' },
   { name: 'Sesh', aka: ['sesh.fyi'], verdict: 'part', by: ['utility', 'ai'], covers: 'scheduled messages and reminders; Forge AI can make Discord events', missing: 'calendars and RSVP lists' },
   { name: 'Apollo', aka: ['apollo bot'], verdict: 'part', by: ['utility', 'ai'], covers: 'scheduled messages and reminders; Forge AI can make Discord events', missing: 'sign-up sheets' },
-  { name: 'Double Counter', aka: ['doublecounter'], verdict: 'part', by: ['utility'], covers: 'Forge Utility reads Double Counter\'s VPN reports and flags those members', missing: 'its own alt-account check (keep Double Counter for that)' },
+  { name: 'Double Counter', aka: ['doublecounter'], verdict: 'part', by: ['utility'], covers: 'Forge reads Double Counter\'s VPN reports and flags those members', missing: 'its own alt-account check (keep Double Counter for that)' },
   { name: 'ChatGPT', aka: ['chat gpt', 'gpt bot', 'ai bot', 'clyde'], verdict: 'full', by: ['ai'], covers: 'an AI that chats with members, knows your server and answers questions' },
   { name: 'Mava', aka: ['mava ai'], verdict: 'most', by: ['ai', 'utility'], covers: 'AI answers from your own server info, plus tickets for anything it can\'t answer' },
   { name: 'Modmail', aka: ['mod mail', 'modmail bot'], verdict: 'part', by: ['utility'], covers: 'Forge tickets do the same job inside the server', missing: 'messaging the bot in DMs' },

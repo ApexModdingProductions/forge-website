@@ -1,7 +1,7 @@
-// Money tools (staff): look someone up, give, take or set money, freeze or reset a wallet, run an earnings event.
-import { h, clear, toast, confirmDialog, selectInput, textInput } from '../../ui.js';
+// Money tools (staff): look someone up, give, take or set money, give to a role, change their XP or level, freeze or reset a wallet, run an earnings event.
+import { h, clear, toast, confirmDialog, selectInput, textInput, roleSelect } from '../../ui.js';
 import { gamesBot } from '../../api.js';
-import { G, money, fmt, act, countdown } from '../kit.js';
+import { G, money, fmt, act, countdown, on } from '../kit.js';
 import { rowsTable } from '../pages/history.js';
 
 export async function render(out) {
@@ -36,6 +36,17 @@ export async function render(out) {
       const r = await act('money.change', { targetId: person.id, mode: mode.value, where: where.value, amount: n, reason: reason.value }, go);
       if (r) { toast(`${person.name}'s ${r.where} is now ${fmt(r.after)}${Number.isFinite(r.room) ? ` · you can give ${fmt(r.room)} more today` : ''}`); open(); }
     });
+    // Levels: give, take or set XP, or jump straight to a level (Admin+).
+    const levelsOn = on('featLevels');
+    const xpMode = selectInput([{ value: 'give', label: 'Give XP' }, { value: 'take', label: 'Take XP' }, { value: 'set', label: 'Set XP to' }, { value: 'level', label: 'Set level to' }], 'give');
+    const xpAmount = h('input', { type: 'number', min: 0, placeholder: 'Amount', 'aria-label': 'XP or level', style: { width: '140px' } });
+    const xpGo = h('button.btn', { type: 'button' }, 'Change level');
+    xpGo.addEventListener('click', async () => {
+      const n = Number(xpAmount.value);
+      if (!(n >= 0) || xpAmount.value === '') return toast('Type an amount', 'error');
+      const r = await act('money.xp', { targetId: person.id, mode: xpMode.value, amount: n }, xpGo);
+      if (r) { toast(`${person.name} is now level ${r.after} (${fmt(r.xp)} XP)`); open(); }
+    });
     const freeze = h(`button.btn${w?.frozen ? '' : '.danger'}`, { type: 'button' }, w?.frozen ? 'Unfreeze wallet' : 'Freeze wallet');
     freeze.addEventListener('click', async () => {
       let why = '';
@@ -59,6 +70,7 @@ export async function render(out) {
         w.jailLeft ? h('div.stat', h('div.num', countdown(w.jailLeft)), h('div.lbl', 'In jail')) : null)
         : h('p.muted', 'No wallet yet. Giving them money makes one.'),
       G.home.me.canGive ? h('div.row', mode, where, amount, reason, go) : h('p.small.muted', 'Your staff level can\'t give or take money in this server.'),
+      levelsOn ? h('div.row', { style: { marginTop: '8px' } }, h('span.small.muted', w ? `Level ${w.level.level} · ${fmt(w.level.xp)} XP` : 'Level'), xpMode, xpAmount, xpGo) : null,
       h('div.row', { style: { marginTop: '12px' } }, freeze, reset),
       d.history.length ? [h('h3', 'Recent'), rowsTable(d.history, { [person.id]: person })] : null));
   }
@@ -78,6 +90,23 @@ export async function render(out) {
     ev ? h('p', `Running: ${ev.pct / 100}x until ${new Date(ev.until).toLocaleString()}.`) : h('div.row', h('span', 'Multiplier %'), pct, h('span', 'for hours'), hours),
     h('div.row', evBtn)) : null;
 
+  // ----- give to a role (same as /eco give-role) -----
+  let giveRoleId = '';
+  const roleAmount = h('input', { type: 'number', min: 1, placeholder: 'Amount each', 'aria-label': 'Amount each', style: { width: '140px' } });
+  const roleReason = textInput('', { placeholder: 'Reason (shown in the money log)', maxlength: 200, emoji: false });
+  const roleGo = h('button.btn.primary', { type: 'button' }, 'Give');
+  roleGo.addEventListener('click', async () => {
+    if (!giveRoleId) return toast('Pick a role', 'error');
+    const n = Number(roleAmount.value);
+    if (!(n >= 1)) return toast('Type an amount', 'error');
+    const r = await act('money.giveRole', { roleId: giveRoleId, amount: n, reason: roleReason.value }, roleGo);
+    if (r) toast(`Gave ${fmt(n)} to ${r.members} members (${fmt(r.total)} in total)${Number.isFinite(r.room) ? ` · you can give ${fmt(r.room)} more today` : ''}`);
+  });
+  const giveRole = G.home.me.canGive ? h('div.card',
+    h('h2', 'Give to everyone with a role'),
+    h('p.muted.small', 'Each member with the role gets this much cash. It counts toward your daily give limit.'),
+    h('div.row', roleSelect('', { empty: 'Pick a role', onchange: v => { giveRoleId = v || ''; } }), roleAmount, roleReason, roleGo)) : null;
+
   // ----- everyone -----
   const resetAll = lvl >= 4 ? h('div.card.danger-zone',
     h('h2', 'Reset the whole economy'),
@@ -92,5 +121,5 @@ export async function render(out) {
   clear(out,
     h('div.g-pagehead', h('h1', 'Money tools')),
     h('div.card', h('h2', 'Find a member'), q, found),
-    panel, event, resetAll);
+    panel, giveRole, event, resetAll);
 }

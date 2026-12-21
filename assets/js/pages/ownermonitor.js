@@ -94,7 +94,7 @@ export async function render(body) {
       h('div.row.controls',
         states ? confirmButton('Start all bots', '.primary', 'Start every stopped bot?', 'Runs start.bat for each Forge bot that is off. They are online in about 10 to 20 seconds.', startAll, note, false) : null,
         states ? confirmButton('Stop all bots', '.danger', 'Stop every Forge bot?', 'Each bot goes offline in every server and stays off until you start it again.', stopAll, note) : null,
-        confirmButton('Restart all bots', '.danger', 'Restart every Forge bot?', 'Forge Utility, Forge AI and Forge Games each restart. They are back in about 10 seconds.', () => runAll(restartBot, 'restarting'), note),
+        confirmButton('Restart all bots', '.danger', 'Restart every Forge bot?', 'Forge, Forge AI and Forge Games each restart. They are back in about 10 seconds.', () => runAll(restartBot, 'restarting'), note),
         confirmButton('Redeploy all bots', '', 'Redeploy every Forge bot?', 'Re-registers every slash command of every bot with Discord, then restarts them.', () => runAll(redeployBot, 'redeploying'), note),
         confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, note, false)),
       note);
@@ -157,7 +157,7 @@ export async function render(body) {
         h('dt', 'Node'), h('dd', w.node),
         h('dt', 'Supervisor'), h('dd', w.supervised ? 'Running under start.bat (restarts come back on their own)' : 'Not supervised: a restart comes back through start.bat only'),
         h('dt', 'Running since'), h('dd', new Date(w.startedAt).toLocaleString())),
-      h('div.chips', { style: { margin: '8px 0 12px' } }, conn(w.bots.utility, 'Forge Utility key'), conn(w.bots.ai, 'Forge AI key'), conn(w.bots.games, 'Forge Games key'), conn(w.files, 'File sharing on')),
+      h('div.chips', { style: { margin: '8px 0 12px' } }, conn(w.bots.utility, 'Forge key'), conn(w.bots.ai, 'Forge AI key'), conn(w.bots.games, 'Forge Games key'), conn(w.files, 'File sharing on')),
       h('div.row.controls',
         confirmButton('Restart website', '', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, null, false),
         h('a.btn', { href: '#/owner/files' }, 'Manage Forge Sync'),
@@ -171,16 +171,16 @@ export async function render(body) {
     const al = bots.ai.ok ? bots.ai.info.link : null;
     const gl = bots.games.ok ? bots.games.info.link : null;
     const pairs = [
-      ['Forge Utility ↔ Forge AI', Boolean(fl?.connected && al?.connected), Boolean(fl?.connected || al?.connected)],
-      ['Forge Games → Forge Utility', Boolean(gl?.utility?.connected), false],
+      ['Forge ↔ Forge AI', Boolean(fl?.connected && al?.connected), Boolean(fl?.connected || al?.connected)],
+      ['Forge Games → Forge', Boolean(gl?.utility?.connected), false],
       ['Forge Games → Forge AI', Boolean(gl?.ai?.connected), false]
     ];
     return h('div.card',
       h('h2', 'Forge Link'),
       h('p.muted.small', 'Bots on this PC find each other by themselves. Each still works fully on its own.'),
       h('ul.link-list', pairs.map(([name, on, half]) => h('li', h(`span.badge.${on ? 'ok' : half ? 'warn' : 'danger'}`, on ? 'Connected' : half ? 'One way' : 'Not connected'), ' ', name))),
-      fl?.error && !fl.connected ? h('p.small.muted', `Forge Utility → Forge AI: ${fl.error}`) : null,
-      al?.error && !al.connected ? h('p.small.muted', `Forge AI → Forge Utility: ${al.error}`) : null);
+      fl?.error && !fl.connected ? h('p.small.muted', `Forge → Forge AI: ${fl.error}`) : null,
+      al?.error && !al.connected ? h('p.small.muted', `Forge AI → Forge: ${al.error}`) : null);
   }
 
   function statusCard() {

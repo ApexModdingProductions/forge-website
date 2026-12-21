@@ -1,6 +1,6 @@
 // Owner panel: one layout for every Forge bot's tab. Each tab has the same cards in the same
 // order (stats, controls, status, Discord link, profile, servers, console log); a bot only adds
-// the extras it has (Forge Utility: managers and data, Forge AI: models, Forge Games: economy).
+// the extras it has (Forge: managers and data, Forge AI: models, Forge Games: economy).
 import { site } from './api.js';
 import { h, clear, busy, confirmDialog, guildIcon, toast, textInput, selectInput, errorBox, loading } from './ui.js';
 import { profileEditor } from './profile.js';

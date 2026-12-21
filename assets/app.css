@@ -1397,3 +1397,41 @@ a.g-tile { text-decoration: none; }
 .sp-promo { display: flex; gap: 12px; align-items: center; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--accent); border-radius: 14px; background: #e5432e14; font-size: 15px; }
 .sp-promo svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
 .sp-addons { display: grid; gap: 8px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; }
+
+/* ---------- Forge branding and big screens (2026-12-21) ----------
+   The Forge logo is bigger in every header. Pages use more of a big monitor: the Forge Sync pages grow
+   and scale up step by step with the screen width, the dashboard and docs get wider. */
+.topnav .brand img, .sp-nav .brand img, .site-head .brand img { width: 46px; height: 46px; }
+.topnav .brand, .sp-nav .brand, .site-head .brand { font-size: 1.3rem; gap: 12px; letter-spacing: .01em; }
+.side-brand { padding: 14px 16px; font-size: 1.05rem; }
+.side-brand img { width: 38px; height: 38px; }
+.passcode-wrap { padding: 40px 0 56px; }
+.passcode { max-width: 460px; }
+@media (min-width: 1500px) {
+  .center-page, .sales-page { zoom: 1.1; }
+  .center-page:not(.apply-wrap), .sales-page { max-width: 1200px; }
+  .center-page { padding-top: 64px; }
+  .content, .gd-main { max-width: 1440px; }
+  .site-head-inner, .site-foot-inner, .doc-wrap { max-width: 1440px; }
+}
+@media (min-width: 1800px) { .center-page, .sales-page { zoom: 1.28; } .center-page:not(.apply-wrap), .sales-page { max-width: 1240px; } .content, .gd-main { max-width: 1600px; } }
+@media (min-width: 2300px) { .center-page, .sales-page { zoom: 1.55; } .content, .gd-main { max-width: 1900px; } }
+@media (min-width: 3000px) { .center-page, .sales-page { zoom: 1.95; } .content, .gd-main { max-width: 2400px; } }
+@media (max-width: 600px) {
+  .topnav .brand img, .sp-nav .brand img, .site-head .brand img { width: 34px; height: 34px; }
+  .topnav .brand, .sp-nav .brand, .site-head .brand { font-size: 1.05rem; gap: 8px; white-space: nowrap; }
+  .topnav .row > .small.muted { display: none; } /* the signed-in name: no room next to the buttons on a phone */
+}
+
+/* The blue Discord button in every header (Discord's own blurple) */
+.btn.discord-btn { background: #5865F2; border-color: #5865F2; color: #fff; font-weight: 700; gap: 7px; }
+.btn.discord-btn:hover, .btn.discord-btn:focus-visible { background: #4752C4; border-color: #4752C4; color: #fff; }
+.btn.discord-btn svg { flex: none; }
+@media (max-width: 600px) { .btn.discord-btn span { display: none; } .btn.discord-btn { padding-left: 9px; padding-right: 9px; } }
+.btn.discord-btn { padding: 7px 14px; font-size: .92rem; box-shadow: 0 2px 10px #5865f240; }
+/* Docs, privacy and terms: scale up on big screens like the dashboard */
+@media (min-width: 1800px) {
+  .site-head-inner, .site-foot-inner, .doc-wrap { max-width: 1300px; zoom: 1.22; }
+  .toc { max-height: calc((100vh - 96px) / 1.22); }
+}
+@media (min-width: 2300px) { .site-head-inner, .site-foot-inner, .doc-wrap { zoom: 1.5; } .toc { max-height: calc((100vh - 96px) / 1.5); } }

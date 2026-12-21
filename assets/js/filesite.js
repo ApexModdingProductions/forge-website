@@ -1,6 +1,6 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
 import { filesApi } from './api.js';
-import { addGoogle, googleButton, isGoogleAccount } from './account.js';
+import { addGoogle, googleButton, isGoogleAccount, discordButton } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
@@ -85,7 +85,7 @@ export async function render(app, ctx) {
   const who = h('span.small.muted', { hidden: true });
   clear(app, h('main.center-page.wide',
     h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
-      h('div.row', { style: { justifyContent: 'flex-end' } }, who, h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
+      h('div.row', { style: { justifyContent: 'flex-end' } }, who, discordButton(), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
     body, ctx.legalLinks()));
   if (ctx.parts[1] === 'dev') return renderSales(app, ctx); // the Forge Sync page is the sales page now
   if (!landingSeen() && ctx.parts[1] !== 'connect') { clear(body, landing(() => render(app, ctx))); return; }
@@ -105,7 +105,10 @@ export async function render(app, ctx) {
   } else if (status.user) { who.textContent = status.user.name; who.hidden = false; }
   const relock = () => { toast('Your access ran out. Sign in or enter the passcode again.', 'error'); render(app, ctx); };
   const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
-  const share = status.shares.find(s => s.id === shareId);
+  let share = status.shares.find(s => s.id === shareId);
+  // a team project (or a folder of my own Backups) opened from the Projects page: the server checks access when listing
+  if (!share && status.via === 'discord' && /^(fs_[0-9a-f]+|backup)$/.test(shareId || '')) share = { id: shareId, name: shareId === 'backup' ? 'Backups' : 'Project', mode: 'read', scoped: shareId !== 'backup', fromProjects: true };
+  if (shareId === 'projects') return projectsPage(body, status);
   if (shareId === 'dev') return devPage(body, status);
   if (shareId === 'connect') return connectPage(body, pathParts[0] || '');
   if (!share) return shareList(body, status, again);
@@ -176,11 +179,43 @@ function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
     status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, 'link Google on your Account page'), '.') : null,
+    status.via === 'discord' ? h('div.row', { style: { gap: '8px', marginBottom: '12px' } }, h('a.btn', { href: '#/files/projects' }, icon('folder'), 'Projects and backups')) : null,
     h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
       status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download the Forge Sync app'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
     h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
       h('span.fs-icon', icon(s.scoped || s.home || s.members ? 'folder' : s.builtin ? 'upload' : 'drive')),
       h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))));
+}
+
+// ---------- Projects: every project of every team I am on, and my own backups ----------
+async function projectsPage(body, status) {
+  document.title = 'Projects · Forge Sync';
+  clear(body, loading('Loading your projects…'));
+  let d;
+  try { d = await filesApi('myprojects'); } catch (err) { clear(body, h('p', h('a', { href: '#/files' }, '← Shared folders')), errorBox(err)); return; }
+  const KIND = { forge: 'Forge server', github: 'GitHub', drive: 'Google Drive' };
+  const card = (p) => {
+    const open = p.kind === 'forge' ? `#/files/${encodeURIComponent(p.id)}` : p.kind === 'github' ? `https://github.com/${p.repo}` : `https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}`;
+    return h('a.server', p.kind === 'forge' ? { href: open } : { href: open, target: '_blank', rel: 'noopener' },
+      h('span.fs-icon', icon(p.kind === 'forge' ? 'folder' : 'drive')),
+      h('div', { style: { minWidth: '0' } }, h('div.sname', p.name),
+        h('div.small.muted', `${KIND[p.kind]} · ${p.role === 'owner' ? 'You own this team' : p.role === 'viewer' ? 'You can view' : 'You can edit'}${p.size ? ' · ' + fmtSize(p.size) : ''}${p.by && !p.mine ? ' · added by ' + p.by : ''}`)));
+  };
+  const byTeam = new Map(d.teams.map(t => [t.id, { t, list: [] }]));
+  for (const p of d.projects) (byTeam.get(p.teamId) || { list: [] }).list.push(p);
+  clear(body,
+    h('p', h('a', { href: '#/files' }, '← Shared folders')),
+    h('div.page-head', h('div', h('h1', 'Projects'), h('p', 'Every project of every team you are on. Everyone on a team sees the same list. Open a Forge server project to browse it, download from it, or share files and folders: with a public link, a one-time download link, a passcode, or people by Forge ID or Discord ID.'))),
+    d.teams.length ? [...byTeam.values()].map(({ t, list }) => [
+      h('h2', t.name, t.mine ? h('span.badge.accent', { style: { marginLeft: '8px' } }, 'Your team') : null),
+      list.length ? h('div.servers', list.map(card)) : h('p.small.muted', 'No projects in this team yet. Add one in the Forge Sync app.')])
+      : h('div.card.empty', h('h3', 'You are not on a team yet'), h('p', 'Make a team in the Forge Sync app, or ask a team owner to add you by your Forge ID.')),
+    h('h2', { style: { marginTop: '28px' } }, 'Your backups'),
+    h('p.small.muted', 'Only you can see these. Back folders up with the Forge Sync app (Backups). Encrypted backups are locked on your PC before upload, so the website can only show that they exist.'),
+    d.backups.length ? h('div.servers', d.backups.map(b => h(b.encrypted ? 'div.server' : 'a.server', b.encrypted ? {} : { href: `#/files/backup/${encPath(b.name)}` },
+      h('span.fs-icon', icon(b.encrypted ? 'lock' : 'folder')),
+      h('div', { style: { minWidth: '0' } }, h('div.sname', b.name), h('div.small.muted', (b.encrypted ? 'End-to-end encrypted · restore it with the app' : 'Open to browse, download or share') + (b.size ? ' · ' + fmtSize(b.size) : ''))))))
+      : h('p.small.muted', 'No backups yet.'));
 }
 
 // ---------- browser ----------
@@ -198,6 +233,7 @@ async function browser(body, status, share, dirPath, current, relock) {
     return;
   }
   if (!current()) return;
+  if (data.share) Object.assign(share, { name: data.share.name, mode: data.share.mode });
 
   const segs = data.path ? data.path.split('/') : [];
   const crumbs = h('nav.fs-crumbs', { 'aria-label': 'Folder path' },
@@ -254,6 +290,9 @@ async function browser(body, status, share, dirPath, current, relock) {
     try { await filesApi('mkdir', { share: share.id, path: data.path, name }); toast('Folder created'); refresh(); } catch (err) { fail(err); }
   }
 
+  // Share from my own folders, the drop box, my Backups (not the locked encrypted ones), or a team project I may edit.
+  const lockedBackup = share.id === 'backup' && data.entries.some(e => e.name === 'forge-backup.json');
+  const canShareHere = !lockedBackup && (status.canShare && (share.id === 'storage' || share.id === 'home') || share.id === 'backup' || (share.scoped && share.mode === 'full'));
   const rows = data.entries.map(e => {
     const full = joinPath(data.path, e.name);
     const name = e.dir
@@ -262,8 +301,8 @@ async function browser(body, status, share, dirPath, current, relock) {
     const actions = h('div.row.fs-actions',
       !e.dir && TEXT_EXT.test(e.name) && e.size < 20 * 1024 * 1024 ? h('button.btn.ghost.sm', { type: 'button', onclick: () => view(full, e) }, 'View') : null,
       !e.dir ? h('button.btn.ghost.sm', { type: 'button', title: 'Version history', 'aria-label': `History of ${e.name}`, onclick: () => historyDialog(share, full, e.name, refresh, relock) }, icon('clock'), e.vcount ? `History (${e.vcount})` : 'History') : null,
-      e.dir && status.canShare && (share.id === 'storage' || share.id === 'home') ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this folder with people or a link', 'aria-label': `Share ${e.name}`, onclick: () => shareDialog(share, full, status) }, icon('link'), 'Share') : null,
-      !e.dir && status.canShare && (share.id === 'storage' || share.id === 'home') ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this file with a link and passcode', 'aria-label': `Share ${e.name}`, onclick: () => fileShareDialog(share, full) }, icon('link'), 'Share') : null,
+      e.dir && canShareHere ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this folder with people or a link', 'aria-label': `Share ${e.name}`, onclick: () => shareDialog(share, full, status) }, icon('link'), 'Share') : null,
+      !e.dir && canShareHere ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this file with a link and passcode', 'aria-label': `Share ${e.name}`, onclick: () => fileShareDialog(share, full) }, icon('link'), 'Share') : null,
       h('a.btn.ghost.sm', { href: dl(full), title: e.dir ? 'Download as .zip' : 'Download', 'aria-label': `Download ${e.name}` }, icon('download'), e.dir ? '.zip' : null),
       canFull ? h('button.btn.ghost.sm', { type: 'button', title: 'Rename', 'aria-label': `Rename ${e.name}`, onclick: async () => {
         const n = await promptName('Rename', 'New name', e.name);
@@ -477,17 +516,22 @@ async function shareDialog(share, dirPath, status) {
       h('p.small.muted', 'People you share with only ever see this folder and what is inside it.'),
       h('label.field', h('span.lbl', 'What can they do?'),
         selectInput([{ value: 'read', label: 'View and download' }, { value: 'write', label: 'View, download and upload' }, { value: 'full', label: 'Full: also rename and delete' }], f?.mode || 'read', { disabled: !editable, onchange: (e) => save({ mode: e.target.value }) })),
-      h('h3', 'Share with a passcode'),
+      h('h3', 'Public link'),
+      h('p.small.muted', 'Anyone who has the link can open this folder, no passcode and no sign-in. Good for things you post openly.'),
+      editable ? switchInput(Boolean(f?.link?.public), (on) => save(on ? { link: true, public: true } : { link: false }, on ? 'Public link made. Copy it below.' : 'Public link turned off'), 'Anyone with the link can open it') : null,
+      f?.link?.public ? h('div.row.nowrap', h('input', { type: 'text', readOnly: true, value: linkUrl, 'aria-label': 'Public link', onfocus: (e) => e.target.select() }),
+        h('button.btn', { type: 'button', onclick: () => copyText(linkUrl, 'Link') }, 'Copy link')) : null,
+      h('h3', 'Private: share with a passcode'),
       h('p.small.muted', 'Give someone the link and a passcode you choose. They type it in and can open everything in this folder, including its subfolders. No Discord needed.'),
       editable ? switchInput(passOn || Boolean(f?.link), (on) => {
         if (on) { passOn = true; draw(); return; }
         passOn = false;
         if (f?.link) save({ link: false }, 'Passcode sharing turned off'); else draw();
       }, 'Share this folder with a passcode') : null,
-      (passOn || f?.link) ? h('div.fs-linkbox',
+      (passOn || (f?.link && !f.link.public)) ? h('div.fs-linkbox',
         f?.link ? h('div.row.nowrap', h('input', { type: 'text', readOnly: true, value: linkUrl, 'aria-label': 'Share link', onfocus: (e) => e.target.select() }),
           h('button.btn', { type: 'button', onclick: () => copyText(linkUrl, 'Link') }, 'Copy link')) : null,
-        f?.link && !f.link.hasPass ? h('div.notice.warn', 'This old link has no passcode, so anyone with it gets in. Set a passcode now.') : null,
+        f?.link && !f.link.hasPass && !f.link.public ? h('div.notice.warn', 'This old link has no passcode, so anyone with it gets in. Set a passcode now.') : null,
         editable ? h('label.field', h('span.lbl', f?.link ? 'Change the passcode' : 'Choose a passcode (4 or more characters)'),
           h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { passBox.value = makePasscode(); passBox.select(); } }, icon('key'), 'Generate'))) : null,
         editable ? h('div.row', h('button.btn.primary', { type: 'button', onclick: () => {
@@ -496,7 +540,7 @@ async function shareDialog(share, dirPath, status) {
           save(f?.link ? { linkPass: code } : { link: true, linkPass: code }, f?.link ? 'Passcode changed. The old one stopped working.' : 'Shared. Send them the link and the passcode.');
         } }, f?.link ? 'Change passcode' : 'Share with passcode')) : null,
         f?.link ? h('p.small.muted', 'Passcodes are stored scrambled, so the current one can not be shown again. Changing it works straight away: the old one stops working and people already in are signed out. Copy the link and send the passcode yourself.') : null) : null,
-      h('h3', 'Or share with specific people (Discord)'),
+      h('h3', 'Private: share with specific people'),
       f && f.people.length ? h('div.table-wrap.stack', h('table', h('tbody', f.people.map(p => h('tr',
         h('td', p.label || '', h('div.small.muted.fs-path', p.id)),
         h('td', editable ? h('button.btn.sm.danger', { type: 'button', 'aria-label': `Remove ${p.label || p.id}`, onclick: () => save({ people: f.people.filter(x => x.id !== p.id) }, 'Removed') }, icon('trash')) : null)))))) : h('p.small.muted', 'Nobody yet.'),
@@ -504,7 +548,7 @@ async function shareDialog(share, dirPath, status) {
         if (!idBox.value.trim()) return;
         save({ people: [...(f?.people || []), { id: idBox.value.trim(), label: nameBox.value.trim() }] }, 'Added');
       } }, 'Add')) : null,
-      h('p.small.muted', 'They sign in with Discord and the folder shows up under "Shared with you". Get an ID by right-clicking them in Discord (Developer Mode on) and choosing Copy User ID.'),
+      h('p.small.muted', 'Type their Forge ID (on their Account page) or Discord ID (Developer Mode on, right-click them, Copy User ID). They sign in and the folder shows up under "Shared with you".'),
       h('div.row.end', { style: { marginTop: '16px' } },
         f && editable ? h('button.btn.danger', { type: 'button', onclick: async () => {
           if (!await confirmDialog('Stop sharing this folder?', 'Nobody will be able to open it through sharing any more. The files stay where they are.', 'Stop sharing')) return;
@@ -556,6 +600,8 @@ async function fileShareDialog(share, filePath) {
         h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { if (!passBox.value.trim()) return toast('Type a passcode first (4 characters or more)', 'error'); shown = null; save({ pass: passBox.value }, 'Passcode set'); } }, 'Set my passcode')),
         h('div.row', h('button.btn.primary', { type: 'button', onclick: () => save({ generate: true }, 'New passcode made') }, icon('key'), 'Generate a passcode'),
           L.hasPass ? h('button.btn', { type: 'button', onclick: () => { shown = null; save({ pass: '' }, 'Passcode removed'); } }, 'Remove passcode') : null),
+        h('div.row', h('button.btn', { type: 'button', onclick: () => save({ maxDownloads: 1, reset: true }, 'One-time link: it stops working after one download') }, icon('download'), 'Make it a one-time download'),
+          L.maxDownloads === 1 ? h('span.badge.accent', L.downloads ? 'Used' : 'One-time') : null),
         h('h3', 'Limits'),
         h('label.field', h('span.lbl', `Expiry (${exp})`), selectInput([
           { value: '', label: 'Keep as it is' }, { value: '0', label: 'Never expires' }, { value: '1', label: 'In 1 hour' }, { value: '24', label: 'In 1 day' }, { value: '168', label: 'In 7 days' }, { value: '720', label: 'In 30 days' }
@@ -592,7 +638,7 @@ export async function renderLink(app, ctx) {
   document.title = 'Shared with you · Forge';
   const body = h('div', loading('Opening the link…'));
   clear(app, h('main.center-page.wide',
-    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync')),
+    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'), discordButton()),
     body, ctx.legalLinks()));
   let info;
   try { info = await filesApi('linkinfo', { token }); } catch (err) {
@@ -668,23 +714,65 @@ async function historyDialog(share, filePath, name, refresh, relock) {
 // ---------- sign in the Forge Sync app (the app opened this page with a code) ----------
 async function connectPage(body, code) {
   let info;
-  try { info = await filesApi('applinkinfo', { code }); } catch (e) { clear(body, h('div.card.passcode', h('h2', 'Sign in to Forge Sync'), errorBox(e))); return; }
+  // always centered on the page, like every other sign-in card (div.passcode-wrap)
+  const page = (...kids) => clear(body, h('div.passcode-wrap', h('div.card.passcode', ...kids)));
+  try { info = await filesApi('applinkinfo', { code }); } catch (e) { page(h('h2', 'Sign in to Forge Sync'), errorBox(e)); return; }
   const other = async () => {
     try { await fetch('/auth/logout', { method: 'POST', headers: { 'X-Forge': '1' } }); } catch {}
     location.href = '/auth/login?switch=1&next=' + encodeURIComponent('/#/files/connect/' + code);
   };
   const ok = h('button.btn.primary.big', { type: 'button', onclick: async () => {
     ok.disabled = true;
-    try { await filesApi('applinkok', { code }); clear(body, h('div.card.passcode', h('h2', 'Done'), h('p', `Forge Sync is signed in as ${info.user.name}. You can close this tab and go back to the app.`))); }
+    try { await filesApi('applinkok', { code }); page(h('h2', 'You are signed in'), h('p', `Forge Sync is signed in as ${info.user.name}. You can close this tab and go back to the app.`)); }
     catch (e) { ok.disabled = false; toast(e.message, 'error'); }
   } }, 'Sign in to Forge Sync');
-  clear(body, h('div.card.passcode', h('h2', 'Sign in to Forge Sync'),
-    h('div.row', { style: { gap: '12px', alignItems: 'center', margin: '8px 0 14px' } },
-      info.user.avatar ? h('img', { src: info.user.avatar, alt: '', width: 48, height: 48, style: { borderRadius: '50%' } }) : null,
-      h('div', h('strong', info.user.name), h('div.small.muted', isGoogleAccount(info.user.id) ? 'Google account' : 'Discord account ' + info.user.id))),
-    h('p', 'Check that the Forge Sync app shows this code: ', h('strong', { style: { fontSize: '18px', letterSpacing: '1px' } }, code)),
-    h('p.small.muted', 'Only press Sign in if you just pressed Sign in in your own Forge Sync app. Never do this for a link someone sent you.'),
-    addGoogle(h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, ok, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account')), '/#/files/connect/' + code, { big: false, label: 'Use a Google account' })));
+  page(h('h2', 'Sign in to Forge Sync'),
+    // who is signing in: a small profile box, centered
+    h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', textAlign: 'left' } },
+      info.user.avatar ? h('img', { src: info.user.avatar, alt: '', width: 44, height: 44, style: { borderRadius: '50%', flex: '0 0 auto' } }) : h('span.fs-icon', icon('user')),
+      h('div', { style: { minWidth: '0' } }, h('strong', { style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, info.user.name),
+        h('div.small.muted', isGoogleAccount(info.user.id) ? 'Google account' : 'Discord account'))),
+    h('p', { style: { margin: '4px 0 0' } }, 'Check that the Forge Sync app shows this code:'),
+    h('div', { style: { fontSize: '26px', fontWeight: '700', letterSpacing: '3px', fontFamily: 'ui-monospace, monospace' } }, code),
+    h('p.small.muted', { style: { margin: '0' } }, 'Only press Sign in if you just pressed Sign in in your own Forge Sync app. Never do this for a link someone sent you.'),
+    ok,
+    addGoogle(h('div.row', { style: { gap: '8px', flexWrap: 'wrap', justifyContent: 'center' } }, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account')), '/#/files/connect/' + code, { big: false, label: 'Use a Google account' }));
+}
+
+// ---------- my own space (backups + my folders) and my personal plan ----------
+function personalCard() {
+  const box = h('div', loading());
+  const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+  let yearly = false; let P = null;
+  const go = async (btn, action, body) => {
+    btn.disabled = true;
+    try { const r = await filesApi(action, body); if (r.url) { location.href = r.url; return; } } catch (e) { toast(e.message, 'error'); }
+    btn.disabled = false;
+  };
+  function draw() {
+    const me = P.personal || {}; const c = P.catalog.personal || FALLBACK.personal;
+    const gb = (b) => (b / 1073741824).toFixed(1);
+    const quotaGB = Math.round((me.quotaMB || 10240) / 1024);
+    const pct = Math.min(100, Math.round(((me.usedBytes || 0) / ((me.quotaMB || 10240) * 1048576)) * 100));
+    const plans = c.plans.map((x) => {
+      const on = me.tier === x.id;
+      const b = h(on ? 'button.btn.sm' : 'button.btn.primary.sm', { type: 'button', disabled: on || Boolean(me.tier) || !P.payments.ready, onclick: () => go(b, 'billpersonal', { item: x.id, yearly }) }, on ? 'Your plan' : 'Choose ' + x.name);
+      return h('div.card', { style: { margin: '0', flex: '1 1 160px', borderColor: on ? 'var(--accent)' : '' } },
+        h('h3', { style: { margin: '0 0 4px' } }, x.name), h('div', { style: { fontSize: '20px', fontWeight: '700' } }, yearly ? money(x.year) + '/yr' : money(x.month) + '/mo'),
+        h('div.small.muted', { style: { margin: '4px 0 10px' } }, `${x.gb} GB of your own`), b);
+    });
+    clear(box,
+      h('div.notice', h('strong', `${gb(me.usedBytes || 0)} of ${quotaGB} GB used`), ` · ${me.name || 'Free'}${me.tier ? (me.yearly ? ', yearly' : ', monthly') : ''}`,
+        h('div', { style: { height: '6px', background: 'var(--line, #333)', borderRadius: '3px', marginTop: '8px', overflow: 'hidden' } }, h('div', { style: { width: pct + '%', height: '100%', background: pct > 90 ? '#e5432e' : 'var(--accent)' } })),
+        me.renews ? h('div.small.muted', { style: { marginTop: '6px' } }, `${me.cancelAtEnd ? 'Ends' : 'Renews'} ${new Date(me.renews).toLocaleDateString()}`) : null,
+        me.tier ? h('div', { style: { marginTop: '8px' } }, (() => { const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billpersonalportal', {}) }, icon('external'), 'Manage billing (card, receipts, cancel)'); return b; })()) : null),
+      h('div.row', { style: { justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '10px' } }, h('h3', { style: { margin: '0' } }, 'More room'), periodTabs(yearly, (y) => { yearly = y; draw(); })),
+      h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch', marginTop: '10px' } }, plans),
+      me.tier ? h('p.small.muted', 'To change size, cancel this plan in Manage billing (it keeps working to the end of what you paid for), then pick the new one.') : null);
+  }
+  filesApi('myplan').then((r) => { P = r; draw(); }).catch((e) => clear(box, errorBox(e)));
+  return h('div.card', h('h2', 'Your own space'),
+    h('p.muted', 'Your Forge Sync backups and your own folders share this space on the Forge server. It is yours alone and separate from any team\'s storage. Everyone gets 10 GB free.'), box);
 }
 
 // ---------- Forge Sync plans (seats on your team, AI Fusion, paying with Stripe) ----------
@@ -754,8 +842,8 @@ function plansCard() {
         t.freeForEveryone ? h('p.small', { style: { color: 'var(--accent)' } }, `Right now every team gets ${t.label.split(' (')[0]} free. You can still pick a plan to keep it when that ends.`) : null,
         offer ? h('p.small.muted', `${c.tiers.find((x) => x.id === offer.tier).name} starts with ${offer.days} days free. You enter a credit card, and it is only charged when the trial ends; cancel before then and you pay nothing.`) : null,
         h('div.row', { style: { gap: '12px', flexWrap: 'wrap', alignItems: 'stretch', marginTop: '10px' } },
-          card('Free', '$0', [`${c.free.storageGB} GB team storage`, `${c.free.seats} seats`, 'Forge server projects only', 'AI Fusion as an add-on'], t.plan === 'free'), tierCards),
-        h('p.small.muted', 'GitHub and Google Drive projects come with Starter and up. They use your own GitHub or Google space, never your team storage.'),
+          card('Free', '$0', [`${c.free.storageGB} GB team storage`, `${c.free.seats} seats`, (c.promo || {}).freeGithub ? 'Forge server and GitHub projects (GitHub free for now)' : 'Forge server projects only', 'AI Fusion as an add-on'], t.plan === 'free'), tierCards),
+        h('p.small.muted', (c.promo || {}).freeGithub ? 'GitHub is free for every team right now. Google Drive projects come with Starter and up. Both use your own GitHub or Google space, never your team storage.' : 'GitHub and Google Drive projects come with Starter and up. They use your own GitHub or Google space, never your team storage.'),
         subs.tier ? h('p.small.muted', 'To switch plans, cancel this one in Manage billing (it keeps working to the end of what you paid for), then pick the new one.') : null,
         extras.length ? h('div', { style: { marginTop: '14px', display: 'grid', gap: '8px' } }, extras) : null,
         t.fusion ? null : h('div', h('h3', { style: { marginTop: '16px' } }, 'AI Fusion add-on'),
@@ -779,10 +867,11 @@ function plansCard() {
 // ---------- Forge Sync: the sales page (sync.forgedashboard.org, and #/sync on the main site) ----------
 const SIGN_IN = () => '/#/signin?next=' + encodeURIComponent('/#/sync'); // Discord or Google
 const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
-const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storage: { gb: 50, month: 4 }, fusion: { month: 4 }, promo: { signup: null, card: { tier: 'starter', days: 7 } },
-  tiers: [{ id: 'starter', name: 'Starter', seats: 15, storageGB: 50, month: 6, fusion: false },
-    { id: 'pro', name: 'Pro', seats: 50, storageGB: 150, month: 12, fusion: true },
-    { id: 'studio', name: 'Studio', seats: 250, storageGB: 400, month: 29, fusion: true }] };
+const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storage: { gb: 50, month: 5 }, fusion: { month: 4 }, promo: { signup: null, card: { tier: 'starter', days: 7 } }, yearlyOff: 20,
+  tiers: [{ id: 'starter', name: 'Starter', seats: 15, storageGB: 50, month: 5, year: 48, fusion: false },
+    { id: 'pro', name: 'Pro', seats: 50, storageGB: 150, month: 15, year: 144, fusion: true },
+    { id: 'studio', name: 'Studio', seats: 250, storageGB: 400, month: 40, year: 384, fusion: true }],
+  personal: { freeGB: 10, plans: [{ id: 'backup50', name: 'Backup 50', gb: 50, month: 5, year: 48 }, { id: 'backup200', name: 'Backup 200', gb: 200, month: 20, year: 192 }, { id: 'backup500', name: 'Backup 500', gb: 500, month: 50, year: 480 }] } };
 
 /** ctx: { legalLinks } */
 export async function renderSales(app, ctx) {
@@ -802,7 +891,7 @@ export async function renderSales(app, ctx) {
       h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync'),
       h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
-      userBox),
+      discordButton(), userBox),
 
     h('section.sp-hero',
       h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
@@ -867,9 +956,9 @@ export async function renderSales(app, ctx) {
       h('div.sl-eyebrow', 'QUESTIONS'),
       h('h2', 'Good to know'),
       h('div.sp-faqs',
-        faq('Is there really a free plan?', 'Yes. Five teammates and 5 GB of team storage on the Forge server, with every sync feature and no time limit. GitHub and Google Drive projects start at Starter.'),
+        faq('Is there really a free plan?', 'Yes. Five teammates and 5 GB of team storage on the Forge server, with every sync feature and no time limit. Google Drive projects start at Starter. GitHub projects do too, except while GitHub is free for everyone (the pricing above says when it is).'),
         faq('Is there a free trial?', 'Yes. Starter starts with a free week: you enter a credit card, and it is only charged when the week is over. Cancel before then and you pay nothing. While a promotion is running, new teams get the free week with no credit card at all. One free trial per person.'),
-        faq('Monthly or yearly?', 'Either. Yearly costs the same as 10 months, so you get two months free. Extra storage and the AI Fusion add-on are always monthly.'),
+        faq('Monthly or yearly?', 'Either. Yearly saves 20% on every plan, for example Starter is $48 a year instead of $60. Extra storage and the AI Fusion add-on are always monthly.'),
         faq('How do I activate what I bought?', 'You don\'t have to do anything. Sign in on this page, pick your team and pay. Stripe tells Forge the payment went through and the plan switches on for that team within seconds. Your app shows the new storage right away.'),
         faq('What counts toward team storage?', 'Only projects your team keeps on the Forge server, with their older versions. Projects in Google Drive or GitHub use your own Google or GitHub space and never count. The app shows how much your team has used.'),
         faq('Why pay for storage instead of per person?', 'Because people are not what costs money to run; storage is. So you can bring your whole crew without paying more each time someone joins.'),
@@ -900,7 +989,7 @@ export async function renderSales(app, ctx) {
   try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}
   const mineBox = h('div#myplan.sp-mine');
   clear(priceBox, publicPrices(c, user, ready, () => mineBox.scrollIntoView({ behavior: 'smooth', block: 'start' })), mineBox);
-  if (ready) { clear(mineBox, plansCard()); devPage(devBox, status); }
+  if (ready) { clear(mineBox, personalCard(), plansCard()); devPage(devBox, status); }
   else if (user) clear(mineBox, h('div.card', h('h2', 'Almost there'), h('p.muted', 'Install the Forge Sync app and sign in to Forge in it once (Forge server tab). That sets up your account and your first team. Then come back here to pick a plan.')));
   if (/[?&]paid=1/.test(location.hash) || /#myplan/.test(location.hash)) setTimeout(() => mineBox.scrollIntoView({ block: 'start' }), 300);
 }
@@ -909,7 +998,7 @@ export async function renderSales(app, ctx) {
 function periodTabs(yearly, pick) {
   return h('div.sp-period-row', h('div.sp-period', { role: 'tablist', 'aria-label': 'Billing period' },
     h('button' + (yearly ? '' : '.on'), { type: 'button', role: 'tab', 'aria-selected': String(!yearly), onclick: () => pick(false) }, 'Monthly'),
-    h('button' + (yearly ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': String(yearly), onclick: () => pick(true) }, 'Yearly', h('span', '2 months free'))));
+    h('button' + (yearly ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': String(yearly), onclick: () => pick(true) }, 'Yearly', h('span', 'Save 20%'))));
 }
 
 /** The price cards (everyone sees them; buying happens in "Your team's plan" below, after signing in). */
@@ -936,13 +1025,19 @@ function publicPrices(c, user, ready, toMine) {
     promo.everyone ? h('div.sp-promo', icon('bolt'), h('div', h('strong', `${tierName(promo.everyone.tier)} is free for every team right now.`), h('span', ' Sign up and start syncing: no credit card, nothing to pay.')))
     : promo.signup ? h('div.sp-promo', icon('bolt'), h('div', h('strong', promo.signup.banner || 'Try it free, no credit card needed.'), endDay ? h('span', ` Sign up by ${endDay}.`) : null)) : null,
     h('div.sp-plans',
-      card({ name: 'Free', price: '$0', per: '', for: 'Trying it out with a small team on the Forge server.', lines: [`${c.free.storageGB} GB team storage on the Forge server`, `${c.free.seats} seats`, 'Every sync feature'], button: user ? 'Your teams' : 'Start free' }),
+      card({ name: 'Free', price: '$0', per: '', for: 'Trying it out with a small team on the Forge server.', lines: [`${c.free.storageGB} GB team storage on the Forge server`, `${c.free.seats} seats`, ...(promo.freeGithub ? ['GitHub projects, free for now'] : []), 'Every sync feature'], button: user ? 'Your teams' : 'Start free' }),
       card({ name: t.starter.name, ...price(t.starter), note: trialNote('starter'), for: 'Small teams that sync with GitHub, Google Drive or the Forge server.', lines: [`${t.starter.storageGB} GB team storage`, `${t.starter.seats} seats`, 'GitHub and Google Drive projects', `AI Fusion add-on: ${money(c.fusion.month)}/mo`], button: promo.everyone && promo.everyone.tier === 'starter' ? 'Start free' : trialNote('starter') ? 'Start free trial' : 'Get Starter' }),
       card({ name: t.pro.name, ...price(t.pro), note: trialNote('pro'), for: 'Most teams: modding groups, studios and video crews of 20 to 50.', lines: [`${t.pro.storageGB} GB team storage`, `${t.pro.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'], best: true }),
       card({ name: t.studio.name, ...price(t.studio), note: trialNote('studio'), for: 'Big groups and heavy footage.', lines: [`${t.studio.storageGB} GB team storage`, `${t.studio.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'] })),
+    h('h3.sp-sub', { style: { margin: '28px 0 6px' } }, 'Your own space: backups and your own folders'),
+    h('p.muted', { style: { margin: '0 0 12px' } }, `Everyone gets ${(c.personal || FALLBACK.personal).freeGB} GB of their own on the Forge server, free. It holds your Forge Sync backups and your own folders, and it is separate from your team's storage. Need more? Pick a personal plan. Same rule as every plan: $1 a month per 10 GB.`),
+    h('div.sp-plans',
+      card({ name: 'Free', price: '$0', per: '', for: 'Backing up your own work.', lines: [`${(c.personal || FALLBACK.personal).freeGB} GB of your own`, 'Back up any folder from the app', 'Share files and folders from the website'], button: user ? 'Your space' : 'Start free' }),
+      (c.personal || FALLBACK.personal).plans.map((x) => card({ name: x.name, ...price(x), for: x.gb >= 500 ? 'Big asset libraries and footage.' : x.gb >= 200 ? 'Whole game projects and their history.' : 'A few projects, kept safe.', lines: [`${x.gb} GB of your own`, 'Backups to the Forge server or GitHub', 'Older versions of every file kept'], button: 'Get ' + x.name }))),
     h('div.sp-addons',
       h('div', h('strong', 'Need more room? '), `Add ${c.storage.gb} GB to any paid plan for ${money(c.storage.month)}/mo.`),
-      h('div', h('strong', 'GitHub and Google Drive come with Starter and up. '), 'Projects there use your own GitHub or Google space, so they never use your team storage.')),
+      promo.freeGithub ? h('div', h('strong', 'GitHub is free on every plan right now, Free included. '), 'Google Drive comes with Starter and up. Projects on GitHub or Google Drive use your own space there, so they never use your team storage.')
+        : h('div', h('strong', 'GitHub and Google Drive come with Starter and up. '), 'Projects there use your own GitHub or Google space, so they never use your team storage.')),
     h('p.sp-note', user ? 'Pick your team and buy in "Your team\'s plan" just below. It switches on for that team by itself.' : 'Buying is quick: sign in, pick your team, and pay with Stripe. The plan switches on for your team by itself.'));
   draw();
   return box;

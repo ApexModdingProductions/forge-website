@@ -484,7 +484,7 @@ export async function render(body) {
     find.addEventListener('input', paint);
     window.__forgePlanFind = (name) => { find.value = name; const m = R && R.plans.filter((x) => x.teamName === name); if (m && m.length === 1) open = m[0].team_id; paint(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     filesAdmin('plans').then((r) => { R = r; paint(); }).catch((e) => clear(list, errorBox(e)));
-    card.append(h('p.muted', 'Every Forge Sync team, its plan and its storage on the Forge PC. Plans are sold by storage: Free 5 GB (5 seats, Forge server only), Starter $6/mo 50 GB (15 seats), Pro $12/mo 150 GB (50 seats + AI Fusion), Studio $29/mo 400 GB (250 seats + AI Fusion). GitHub and Google Drive come with Starter and up. Extra storage: 50 GB for $4/mo. Website staff are unlimited. Click a team to manage it, including setting its storage by hand.'),
+    card.append(h('p.muted', 'Every Forge Sync team, its plan and its storage on the Forge PC. Plans are sold by storage, $1 a month per 10 GB, yearly 20% off: Free 5 GB (5 seats, Forge server only), Starter $5/mo or $48/yr 50 GB (15 seats), Pro $15/mo or $144/yr 150 GB (50 seats + AI Fusion), Studio $40/mo or $384/yr 400 GB (250 seats + AI Fusion). GitHub and Google Drive come with Starter and up. Extra storage: 50 GB for $5/mo. AI Fusion add-on: $4/mo. Personal plans (every person\'s own space for backups and My folders, 10 GB free): Backup 50 GB $5/mo, 200 GB $20/mo, 500 GB $50/mo. Website staff are unlimited. Click a team to manage it, including setting its storage by hand.'),
       status, find, list);
     return card;
   }
@@ -544,6 +544,12 @@ export async function render(body) {
         h('p.small.muted', 'While this is on, every team without a paid plan gets this plan free: its storage, seats, GitHub and Google Drive. Turn it off once payments are running; teams then drop to Free (nothing is deleted) unless they buy a plan.'),
         row('On', switchInput(eOn, (v) => { eOn = v; run(eSave, 'everyone', { on: v, tier: eTier.value }, v ? 'Everyone has it now' : 'Switched off'); })),
         row('Plan', eTier, eSave));
+      // GitHub free for everyone (on until the owner turns it off; then GitHub is Starter and up, like Google Drive)
+      const ghTag = h('span.badge' + (R.freeGithub ? '.accent' : ''), R.freeGithub ? 'Free for everyone' : 'Paid: Starter and up');
+      const githubBox = h('div.choice-box', { style: { marginTop: '10px', borderColor: R.freeGithub ? 'var(--accent)' : '' } },
+        h('h3', { style: { margin: '0 0 4px', display: 'flex', gap: '8px', alignItems: 'center' } }, 'Free GitHub projects', ghTag),
+        h('p.small.muted', 'On: every team can sync GitHub projects, Free plan included, and the app shows GitHub as "Free for now". Off: GitHub needs Starter or up, and the app and sales page show it as paid. Projects already on GitHub keep syncing either way; teams on Free just can\'t add new ones or new people to them.'),
+        row('On', switchInput(Boolean(R.freeGithub), (v) => run(ghTag, 'freegithub', { on: v }, v ? 'GitHub is free for everyone' : 'GitHub is a paid feature again (Starter and up)'))));
       const save = h('button.btn.primary.sm', { type: 'button' }, 'Save trials');
       save.onclick = () => run(save, 'promosave', { everyone: { on: eOn, tier: eTier.value },
         signup: { on: sOn, tier: sTier.value, days: Number(sDays.value), from: sFrom.value, to: sTo.value, banner: sBanner.value },
@@ -564,7 +570,7 @@ export async function render(body) {
         run(b, 'codeoff', { id: x.id, code: x.code }, 'Code stopped'); }; return b; };
       const what = (x) => (x.percent ? `${x.percent}% off` : `$${x.amount} off`) + ' · ' + (x.duration === 'once' ? 'first month' : x.duration === 'forever' ? 'every month' : `${x.months} months`);
       clear(body,
-        payBox, everyoneBox,
+        payBox, everyoneBox, githubBox,
         h('h3', { style: { marginTop: '18px' } }, 'Free trials'),
         h('p.small', R.signupActive ? h('strong', { style: { color: 'var(--accent)' } }, 'The credit-card-less trial is running now. ') : h('span.muted', 'The credit-card-less trial is not running today. '),
           `${R.onTrial} team(s) on a free trial right now · ${R.trials} people have used their one free trial.`),

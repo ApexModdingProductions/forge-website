@@ -2,6 +2,7 @@
 // Forge Utility, Forge AI and Forge Games only differ in their own menu and their own extras.
 import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
+import { discordButton } from './account.js';
 
 export const BOT_ORDER = ['utility', 'ai', 'games'];
 export const BOTS = {
@@ -52,12 +53,12 @@ function productSwitch(current) {
 export function topnav(current, helpers) {
   const bot = BOTS[current] || null; // null on Home and the Owner panel
   const owner = h('a.btn.sm.owner-link', { href: bot ? bot.owner : '#/owner', hidden: true }, icon('crown'), 'Owner panel');
-  const support = h('a.btn.sm.ghost', { target: '_blank', rel: 'noopener', hidden: true }, 'Discord');
+  const support = discordButton(); // always shown: the Forge server, or the bot's own Discord link when the owner set one
   const install = bot ? h('a.btn.sm.primary', { target: '_blank', rel: 'noopener', hidden: true }, `Install ${bot.name}`) : null;
   isAnyOwner().then(yes => { owner.hidden = !yes; }).catch(() => {});
   botInfo(bot ? current : 'utility').then(info => {
     if (!info) return;
-    if (info.supportUrl) { support.href = info.supportUrl; support.hidden = false; }
+    if (/^https:\/\/(discord\.gg|(www\.)?discord\.com)\//.test(info.supportUrl || '')) support.href = info.supportUrl;
     if (install && info.inviteUrl) { install.href = info.inviteUrl; install.hidden = false; }
   });
   return h('header.topnav',

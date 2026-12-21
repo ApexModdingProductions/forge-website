@@ -29,6 +29,13 @@ export function googleMark(size = 20) {
 }
 
 // Discord's logo mark (same drawing as the home page).
+/** The Forge support server (also linked in the docs and terms). The owner panel's Discord link replaces it when set. */
+export const FORGE_DISCORD = 'https://discord.gg/bspQetBDsj';
+/** The blue "Discord" button in every header: the Discord logo and the word, opens the server in a new tab. */
+export function discordButton(href = FORGE_DISCORD) {
+  return h('a.btn.sm.discord-btn', { href, target: '_blank', rel: 'noopener', title: 'Join the Forge Discord server' }, discordMark(18), h('span', 'Discord'));
+}
+
 export function discordMark(size = 22) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');

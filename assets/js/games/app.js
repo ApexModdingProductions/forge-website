@@ -5,6 +5,7 @@
 import { getSession, logout, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
+import { siteUrl } from '../sites.js';
 
 const app = document.getElementById('app');
 
@@ -48,7 +49,7 @@ function renderSignIn() {
       h('p', 'Play blackjack, slots, roulette, coinflip and dice, claim your rewards, shop, climb the leaderboard and enter giveaways. It\'s the same wallet you use in Discord.'),
       h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(next)}` }, 'Sign in with Discord'),
       h('p.small.muted', 'Forge only reads who you are (your Discord name and picture).')),
-    h('nav.legal-links', h('a', { href: '/' }, 'Forge home'), h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'))));
+    h('nav.legal-links', h('a', { href: siteUrl('main') }, 'Forge home'), h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'))));
 }
 
 // ---------- server picker ----------
@@ -59,7 +60,7 @@ async function renderServers() {
   document.title = 'Forge Games Dashboard';
   const body = h('div', loading('Finding your servers…'));
   clear(app, h('div.gd',
-    h('header.gd-top', brand(), h('div.gd-top-right', h('a.btn.ghost.sm', { href: '/' }, icon('home'), 'Forge home'), userMenu())),
+    h('header.gd-top', brand(), h('div.gd-top-right', h('a.btn.ghost.sm', { href: siteUrl('main') }, icon('home'), 'Forge home'), userMenu())),
     h('main.gd-main', h('h1', 'Choose a server'), h('p.muted', 'Each server has its own wallet.'), body)));
   try {
     const guilds = (await gamesBot('me.guilds', { guildId: null })).filter(g => g.member);
@@ -165,6 +166,9 @@ async function renderGuild(guildId, page) {
 }
 
 async function boot() {
+  // The Forge Games Dashboard lives on games.forgedashboard.org: opened on another address, it moves there.
+  const home = siteUrl('games', location.hash && location.hash !== '#' ? location.hash : '');
+  if (/^https:/.test(home)) { location.replace(home); return; }
   try { state.user = await getSession(); } catch (err) { clear(app, h('main.center-page', errorBox(err))); return; }
   window.addEventListener('hashchange', go);
   go();

@@ -4,6 +4,7 @@ import { gamesBot, state } from '../api.js';
 import { h, clear, loading, errorBox, icon } from '../ui.js';
 import { serverPicker, botShell, markCurrent, botInfo } from '../botkit.js';
 import { G, money } from './kit.js';
+import { siteUrl } from '../sites.js';
 
 // level = Forge staff level needed. module = file in ./staff when it differs from the id.
 const PAGES = [
@@ -30,13 +31,13 @@ function renderServers(app, helpers) {
   state.gamesGuildId = null;
   return serverPicker(app, 'games', helpers, {
     intro: 'Staff controls for Forge Games. Looking for your wallet and the games? Open the Forge Games Dashboard.',
-    before: () => h('a.btn.primary', { href: '/games', style: { marginBottom: '16px' } }, icon('game'), 'Open the Forge Games Dashboard'),
+    before: () => h('a.btn.primary', { href: siteUrl('games'), style: { marginBottom: '16px' } }, icon('game'), 'Open the Forge Games Dashboard'),
     load: async () => {
       const [guilds, info] = await Promise.all([gamesBot('me.guilds', { guildId: null }), botInfo('games')]);
       return { guilds, info };
     },
     canOpen: g => g.level >= 2,
-    describe: g => (g.level >= 2 ? (!g.enabled ? 'Games are off here' : 'Manage') : ['Not staff here · ', g.netWorth !== null ? ['your net worth ', money(g.netWorth)] : 'play on the Forge Games Dashboard'])
+    describe: g => (!g.enabled ? 'Games are off here' : 'Manage')
   });
 }
 
@@ -44,7 +45,7 @@ const level = () => G.home?.me?.access?.level || 0;
 const visible = () => PAGES.filter(p => level() >= p.level);
 
 async function renderGuild(app, guildId, page, helpers) {
-  if (PLAYER_PAGES.has(page)) { location.replace(`/games#/${guildId}/${page}`); return; }
+  if (PLAYER_PAGES.has(page)) { location.replace(siteUrl('games', `#/${guildId}/${page}`)); return; }
   page = ALIASES[page] || page;
   if (shellGuild !== guildId || state.gamesGuildId !== guildId || !shellEls?.content.isConnected) {
     state.gamesGuildId = guildId;
@@ -57,7 +58,7 @@ async function renderGuild(app, guildId, page, helpers) {
       return;
     }
     if (level() < 2) {
-      clear(app, h('main.center-page', h('div.card.empty', h('h3', 'These are staff controls'), h('p', 'Your wallet and the games are on the Forge Games Dashboard.'), h('a.btn.primary', { href: `/games#/${guildId}/wallet` }, 'Open the Forge Games Dashboard'))));
+      clear(app, h('main.center-page', h('div.card.empty', h('h3', 'These are staff controls'), h('p', 'Your wallet and the games are on the Forge Games Dashboard.'), h('a.btn.primary', { href: siteUrl('games', `#/${guildId}/wallet`) }, 'Open the Forge Games Dashboard'))));
       return;
     }
     // The shared channel and role pickers read state.meta.
@@ -70,7 +71,7 @@ async function renderGuild(app, guildId, page, helpers) {
       pages: visible(),
       href: id => `#/games/g/${guildId}/${id}`,
       access: G.home.me.access.levelName,
-      sideExtra: h('a.g-mini.single', { href: `/games#/${guildId}/wallet`, title: 'The player side' }, icon('game'), h('span', 'Forge Games Dashboard')),
+      sideExtra: h('a.g-mini.single', { href: siteUrl('games', `#/${guildId}/wallet`), title: 'The player side' }, icon('game'), h('span', 'Forge Games Dashboard')),
       notices,
       otherBots: level() >= 3
     });

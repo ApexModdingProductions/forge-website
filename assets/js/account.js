@@ -1,6 +1,7 @@
 // Sign in with Discord or Google, and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
 import { h, clear, icon, loading, toast, errorBox } from './ui.js';
 import { logout } from './api.js';
+import { siteUrl } from './sites.js';
 
 let googleReady = null; // does the website have Google sign-in set up?
 /** True when "Sign in with Google" works on this site. */
@@ -93,12 +94,12 @@ function accountCards(a) {
   const chips = (t) => h('div.acct-chips', ['Forge server', t.github ? 'GitHub' : null, t.drive ? 'Google Drive' : null, t.fusion ? 'AI Fusion' : null].filter(Boolean).map((x) => h('span.badge', x)));
   const teamCard = (t) => h('div.acct-team',
     h('div.acct-team-top', h('div', h('strong', t.name), h('div.small.muted', t.plan)),
-      h('a.btn.sm' + (t.planId === 'free' ? '.primary' : ''), { href: '/#/sync#myplan' }, t.planId === 'free' ? 'Upgrade' : 'Change plan')),
+      h('a.btn.sm' + (t.planId === 'free' ? '.primary' : ''), { href: siteUrl('sync', '#/sync#myplan') }, t.planId === 'free' ? 'Upgrade' : 'Change plan')),
     t.trialUntil ? h('div.small', { style: { color: 'var(--accent)' } }, `Free trial until ${dateText(t.trialUntil)}.`) : null,
     usageBar('Team storage on the Forge server', t.storageUsed || 0, t.storageGB ? t.storageGB * GB : 0),
     h('div.small.muted', t.seats === null ? `${t.seatsUsed} people · no seat limit` : `${t.seatsUsed} of ${t.seats} seats used`),
     chips(t),
-    t.billing && t.billing.canManageBilling ? h('a.small', { href: '/#/sync#myplan' }, 'Receipts, card and cancelling: Manage billing') : null);
+    t.billing && t.billing.canManageBilling ? h('a.small', { href: siteUrl('sync', '#/sync#myplan') }, 'Receipts, card and cancelling: Manage billing') : null);
   const planCard = h('div.card',
     h('h2', 'Plan and storage'),
     a.needsGoogle ? h('div.notice', h('strong', 'Forge Sync needs Google. '), 'Link a Google account under Sign-in methods below to get your own storage, teams and the Forge Sync app. Links and passcodes people share with you work without it.') : null,
@@ -180,7 +181,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
         isGoogleAccount(u.id) ? h('p.small.muted', 'Signed in with Google only: Forge Sync, the Forge server and your plan all work. The Discord bots and Discord server tools need a Discord account: link Discord to use them.') : null),
       h('div.card', h('h2', 'Help and legal'),
         h('p.muted', { style: { marginTop: 0 } }, 'Questions about your plan, storage or account? Message the Forge team on Discord and include your Forge ID.'),
-        h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, h('a.btn.sm', { href: '/terms' }, 'Terms of Service'), h('a.btn.sm', { href: '/privacy' }, 'Privacy Policy'), h('a.btn.sm', { href: '/#/sync#pricing' }, 'Plans and pricing'),
+        h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, h('a.btn.sm', { href: '/terms' }, 'Terms of Service'), h('a.btn.sm', { href: '/privacy' }, 'Privacy Policy'), h('a.btn.sm', { href: siteUrl('sync', '#/sync#pricing') }, 'Plans and pricing'),
           h('button.btn.sm', { type: 'button', onclick: async () => { try { await logout(); } catch {} location.href = '/'; } }, icon('logout'), 'Sign out'))));
   };
   draw();

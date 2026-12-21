@@ -3,7 +3,7 @@ import { addGoogle, renderAccount, renderSignIn } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
 import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent, isAnyOwner } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
-import { hostKind } from './sites.js';
+import { hostKind, siteUrl, movedUrl } from './sites.js';
 
 const app = document.getElementById('app');
 
@@ -36,7 +36,7 @@ const PAGES = [
 function parseRoute() {
   const hash = location.hash.replace(/^#\/?/, '');
   const [pathPart, query = ''] = hash.split('?');
-  const parts = pathPart.split('/').filter(Boolean);
+  const parts = pathPart.replace(/#.*$/, '').split('/').filter(Boolean); // #/sync#pricing: the page is sync, #pricing a spot on it
   return { parts, query: new URLSearchParams(query) };
 }
 
@@ -78,19 +78,19 @@ function hubCards(loggedIn) {
   const chips = (list) => h('div.hub-chips', list.map(t => h('span.hub-chip', t)));
   return h('div.hub',
     h('div.hub-grid',
-      h('a.hub-card', { href: loggedIn ? '#/discord' : login('/#/discord'), 'data-product': 'discord' },
+      h('a.hub-card', { href: loggedIn ? siteUrl('bots', '#/home') : siteUrl('bots'), 'data-product': 'discord' },
         h('span.hub-ic.discord', discordMark(30)),
         h('h2', 'Discord bots'),
         h('p', 'Forge, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
         chips(BOT_ORDER.map(k => BOTS[k].name)),
-        h('span.hub-go', loggedIn ? 'Open the bots →' : 'Log in to open →')),
-      h('a.hub-card', { href: '#/files', 'data-product': 'files' },
+        h('span.hub-go', loggedIn ? 'Open the bots →' : 'See the bots →')),
+      h('a.hub-card', { href: siteUrl('sync', loggedIn ? '#/files' : ''), 'data-product': 'files' },
         h('span.hub-ic', icon('drive')),
         h('h2', 'Forge Sync'),
         h('p', 'Your files and projects, synced live with your team. Shared folders on the website, and the Forge Sync app for your PC.'),
         chips(['Live sync', 'Teams', 'GitHub or Forge server', 'Game engines']),
         h('span.hub-go', 'Open Forge Sync →'))),
-    h('a.hub-card.wide', { href: '/games', 'data-product': 'games-play' },
+    h('a.hub-card.wide', { href: siteUrl('games'), 'data-product': 'games-play' },
       h('span.hub-ic', icon('cards')),
       h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.')),
       h('span.hub-go', 'Play →')));
@@ -101,8 +101,8 @@ function renderDiscord() {
   document.title = 'Discord bots · Forge';
   clear(app, h('main.center-page',
     topnav('home'),
-    crumbs('Discord bots'),
-    h('div.page-head', h('div', h('h1', 'Discord bots'), h('p', 'Pick a bot to set it up on your servers.'))),
+    hostKind() === 'bots' ? null : crumbs('Discord bots'),
+    h('div.page-head', h('div', h('h1', hostKind() === 'bots' ? `Welcome back, ${state.user.name}` : 'Discord bots'), h('p', 'Pick a bot to set it up on your servers.'))),
     productCards(true),
     legalLinks()));
 }
@@ -127,6 +127,22 @@ function renderLanding(query) {
   document.title = 'Forge';
   // After login, go back to the page they were trying to open (or the home page).
   const want = location.hash && !location.hash.startsWith('#/?') && location.hash !== '#/' ? `/${location.hash}` : '/#/home';
+  if (hostKind() === 'bots') {
+    // bots.forgedashboard.org: the bot dashboards need Discord, so only the Discord button.
+    clear(app, h('main.landing',
+      h('div.landing-box',
+        h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
+        h('h1', 'Forge bots'),
+        h('p', 'Sign in with Discord to set up Forge, Forge AI and Forge Games on your servers.'),
+        msg ? h('div.notice.warn', msg) : null,
+        h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')),
+        h('p.small', h('a', { href: '#/bots' }, 'What the bots do'), ' · ', h('a', { href: '#/replace' }, 'Which of your bots can Forge replace?')),
+        h('div.points.small',
+          h('div', 'Forge only reads who you are (your Discord name and picture), never your password or messages.'),
+          h('div', 'You can manage a server if you have the right staff role or Manage Server there.')),
+        legalLinks())));
+    return;
+  }
   clear(app, h('main.landing',
     h('div.landing-box.wide',
       h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
@@ -154,14 +170,14 @@ function topnav(current = null) {
 // ---------- server picker ----------
 function renderServers() {
   return serverPicker(app, 'utility', helpers(), {
-    intro: 'Choose a server. You see the servers where you and Forge are both members.',
+    intro: 'Choose a server. You see the servers where you can set up Forge.',
     load: async () => {
       const [guilds, info] = await Promise.all([bot('me.guilds', { guildId: null }), bot('bot.info', { guildId: null })]);
       state.bot = info;
       return { guilds, info };
     },
     canOpen: g => g.canManage,
-    describe: g => (g.canManage ? `${g.memberCount} members` : 'You are not staff here')
+    describe: g => `${g.memberCount} members`
   });
 }
 
@@ -244,6 +260,9 @@ async function renderGuild(guildId, page) {
 // ---------- router ----------
 async function route() {
   const { parts, query } = parseRoute();
+  // A page opened on the wrong address (an old link, say) moves to the address it belongs to.
+  const moved = movedUrl(parts);
+  if (moved) { location.replace(moved); return; }
   // Public application form: #/apply/<serverId>/<applicationId>
   if (parts[0] === 'apply' && /^\d{17,20}$/.test(parts[1] || '') && parts[2]) {
     shellGuild = null;
@@ -262,13 +281,11 @@ async function route() {
     return mod.render(app, { parts, legalLinks });
   }
   // Forge Sync's sales page: #/sync, and the home page of sync.forgedashboard.org (which only serves Forge Sync).
-  if (parts[0] === 'sync' || (/^sync\./i.test(location.hostname) && !['s', 'files', 'apply', 'account', 'signin'].includes(parts[0]))) {
+  if (parts[0] === 'sync' || (hostKind() === 'sync' && !['s', 'files', 'account', 'signin'].includes(parts[0]))) {
     shellGuild = null;
     const mod = await import('./filesite.js');
     return mod.renderSales(app, { legalLinks });
   }
-  // games.forgedashboard.org: the Forge Games Dashboard for players
-  if (hostKind() === 'games' && parts.length === 0) { location.replace('/games'); return; }
   // "Which of your bots can Forge replace?": its own page (public, works signed in or not)
   if (parts[0] === 'replace') {
     shellGuild = null;
@@ -290,7 +307,8 @@ async function route() {
   if (parts[0] === 'account') { shellGuild = null; return renderAccount(app, { query, legalLinks }); }
   if (parts[0] === 'signin') { shellGuild = null; return renderSignIn(app, { query, legalLinks }); }
   if (!state.user) { renderLanding(query); return; }
-  if (parts[0] === 'home') { shellGuild = null; return renderHome(query); } // the signed-in hub: your bots, files and games
+  // The signed-in home: on bots.forgedashboard.org your bots, on forgedashboard.org the hub with all three.
+  if (parts[0] === 'home') { shellGuild = null; return hostKind() === 'bots' ? renderDiscord() : renderHome(query); }
   if (parts[0] === 'discord') { shellGuild = null; return renderDiscord(); }
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(parts[1], parts[2] || 'overview');
   if (parts[0] === 'servers') { shellGuild = null; return renderServers(); }

@@ -1,35 +1,63 @@
-// Where each part of Forge lives. Every link between the parts goes through siteUrl(), so turning on a
-// subdomain is one switch here (after its Cloudflare address and Discord sign-in link are set up).
-//   forgedashboard.org         the welcome page: what Forge is and what we offer
-//   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", and the bot dashboard
-//   games.forgedashboard.org   the Forge Games Dashboard for players
-//   sync.forgedashboard.org    Forge Sync (already live)
+// Where each part of Forge lives. Every link between the parts goes through siteUrl(), and a page opened on the
+// wrong address moves to the right one (so old links, like the ones the bots post in Discord, keep working).
+//   forgedashboard.org         the welcome page, your account, and the hub with all three
+//   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", server dashboards, Owner panel
+//   games.forgedashboard.org   the Forge Games Dashboard for players (/games)
+//   sync.forgedashboard.org    Forge Sync: its page, your files and projects, share links
 export const SUBDOMAINS_LIVE = { bots: true, games: true, sync: true };
 
 const ROOT = 'forgedashboard.org';
 const onForge = () => location.hostname === ROOT || location.hostname.endsWith('.' + ROOT);
+// Test copies (localhost) can act as one address with ?as=bots|games|sync, to check each one's pages.
+const testAs = () => (!onForge() ? (/^(bots|games|sync)$/.exec(new URLSearchParams(location.search).get('as') || '') || [])[0] : null);
 
 /** Which part this address is: 'bots', 'games', 'sync' or 'main'. */
 export function hostKind() {
+  const t = testAs();
+  if (t) return t;
   const m = /^(bots|games|sync)\./i.exec(location.hostname);
   return m ? m[1].toLowerCase() : 'main';
 }
 
 /**
- * A link to one part of Forge. Stays on this address (a #/ page) until that part's subdomain is switched on,
- * and always on test and local copies of the site.
- *   siteUrl('bots')            the bots landing page
- *   siteUrl('bots', '#/servers')
- *   siteUrl('games')           the Forge Games Dashboard
- *   siteUrl('main')            the welcome page
+ * A link to one part of Forge, with an optional #/ page:
+ *   siteUrl('bots')                the bots landing page        siteUrl('bots', '#/servers')
+ *   siteUrl('games')               the Forge Games Dashboard    siteUrl('games', '#/<serverId>/wallet')
+ *   siteUrl('sync')                the Forge Sync page          siteUrl('sync', '#/files')
+ *   siteUrl('main')                the welcome page             siteUrl('main', '#/home')
+ * On test copies, and for a part whose address isn't switched on, it stays on this address.
  */
 export function siteUrl(kind, hash = '') {
-  const local = {
-    main: '/#/', bots: '/#/bots', games: '/games', sync: '/#/sync'
-  };
-  const sub = kind === 'main' ? '' : kind;
-  const live = kind === 'main' ? hostKind() !== 'main' : SUBDOMAINS_LIVE[kind];
-  if (!onForge() || !live) return hash ? (kind === 'games' ? '/games' + hash : '/' + hash) : local[kind];
-  const base = `https://${sub ? sub + '.' : ''}${ROOT}`;
-  return base + (kind === 'games' && !hash ? '/' : '/') + (hash || '');
+  const games = kind === 'games';
+  // The Forge Games Dashboard is its own page (/games): from there, #/ links are its own pages, not this part's.
+  const onGamesPage = /^\/games(\.html)?(\/|$)/.test(location.pathname || '/');
+  const here = hostKind() === kind && (games || !onGamesPage);
+  const live = kind === 'main' ? true : SUBDOMAINS_LIVE[kind];
+  if (!onForge() || !live || here) {
+    if (games) return '/games' + (hash || '');
+    if (hash) return (here ? '' : '/') + hash;
+    return here ? '#/' : { main: '/#/', bots: '/#/bots', sync: '/#/sync' }[kind];
+  }
+  const base = `https://${kind === 'main' ? '' : kind + '.'}${ROOT}`;
+  return games ? `${base}/games${hash || ''}` : `${base}/${hash || ''}`;
+}
+
+// Which address each #/ page belongs to. Pages not listed (account, sign-in, owner panel) work on every address.
+const PAGE_HOME = {
+  bots: 'bots', replace: 'bots', discord: 'bots', servers: 'bots', g: 'bots', ai: 'bots', games: 'bots', apply: 'bots',
+  sync: 'sync', files: 'sync', s: 'sync'
+};
+
+/**
+ * Where this page should really be, or null when it's in the right place.
+ * games.forgedashboard.org only has the Forge Games Dashboard (/games), so its other #/ pages go to /games
+ * unless they belong to another address.
+ */
+export function movedUrl(parts, hash = location.hash) {
+  if (!onForge()) return null;
+  const here = hostKind();
+  const owner = PAGE_HOME[parts[0]];
+  if (owner && owner !== here && SUBDOMAINS_LIVE[owner]) return siteUrl(owner, hash);
+  if (here === 'games' && !owner) return parts[0] === 'home' ? siteUrl('main', '#/home') : '/games' + (parts.length ? hash : '');
+  return null;
 }

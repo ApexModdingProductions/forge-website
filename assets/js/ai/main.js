@@ -32,7 +32,7 @@ function renderServers(app, helpers) {
   state.aiGuildId = null;
   state.meta = null;
   return serverPicker(app, 'ai', helpers, {
-    intro: 'Choose a server. You see the servers where you and Forge AI are both members, and can set it up where you have Manage Server.',
+    intro: 'Choose a server. You see the servers where you can set up Forge AI (you need Manage Server there).',
     load: async () => {
       const [guilds, info] = await Promise.all([aiBot('me.guilds', { guildId: null }), botInfo('ai')]);
       return { guilds, info };
@@ -41,7 +41,7 @@ function renderServers(app, helpers) {
       ? h('div.notice.warn', h('strong', 'No AI model is connected. '), 'Add NVIDIA_API_KEY or ANTHROPIC_API_KEY to the Forge AI .env and restart it.')
       : null),
     canOpen: g => g.canManage,
-    describe: g => (g.canManage ? `${g.memberCount} members · ${g.enabled ? 'AI on' : 'AI off'}${g.notMember ? ' · you\'re not a member' : ''}` : 'Needs Manage Server')
+    describe: g => `${g.memberCount} members · ${g.enabled ? 'AI on' : 'AI off'}${g.notMember ? ' · you\'re not a member' : ''}`
   });
 }
 

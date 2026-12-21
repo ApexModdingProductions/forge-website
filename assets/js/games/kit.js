@@ -1,13 +1,14 @@
 // Shared bits for the Forge Games pages: money formatting, result cards, playing cards, live wallet.
 import { gamesBot } from '../api.js';
 import { h, clear, toast } from '../ui.js';
+import { siteUrl } from '../sites.js';
 
 export const G = {
   home: null,      // player.home for the open server
   listeners: new Set(),
   // Links: player pages live on the Forge Games Dashboard (/games#/<server>/<page>),
   // staff pages in the Forge Discord dashboard (/#/games/g/<server>/<page>).
-  href: (page) => `/games#/${G.home?.guild?.id || ''}/${page}`,
+  href: (page) => siteUrl('games', `#/${G.home?.guild?.id || ''}/${page}`),
   manage: (page = 'overview') => `/#/games/g/${G.home?.guild?.id || ''}/${page}`
 };
 

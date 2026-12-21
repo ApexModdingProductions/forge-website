@@ -2,6 +2,7 @@
 import { h, clear, icon } from '../../ui.js';
 import { gamesBot } from '../../api.js';
 import { G, money, fmt, personChip } from '../kit.js';
+import { siteUrl } from '../../sites.js';
 
 export async function render(out) {
   const d = await gamesBot('staff.overview');
@@ -11,7 +12,7 @@ export async function render(out) {
   const link = (page, iconName, title, text, need = 2) => (lvl >= need ? h('a.g-tile', { href: `#/games/g/${g}/${page}` }, h('span.g-tile-emoji', icon(iconName)), h('strong', title), h('span.small.muted', text)) : null);
   clear(out,
     h('div.g-pagehead', h('div', h('h1', 'Forge Games'), h('p.muted', 'Staff controls for this server. Players use the Forge Games Dashboard.')),
-      h('a.btn.primary', { href: `/games#/${g}/wallet` }, icon('external'), 'Open the Forge Games Dashboard')),
+      h('a.btn.primary', { href: siteUrl('games', `#/${g}/wallet`) }, icon('external'), 'Open the Forge Games Dashboard')),
     h('div.stats',
       h('div.stat', h('div.num', fmt(d.wallets)), h('div.lbl', 'Wallets')),
       h('div.stat', h('div.num', money(d.coins)), h('div.lbl', 'Coins in total')),

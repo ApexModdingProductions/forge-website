@@ -3,6 +3,7 @@
 import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
 import { discordButton } from './account.js';
+import { hostKind } from './sites.js';
 
 export const BOT_ORDER = ['utility', 'ai', 'games'];
 export const BOTS = {
@@ -63,7 +64,8 @@ export function topnav(current, helpers) {
   });
   return h('header.topnav',
     h('a.brand', { href: '#/home', title: 'Home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
-    productSwitch(current),
+    // The bot switch is for the bots; the hub on forgedashboard.org covers bots, Forge Sync and games alike.
+    hostKind() === 'main' && current === 'home' ? h('div', { style: { flex: '1' } }) : productSwitch(current),
     h('div.row.topnav-links', owner, support, install, helpers.userBadge()));
 }
 
@@ -93,23 +95,22 @@ export async function serverPicker(app, key, helpers, opts) {
     h('div.page-head', h('div', h('h1', b.name), h('p', opts.intro))),
     body));
   try {
-    const { guilds, info } = await opts.load();
+    const { guilds: all, info } = await opts.load();
+    // Only the servers you can open: the others aren't listed at all.
+    const guilds = opts.canOpen ? all.filter(g => opts.canOpen(g)) : all;
     const before = opts.before ? opts.before(info) : null;
     if (!guilds.length) {
       clear(body, before, h('div.card.empty',
         h('span.product-icon', icon(b.icon)),
-        h('h3', `${b.name} isn't in any of your servers yet`),
-        h('p', 'Add it to a server you manage, then come back here.'),
+        h('h3', `No servers to manage with ${b.name} yet`),
+        h('p', `Add ${b.name} to a server you manage, then come back here.`),
         info?.inviteUrl ? h('a.btn.primary', { href: info.inviteUrl, target: '_blank', rel: 'noopener' }, `Install ${b.name}`) : null));
       return;
     }
     clear(body, before,
-      h('div.servers', guilds.map(g => {
-        const open = opts.canOpen ? opts.canOpen(g) : true;
-        return h(`a.server${open ? '' : '.locked'}`, { href: open ? (opts.href ? opts.href(g) : b.home(g.id)) : undefined, 'aria-disabled': open ? undefined : 'true' },
+      h('div.servers', guilds.map(g => h('a.server', { href: opts.href ? opts.href(g) : b.home(g.id) },
           guildIcon(g),
-          h('div', { style: { minWidth: '0' } }, h('div.sname', g.name), h('div.small.muted', opts.describe(g))));
-      })),
+          h('div', { style: { minWidth: '0' } }, h('div.sname', g.name), h('div.small.muted', opts.describe(g)))))),
       helpers.legalLinks());
   } catch (err) {
     clear(body, errorBox(err));

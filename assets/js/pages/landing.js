@@ -10,7 +10,7 @@ import { KNOWN_BOTS, matchBots } from './replaces.js';
 
 // The checker page, on the bots site once its address is live.
 const REPLACE_URL = () => siteUrl('bots', '#/replace');
-// Sign in with Discord or Google (the sign-in page offers both), then back to `next`.
+// Sign in (Discord; the Forge Sync sign-in also offers Google), then back to `next`.
 const login = (next) => `#/signin?next=${encodeURIComponent(next)}`;
 const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const checks = (list) => h('ul.wl-list', list.map((t) => h('li', icon('check'), h('span', t))));
@@ -51,7 +51,7 @@ export function renderWelcome(app, { query, legalLinks }) {
       h('div.wl-cta',
         h('a.btn.primary.big', { href: '#products', onclick: jump('products') }, 'See what we offer'),
         h('a.btn.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots')),
-      h('p.small.muted', 'Free to start. Sign in with Discord, or with Google for Forge Sync.')),
+      h('p.small.muted', 'Free to start. Sign in with Discord. Forge Sync also needs Google linked.')),
 
     h('section.sp-section#products',
       h('div.sl-eyebrow', 'WHAT ARE YOU HERE FOR?'),

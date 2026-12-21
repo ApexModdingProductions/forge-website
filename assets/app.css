@@ -1581,3 +1581,11 @@ a.g-tile { text-decoration: none; }
 .fs-link .fs-page { display: flex; flex-direction: column; justify-content: center; max-width: none; padding-bottom: 8vh; }
 .link-dead { text-align: center; }
 .card.empty > svg { width: 40px; height: 40px; }
+
+/* ---------- Sign-in buttons the same height side by side; footer links at the bottom of sign-in screens (2026-12-21) ---------- */
+.login-buttons { align-items: stretch; }
+.login-buttons > .btn { margin: 0; min-height: 52px; padding: 0 26px; font-size: 1.05rem; font-weight: 600; gap: 10px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.login-buttons > .btn svg { flex: none; }
+/* Full-window sign-in and welcome screens: the Docs / Privacy / Terms links sit at the bottom of the window. */
+.landing, .gd-landing { position: relative; padding-bottom: 76px; }
+.landing-box > .legal-links:last-child, .gd-landing > .legal-links:last-child { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; }

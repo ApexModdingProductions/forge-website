@@ -6,7 +6,7 @@ import { getSession, logout, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
-import { accountMenu, addGoogle, isGoogleAccount } from '../account.js';
+import { accountMenu, addGoogle, isGoogleAccount, discordMark } from '../account.js';
 
 const app = document.getElementById('app');
 
@@ -46,8 +46,9 @@ function renderSignIn() {
     h('div.gd-hero-card',
       h('h1', 'Your wallet, your games.'),
       h('p', 'Play blackjack, slots, roulette, coinflip and dice, claim your rewards, shop, climb the leaderboard and enter giveaways. It\'s the same wallet you use in Discord.'),
-      addGoogle(h('div.login-buttons', h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(next)}` }, 'Sign in with Discord')), next),
-      h('p.small.muted', 'Your wallet is your Discord account, so playing needs Discord. Signed in with Google? Link Discord on your Forge account page.'),
+      // Wallets belong to Discord accounts: sign in with Discord only.
+      h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}` }, discordMark(), 'Sign in with Discord')),
+      h('p.small.muted', 'Your wallet is your Discord account, the same one you play with in Discord.'),
       h('p.small.muted', 'Forge only reads who you are (your name and picture).')),
     h('nav.legal-links', h('a', { href: siteUrl('main') }, 'Forge home'), h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'))));
 }

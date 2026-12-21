@@ -1,4 +1,4 @@
-// Sign in with Discord or Google, and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
+// Sign in (Discord everywhere; Forge Sync needs Google too), and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
 import { h, clear, icon, loading, toast, errorBox } from './ui.js';
 import { logout } from './api.js';
 import { siteUrl, hostKind } from './sites.js';
@@ -162,7 +162,7 @@ function accountCards(a) {
     t.billing && t.billing.canManageBilling ? h('a.small', { href: siteUrl('sync', '#/sync#myplan') }, 'Receipts, card and cancelling: Manage billing') : null);
   const planCard = h('div.card',
     h('h2', 'Plan and storage'),
-    a.needsGoogle ? h('div.notice', h('strong', 'Forge Sync needs Google. '), 'Link a Google account under Sign-in methods below to get your own storage, teams and the Forge Sync app. Links and passcodes people share with you work without it.') : null,
+    a.needsGoogle ? h('div.notice', h('strong', a.needsDiscord ? 'Forge Sync needs Discord too. ' : 'Forge Sync needs Google. '), `Forge Sync needs both Discord and Google on your Forge account. Link ${a.needsDiscord ? 'Discord' : 'Google'} under Sign-in methods below to get your own storage, teams and the Forge Sync app. Links and passcodes people share with you work without it.`) : null,
     usageBar('Your own space (your folders and Forge Sync backups)', a.personal.usedBytes, a.personal.quotaMB ? a.personal.quotaMB * 1048576 : 0),
     owned.length ? h('div.acct-teams', owned.map(teamCard))
       : h('p.muted', 'You have no team yet. Open the Forge Sync app and sign in to make one, or accept an invite from a team owner.'),
@@ -204,7 +204,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
       h('div.grow', h('strong', 'Discord'), h('div.small.muted', m.discord ? `Linked: ${m.discord.username || m.discord.name}` : 'Not linked')),
       m.discord
         ? (m.canUnlinkDiscord ? h('button.btn.ghost.sm', { type: 'button', onclick: async (e) => {
-          if (!confirm(`Unlink Discord (${m.discord.username || m.discord.name})?\n\nThis account then signs in with Google only (${m.google.email}). Its teams, plans, files and AI Fusion chats stay with it, under a new Forge ID.\n\nThe Discord bots and server dashboards need Discord, so they won't be on this account until you link Discord again. Signing in with Discord later opens a separate, empty account.`)) return;
+          if (!confirm(`Unlink Discord (${m.discord.username || m.discord.name})?\n\nThis account then signs in with Google only (${m.google.email}). Its teams, plans, files and AI Fusion chats stay with it, under a new Forge ID.\n\nForge Sync needs both Discord and Google, and the Discord bots need Discord, so neither works on this account until you link a Discord account again. Signing in with Discord later opens a separate, empty account.`)) return;
           e.target.disabled = true;
           try { await post('/api/account/unlink', { which: 'discord' }); toast('Discord unlinked'); location.reload(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
         } }, 'Unlink') : h('span.badge.ok', 'Linked'))
@@ -216,7 +216,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
       h('div.grow', h('strong', 'Google'), h('div.small.muted', m.google ? `Linked: ${m.google.email}` : d.google ? 'Not linked' : 'Not available on this site yet')),
       m.google
         ? (m.canUnlinkGoogle ? h('button.btn.ghost.sm', { type: 'button', onclick: async (e) => {
-          if (!confirm(`Unlink ${m.google.email}? You will sign in with Discord only.`)) return;
+          if (!confirm(`Unlink ${m.google.email}?\n\nYou will sign in with Discord only. Forge Sync needs both Discord and Google, so Forge Sync stops working on this account until you link Google again. The Discord bots keep working.`)) return;
           e.target.disabled = true;
           try { d = await post('/api/account/unlink', { which: 'google' }); toast('Google unlinked'); draw(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
         } }, 'Unlink') : h('span.badge.ok', 'Linked'))
@@ -245,7 +245,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
         h('div.acct-methods', rows),
         m.discord && m.google ? h('p.small.muted', 'You can unlink either one. The other one then signs you in.')
           : h('p.small.muted', 'This is your only way to sign in, so it can\'t be unlinked. Link the other one first if you want to switch.'),
-        isGoogleAccount(u.id) ? h('p.small.muted', 'Signed in with Google only: Forge Sync, the Forge server and your plan all work. The Discord bots and Discord server tools need a Discord account: link Discord to use them.') : null),
+        isGoogleAccount(u.id) ? h('p.small.muted', 'Signed in with Google only. Link Discord to use Forge: the Discord bots need Discord, and Forge Sync needs both Discord and Google.') : null),
       browserCard,
       h('div.card', h('h2', 'Help and legal'),
         h('p.muted', { style: { marginTop: 0 } }, 'Questions about your plan, storage or account? Message the Forge team on Discord and include your Forge ID.'),
@@ -271,20 +271,23 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
   draw();
 }
 
-/** #/signin?next=/#/sync : choose Discord or Google, then back to where they were. */
+/** #/signin?next=... : Discord, plus Google on sync.forgedashboard.org (Forge Sync needs both), then back to where they were. */
 export function renderSignIn(app, { query, legalLinks } = {}) {
   const want = String((query && query.get('next')) || '/#/');
   const next = /^\/(games)?#\/[\w\/-]{0,200}$/.test(want) ? want : '/#/';
   // ?add=1: adding another account (the one you're using stays signed in; switch from your picture).
   const adding = Boolean(query && query.get('add'));
+  const sync = hostKind() === 'sync';
   document.title = adding ? 'Add another account · Forge' : 'Sign in · Forge';
   clear(app, h('main.landing', h('div.landing-box',
     h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge logo', width: 120, height: 120 }),
     h('h1', adding ? 'Add another account' : 'Sign in to Forge'),
     h('p.muted', adding ? 'Sign in with the other account. You stay signed in to this one too, and can switch between them from your picture at the top of any page.'
-      : 'Use Discord or Google. If you have both, link them later on your Account page so either one opens the same account.'),
-    hostKind() === 'bots' ? h('p.small', 'Setting up the bots on your servers needs Discord. Signed in with Google? Link Discord on your Account page.') : null,
-    addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}${adding ? '&switch=1' : ''}` }, discordMark(), adding ? 'Add a Discord account' : 'Sign in with Discord')), next, adding ? { label: 'Add a Google account' } : undefined),
-    h('p.small.muted', 'Forge only reads who you are (name, picture, and email for Google). Never your password or messages.'),
+      : sync ? 'Forge Sync needs both Discord and Google on your Forge account. Sign in with either one, then link the other on your Account page.'
+      : 'Sign in with your Discord account.'),
+    // The Discord bots and games: Discord only. Forge Sync: Discord or Google (it needs both linked).
+    (sync ? (box) => addGoogle(box, next, adding ? { label: 'Add a Google account' } : undefined) : (box) => box)(
+      h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}${adding ? '&switch=1' : ''}` }, discordMark(), adding ? 'Add a Discord account' : 'Sign in with Discord'))),
+    h('p.small.muted', sync ? 'Forge only reads who you are (name, picture, and email for Google). Never your password or messages.' : 'Forge only reads who you are (your Discord name and picture). Never your password or messages.'),
     legalLinks ? legalLinks() : null)));
 }

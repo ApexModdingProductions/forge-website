@@ -1,7 +1,7 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
 import { filesApi, state } from './api.js';
 import { siteUrl } from './sites.js';
-import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu } from './account.js';
+import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu, discordMark } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
@@ -128,10 +128,11 @@ function signIn(body, status, done) {
   const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
   const blocks = [];
   if (status.needsGoogle && !status.blocked) {
-    blocks.push(h('div.card.passcode', h('h2', 'Link Google to use Forge Sync'),
-      h('p', 'Forge Sync (your own storage, teams and the desktop app) needs a Google account linked to your Forge account. It takes a few seconds, and you keep signing in with Discord as before.'),
+    const what = status.needsDiscord ? 'Discord' : 'Google';
+    blocks.push(h('div.card.passcode', h('h2', `Link ${what} to use Forge Sync`),
+      h('p', `Forge Sync (your own storage, teams and the desktop app) needs both Discord and Google linked to your Forge account. You have ${status.needsDiscord ? 'Google' : 'Discord'}; link ${what} and you're set. It takes a few seconds.`),
       h('p.muted', 'You can still open and download anything someone shares with you by link or passcode.'),
-      h('a.btn.primary', { href: '#/account' }, 'Link Google on your Account page')));
+      h('a.btn.primary', { href: '#/account' }, `Link ${what} on your Account page`)));
   } else if (status.blocked) {
     blocks.push(h('div.card.passcode', h('h2', 'Your account is suspended'), h('p', 'You can not use Forge Sync or the Forge server while it is suspended.'), h('a.btn', { href: '#/account' }, 'See why on your Account page')));
   } else if (status.canCreate) {
@@ -142,8 +143,8 @@ function signIn(body, status, done) {
       h('p.muted', `Send the owner your Forge ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
   } else {
     blocks.push(h('div.card.passcode', h('h2', 'Sign in'),
-      h('p.muted', 'Sign in with the Discord or Google account you were added with.'),
-      addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: here }, 'Sign in with Discord')), decodeURIComponent(here.split('next=')[1] || '%2F%23%2Ffiles'))));
+      h('p.muted', 'Forge Sync needs both Discord and Google on your Forge account. Sign in with either one.'),
+      addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: here }, discordMark(), 'Sign in with Discord')), decodeURIComponent(here.split('next=')[1] || '%2F%23%2Ffiles'))));
   }
   if (status.passcode) blocks.push(passcodeCard(status, done));
   clear(body, h('div.passcode-wrap.stack', blocks));
@@ -186,7 +187,7 @@ function createCard(status, done) {
 function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
-    status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, 'link Google on your Account page'), '.') : null,
+    status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, status.needsDiscord ? 'link Discord on your Account page' : 'link Google on your Account page'), ' (Forge Sync needs both).') : null,
     h('div.page-head', h('div', h('h1', status.user ? `Welcome back, ${status.user.name}` : 'Shared folders'), h('p', 'Your folders and the ones shared with you. Open one to browse, download from or upload to it.'))),
     h('h2.fs-h2', 'Folders'),
     h('div.servers.fs-grid', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
@@ -918,7 +919,7 @@ function plansCard() {
 }
 
 // ---------- Forge Sync: the sales page (sync.forgedashboard.org, and #/sync on the main site) ----------
-const SIGN_IN = () => '/#/signin?next=' + encodeURIComponent('/#/sync'); // Discord or Google
+const SIGN_IN = () => '/#/signin?next=' + encodeURIComponent('/#/sync'); // Discord or Google (Forge Sync needs both linked)
 const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storage: { gb: 50, month: 5 }, fusion: { month: 4 }, promo: { signup: null, card: { tier: 'starter', days: 7 } }, yearlyOff: 20,
   tiers: [{ id: 'starter', name: 'Starter', seats: 15, storageGB: 50, month: 5, year: 48, fusion: false },
@@ -965,7 +966,7 @@ export async function renderSales(app, ctx) {
           h('p', 'Video teams run into the same wall, only heavier. There is one project file that only one editor should touch at a time, gigabytes of footage, and caches and previews that should never leave the PC that made them.'),
           h('p', 'So we built the tool we wanted ourselves. It is fast, it understands big files, and it lets one person edit a file at a time when that matters. It also never quietly throws anyone\'s work away. If two people really did change the same file, both versions are kept, side by side, with names on them.')),
         h('ul.sp-checks',
-          ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model or timeline', 'Video caches, previews and auto-saves left out for you', 'Nothing is ever silently overwritten', 'Your team signs in with Discord or Google', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
+          ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model or timeline', 'Video caches, previews and auto-saves left out for you', 'Nothing is ever silently overwritten', 'Your team signs in with Discord and Google', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
 
     h('section.sp-section#features',
       h('div.sl-eyebrow', 'FEATURES'),
@@ -995,7 +996,7 @@ export async function renderSales(app, ctx) {
       h('div.sl-eyebrow', 'GETTING STARTED'),
       h('h2', 'Up and running in about five minutes'),
       h('div.sp-steps',
-        step(1, 'Download and sign in', 'Install the app and sign in with Discord or Google. Connect GitHub too if you want your projects in your own repositories.'),
+        step(1, 'Download and sign in', 'Install the app and sign in. Forge Sync needs Discord and Google linked to your Forge account. Connect GitHub too if you want your projects in your own repositories.'),
         step(2, 'Make your team', 'Name your team and invite people by Forge ID, Discord ID or email address. Add a project folder and everyone on the team gets it.'),
         step(3, 'Pick a plan when you need it', 'Start free. When your team grows, choose a plan below. It switches on for your team by itself a few seconds after you pay. There are no license keys to copy and paste.'))),
 

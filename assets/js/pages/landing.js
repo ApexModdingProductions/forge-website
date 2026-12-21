@@ -4,7 +4,7 @@
 import { h, clear, icon } from '../ui.js';
 import { state } from '../api.js';
 import { discordButton, discordMark, accountMenu, withHomeUp } from '../account.js';
-import { BOTS, BOT_ORDER, botInfo } from '../botkit.js';
+import { BOTS, BOT_ORDER, botInfo, ownerButton } from '../botkit.js';
 import { siteUrl } from '../sites.js';
 import { KNOWN_BOTS, matchBots } from './replaces.js';
 
@@ -21,6 +21,7 @@ function topBar(brand, links, home = siteUrl('main')) {
   return h('header.sp-nav',
     withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), brand)),
     h('nav.sp-links', links),
+    ownerButton(),
     discordButton(),
     ...(u ? [h('a.btn.sm', { href: '#/home', title: 'Your dashboard' }, 'Dashboard'), accountMenu(u)]
       : [h('a.btn.sm.primary', { href: login('/#/home') }, 'Sign in')]));

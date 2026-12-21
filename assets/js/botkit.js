@@ -39,6 +39,18 @@ export async function isAnyOwner() {
   return infos.some(i => i?.isOwner);
 }
 
+/**
+ * The "Owner panel" button, top right on every page: hidden until we know you own a bot or have a Forge staff role.
+ * The check runs once per page load and is shared by every top bar. Elsewhere than the bots' pages it opens the
+ * Owner panel on bots.forgedashboard.org.
+ */
+let ownerCheck = null;
+export function ownerButton(href = siteUrl('bots', '#/owner')) {
+  const a = h('a.btn.sm.owner-link', { href, hidden: true, title: 'Owner panel', 'aria-label': 'Owner panel' }, icon('crown'), h('span.ol-text', 'Owner panel'));
+  if (state.user) (ownerCheck || (ownerCheck = isAnyOwner().catch(() => false))).then((yes) => { a.hidden = !yes; });
+  return a;
+}
+
 /** Home + the Utility / AI / Games switch: the same row at the top of every page. */
 function productSwitch(current) {
   return h('nav.product-switch', { 'aria-label': 'Where to go' },
@@ -54,10 +66,9 @@ function productSwitch(current) {
  */
 export function topnav(current, helpers) {
   const bot = BOTS[current] || null; // null on Home and the Owner panel
-  const owner = h('a.btn.sm.owner-link', { href: bot ? bot.owner : '#/owner', hidden: true }, icon('crown'), 'Owner panel');
+  const owner = ownerButton(bot ? bot.owner : '#/owner');
   const support = discordButton(); // always shown: the Forge server, or the bot's own Discord link when the owner set one
   const install = bot ? h('a.btn.sm.primary', { target: '_blank', rel: 'noopener', hidden: true }, `Install ${bot.name}`) : null;
-  isAnyOwner().then(yes => { owner.hidden = !yes; }).catch(() => {});
   botInfo(bot ? current : 'utility').then(info => {
     if (!info) return;
     if (/^https:\/\/(discord\.gg|(www\.)?discord\.com)\//.test(info.supportUrl || '')) support.href = info.supportUrl;
@@ -174,7 +185,8 @@ export function botShell(app, key, helpers, opts) {
       h('a.ab-bot', { href: b.list }, b.name), h('span.ab-sep', { 'aria-hidden': 'true' }, '›'),
       h('span.ab-guild', g.name), h('span.ab-sep.ab-page-sep', { 'aria-hidden': 'true' }, '›'), pageName),
     opts.topExtra ? h('div.ab-extra', opts.topExtra) : null,
-    productSwitch(key));
+    productSwitch(key),
+    ownerButton(b.owner));
   nav.addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });
   others.addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });
   add(shell, side, h('main.main', topbar, opts.notices || [], content), scrim);

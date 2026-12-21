@@ -3,6 +3,7 @@ import { filesApi, state } from './api.js';
 import { siteUrl } from './sites.js';
 import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu, discordMark, withHomeUp } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
+import { ownerButton } from './botkit.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
 function downloadSync(e) {
@@ -90,7 +91,7 @@ export async function render(app, ctx) {
       h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => side.classList.toggle('open') }, icon('menu')),
       // The logo goes to your folders (Forge Sync's home); the small button above it goes to the Forge home page.
       withHomeUp(h('a.brand', { href: '#/files', title: 'Your folders' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
-      h('div.fs-top-right', discordButton(), lockBtn, who)),
+      h('div.fs-top-right', ownerButton(), discordButton(), lockBtn, who)),
     h('div.fs-body', side,
       h('div.fs-main', body, ctx.legalLinks()))));
   side.addEventListener('click', (e) => { if (e.target.closest('a')) side.classList.remove('open'); });
@@ -691,7 +692,7 @@ export async function renderLink(app, ctx) {
   clear(app, h('main.fs-shell.fs-link',
     h('header.fs-top',
       withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
-      h('div.fs-top-right', discordButton(), h('a.btn.sm', { href: '#/sync' }, 'What is Forge Sync?'))),
+      h('div.fs-top-right', ownerButton(), discordButton(), h('a.btn.sm', { href: '#/sync' }, 'What is Forge Sync?'))),
     h('div.fs-main', h('div.fs-page', body), ctx.legalLinks())));
   let info;
   try { info = await filesApi('linkinfo', { token }); } catch (err) {
@@ -945,7 +946,7 @@ export async function renderSales(app, ctx) {
       withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync')),
       h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
-      discordButton(), userBox),
+      ownerButton(), discordButton(), userBox),
 
     h('section.sp-hero',
       h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),

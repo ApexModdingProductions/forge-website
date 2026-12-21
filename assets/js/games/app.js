@@ -6,6 +6,7 @@ import { getSession, logout, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
+import { ownerButton } from '../botkit.js';
 import { accountMenu, addGoogle, isGoogleAccount, discordMark, withHomeUp } from '../account.js';
 
 const app = document.getElementById('app');
@@ -61,7 +62,7 @@ async function renderServers() {
   document.title = 'Forge Games Dashboard';
   const body = h('div', loading('Finding your servers…'));
   clear(app, h('div.gd',
-    h('header.gd-top', brand(), h('div.gd-top-right', h('a.btn.ghost.sm', { href: siteUrl('main') }, icon('home'), 'Forge home'), userMenu())),
+    h('header.gd-top', brand(), h('div.gd-top-right', ownerButton(), h('a.btn.ghost.sm', { href: siteUrl('main') }, icon('home'), 'Forge home'), userMenu())),
     h('main.gd-main', h('h1', 'Choose a server'), h('p.muted', 'Each server has its own wallet.'), body)));
   if (isGoogleAccount(state.user && state.user.id)) {
     // Signed in with Google only: wallets belong to Discord accounts.
@@ -105,7 +106,7 @@ function buildShell() {
       h('div.gd-wallet', { title: 'Your wallet' },
         h('div', h('small', 'Cash'), cash),
         on('featBank') ? h('div', h('small', 'Bank'), bank) : null),
-      h('div.gd-top-right', manage, userMenu())),
+      h('div.gd-top-right', ownerButton(), manage, userMenu())),
     tabs,
     h('main.gd-main', notices, content)));
   shell = { guildId: g.id, content, tabs };

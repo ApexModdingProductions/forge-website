@@ -1596,3 +1596,6 @@ a.g-tile { text-decoration: none; }
 .home-up { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 5px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 650; line-height: 16px; color: var(--text-3); text-decoration: none; white-space: nowrap; }
 .home-up svg { width: 11px; height: 11px; }
 .home-up:hover { color: var(--text); border-color: var(--accent); }
+/* The Owner panel button: just the crown on phones, so the top bar never wraps. */
+.brand-stack .brand, .brand-stack .gd-brand { white-space: nowrap; }
+@media (max-width: 640px) { .owner-link .ol-text { display: none; } .owner-link { padding-left: 9px; padding-right: 9px; } }

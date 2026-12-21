@@ -3,14 +3,15 @@
 // Both are public: they tell people what Forge is and send them to the right place.
 import { h, clear, icon } from '../ui.js';
 import { state } from '../api.js';
-import { discordButton, discordMark } from '../account.js';
+import { discordButton, discordMark, accountMenu } from '../account.js';
 import { BOTS, BOT_ORDER, botInfo } from '../botkit.js';
 import { siteUrl } from '../sites.js';
 import { KNOWN_BOTS, matchBots } from './replaces.js';
 
 // The checker page, on the bots site once its address is live.
 const REPLACE_URL = () => siteUrl('bots', '#/replace');
-const login = (next) => `/auth/login?next=${encodeURIComponent(next)}`;
+// Sign in with Discord or Google (the sign-in page offers both), then back to `next`.
+const login = (next) => `#/signin?next=${encodeURIComponent(next)}`;
 const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const checks = (list) => h('ul.wl-list', list.map((t) => h('li', icon('check'), h('span', t))));
 
@@ -21,8 +22,8 @@ function topBar(brand, links, home = siteUrl('main')) {
     h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), brand),
     h('nav.sp-links', links),
     discordButton(),
-    u ? h('a.btn.sm', { href: '#/home', title: 'Your dashboard' }, u.avatar ? h('img.wl-av', { src: u.avatar, alt: '' }) : icon('user'), 'Dashboard')
-      : h('a.btn.sm.primary', { href: login('/#/home') }, 'Sign in'));
+    ...(u ? [h('a.btn.sm', { href: '#/home', title: 'Your dashboard' }, 'Dashboard'), accountMenu(u)]
+      : [h('a.btn.sm.primary', { href: login('/#/home') }, 'Sign in')]));
 }
 
 // ---------- forgedashboard.org: what Forge is ----------
@@ -140,7 +141,7 @@ export function renderBotsLanding(app, { legalLinks }) {
       h('h1', 'Three bots. Everything your server needs.'),
       h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
       h('div.wl-cta',
-        h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'),
+        h('a.btn.primary.big', { href: open }, u ? discordMark(18) : icon('user'), u ? 'Open your servers' : 'Sign in to get started'),
         h('a.btn.big', { href: REPLACE_URL() }, icon('search'), 'What can it replace?'))),
     h('div.wl-botcards', BOT_ORDER.map((k) => h('a.wl-botcard', { href: '#' + k, onclick: jump(k) }, h('span.wl-ic', icon(BOTS[k].icon)), h('b', BOTS[k].name), h('span', BOT_PAGES[k].tag)))),
     BOT_ORDER.map(botSection),
@@ -151,7 +152,7 @@ export function renderBotsLanding(app, { legalLinks }) {
       h('div.wl-cta', h('a.btn.primary.big', { href: REPLACE_URL() }, icon('search'), 'Check your bots'))),
     h('section.sp-final',
       h('h2', 'Set it up in a few minutes'),
-      h('div.wl-cta', h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
+      h('div.wl-cta', h('a.btn.primary.big', { href: open }, u ? discordMark(18) : icon('user'), u ? 'Open your servers' : 'Sign in to get started'), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
     legalLinks()));
 }
 
@@ -212,7 +213,7 @@ export function renderReplace(app, { legalLinks }) {
         result)),
     h('section.sp-final',
       h('h2', 'Ready to clean up?'),
-      h('div.wl-cta', h('a.btn.primary.big', { href: open }, discordMark(18), u ? 'Open your servers' : 'Sign in with Discord'), h('a.btn.big', { href: siteUrl('bots') }, 'See all the bots'))),
+      h('div.wl-cta', h('a.btn.primary.big', { href: open }, u ? discordMark(18) : icon('user'), u ? 'Open your servers' : 'Sign in to get started'), h('a.btn.big', { href: siteUrl('bots') }, 'See all the bots'))),
     legalLinks()));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) check(); });
   check();

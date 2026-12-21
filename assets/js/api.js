@@ -26,8 +26,11 @@ export async function getSession() {
   }
 }
 
-export async function logout() {
-  await request('/auth/logout', { method: 'POST', body: '{}' });
+/** Signs out of this account (another account remembered on this browser takes over, if any), or of all of them.
+ *  Returns the name of the account now in use, or null when signed out. */
+export async function logout(all = false) {
+  const r = await request('/auth/logout', { method: 'POST', body: JSON.stringify({ all }) });
+  return r.switched || null;
 }
 
 /** Call a bot action. guildId is added automatically when a server is open. */

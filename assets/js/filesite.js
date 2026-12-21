@@ -1,6 +1,6 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
-import { filesApi } from './api.js';
-import { addGoogle, googleButton, isGoogleAccount, discordButton } from './account.js';
+import { filesApi, state } from './api.js';
+import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
@@ -82,7 +82,7 @@ export async function render(app, ctx) {
   document.title = 'Forge Sync · Forge';
   const body = h('div', loading('Checking…'));
   const lockBtn = h('button.btn.ghost.sm', { type: 'button', hidden: true }, icon('lock'), 'Lock');
-  const who = h('span.small.muted', { hidden: true });
+  const who = h('span', { hidden: true });
   clear(app, h('main.center-page.wide',
     h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
       h('div.row', { style: { justifyContent: 'flex-end' } }, who, discordButton(), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
@@ -102,7 +102,7 @@ export async function render(app, ctx) {
   if (status.via === 'passcode') {
     lockBtn.hidden = false;
     lockBtn.onclick = async () => { try { await filesApi('lock'); } catch {} render(app, ctx); };
-  } else if (status.user) { who.textContent = status.user.name; who.hidden = false; }
+  } else if (status.user) { clear(who, accountMenu(state.user || status.user)); who.hidden = false; }
   const relock = () => { toast('Your access ran out. Sign in or enter the passcode again.', 'error'); render(app, ctx); };
   const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
   let share = status.shares.find(s => s.id === shareId);
@@ -983,7 +983,7 @@ export async function renderSales(app, ctx) {
   try { status = await filesApi('status'); } catch {}
   const user = status && status.user;
   const ready = Boolean(user && status.unlocked && status.via === 'discord'); // signed in and set up: can buy here
-  if (user) clear(userBox, h('a.small.muted', { href: '#/account', title: 'Your account: Discord and Google sign-in' }, user.name), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
+  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
   else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
   let c = FALLBACK;
   try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}

@@ -1490,3 +1490,25 @@ a.g-tile { text-decoration: none; }
   .wl-botcards { grid-template-columns: 1fr; }
   .wl-bot-head .wl-actions { margin-left: 0; width: 100%; }
 }
+
+/* ---------- Account menu: your picture, switch accounts, add one, sign out (2026-12-21) ---------- */
+.acct-menu { position: relative; display: inline-flex; }
+.acct-btn { display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; max-width: 220px; }
+.acct-btn:hover, .acct-btn[aria-expanded="true"] { background: var(--surface); border-color: var(--text-3); }
+.acct-btn svg { width: 14px; height: 14px; flex: none; color: var(--text-3); }
+.acct-btn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-av { border-radius: 50%; flex: none; object-fit: cover; }
+.acct-av.none { display: inline-grid; place-items: center; background: var(--surface-2, #ffffff14); color: var(--text-3); }
+.acct-av.none svg { width: 60%; height: 60%; }
+.acct-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; width: 280px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px #0008; }
+.acct-pop-head { display: flex; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.acct-pop-head strong { display: block; }
+.acct-pop-head .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.acct-pop-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.acct-pop-item:hover, .acct-pop-item:focus-visible { background: var(--surface); }
+.acct-pop-item > svg { width: 16px; height: 16px; flex: none; color: var(--text-3); }
+.acct-pop-acct > span { display: grid; min-width: 0; }
+.acct-pop-acct > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-pop-label { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.acct-pop-sep { height: 1px; background: var(--line); margin: 6px 4px; }
+@media (max-width: 600px) { .acct-btn-name { display: none; } .acct-pop { width: min(280px, calc(100vw - 24px)); } }

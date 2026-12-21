@@ -1,7 +1,7 @@
 // Sign in with Discord or Google, and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
 import { h, clear, icon, loading, toast, errorBox } from './ui.js';
 import { logout } from './api.js';
-import { siteUrl } from './sites.js';
+import { siteUrl, hostKind } from './sites.js';
 
 let googleReady = null; // does the website have Google sign-in set up?
 /** True when "Sign in with Google" works on this site. */
@@ -55,6 +55,66 @@ export function googleButton(next, { big = true, label = 'Sign in with Google' }
 export function addGoogle(box, next, opts) {
   googleOn().then((on) => { if (on) box.append(googleButton(next, opts)); });
   return box;
+}
+
+// ---------- the account menu (your picture, top right on every page): switch accounts, add one, sign out ----------
+const acctApi = async (what, body = {}) => {
+  const r = await fetch(`/api/account/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forge': '1' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+  return j;
+};
+const avatarOf = (u, size) => (u.avatar
+  ? h('img.acct-av', { src: u.avatar, alt: '', width: size, height: size })
+  : h('span.acct-av.none', { style: { width: size + 'px', height: size + 'px' } }, icon('user')));
+/** Where to land after switching or signing out: this address's own home. */
+function homeHere() {
+  if (/^\/games/.test(location.pathname)) return '/games#/';
+  return hostKind() === 'sync' ? '/#/files' : '/#/home';
+}
+/** After a switch or sign-out: reload on this address's home, so nothing from the other account stays on screen. */
+function reloadHome() {
+  const t = new URL(homeHere(), location.href);
+  if (t.pathname === location.pathname) { history.replaceState(null, '', t.pathname + t.hash); location.reload(); } else location.href = t.href;
+}
+export async function switchAccount(key) { await acctApi('switch', { key }); reloadHome(); }
+export async function signOut(all = false) { let now = null; try { now = await logout(all); } catch {} if (now) toast(`Signed in as ${now}`); reloadHome(); }
+/** The sign-in page for adding another account, coming back here afterwards. */
+export const addAccountUrl = () => `/#/signin?add=1&next=${encodeURIComponent(homeHere())}`;
+
+/** Your picture and name; click for your account, your other accounts on this browser, adding one, and signing out. */
+export function accountMenu(user) {
+  const panel = h('div.acct-pop', { role: 'menu', hidden: true });
+  const btn = h('button.acct-btn', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Your account' },
+    avatarOf(user, 28), h('span.acct-btn-name', user.name), icon('down'));
+  const wrap = h('div.acct-menu', btn, panel);
+  const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); document.removeEventListener('keydown', esc); };
+  const outside = (e) => { if (!wrap.contains(e.target)) close(); };
+  const esc = (e) => { if (e.key === 'Escape') { close(); btn.focus(); } };
+  const fill = async () => {
+    clear(panel, h('div.acct-pop-head', avatarOf(user, 40), h('div', h('strong', user.name), h('div.small.muted', user.email || (isGoogleAccount(user.id) ? 'Google account' : user.username ? '@' + user.username : 'Discord account')))),
+      h('a.acct-pop-item', { href: '#/account', role: 'menuitem', onclick: close }, icon('user'), 'Your account'),
+      h('div.acct-pop-list', h('div.small.muted', { style: { padding: '6px 12px' } }, 'Loading your accounts…')));
+    let list = [];
+    try { list = (await acctApi('accounts')).accounts || []; } catch {}
+    const others = list.filter((a) => !a.current);
+    clear(panel.querySelector('.acct-pop-list'),
+      others.length ? h('div.acct-pop-label', 'Switch to') : null,
+      others.map((a) => h('button.acct-pop-item.acct-pop-acct', { type: 'button', role: 'menuitem', onclick: async () => {
+        try { await switchAccount(a.key); } catch (err) { toast(err.message, 'error'); }
+      } }, avatarOf(a, 28), h('span', h('span', a.name), h('span.small.muted', a.detail)))),
+      h('a.acct-pop-item', { href: addAccountUrl(), role: 'menuitem' }, icon('plus'), 'Add another account'),
+      h('div.acct-pop-sep'),
+      h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(false) }, icon('logout'), others.length ? `Sign out of ${user.name}` : 'Sign out'),
+      others.length ? h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(true) }, icon('logout'), 'Sign out of all accounts') : null);
+  };
+  btn.onclick = () => {
+    if (!panel.hidden) return close();
+    panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', outside, true); document.addEventListener('keydown', esc);
+    fill();
+  };
+  return wrap;
 }
 
 const post = async (url, body = {}) => {
@@ -142,7 +202,12 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
     rows.push(h('div.acct-method',
       h('span.acct-ic.discord', discordMark(22)),
       h('div.grow', h('strong', 'Discord'), h('div.small.muted', m.discord ? `Linked: ${m.discord.username || m.discord.name}` : 'Not linked')),
-      m.discord ? h('span.badge.ok', 'Linked')
+      m.discord
+        ? (m.canUnlinkDiscord ? h('button.btn.ghost.sm', { type: 'button', onclick: async (e) => {
+          if (!confirm(`Unlink Discord (${m.discord.username || m.discord.name})?\n\nThis account then signs in with Google only (${m.google.email}). Its teams, plans, files and AI Fusion chats stay with it, under a new Forge ID.\n\nThe Discord bots and server dashboards need Discord, so they won't be on this account until you link Discord again. Signing in with Discord later opens a separate, empty account.`)) return;
+          e.target.disabled = true;
+          try { await post('/api/account/unlink', { which: 'discord' }); toast('Discord unlinked'); location.reload(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
+        } }, 'Unlink') : h('span.badge.ok', 'Linked'))
         : h('button.btn.primary.sm', { type: 'button', onclick: () => {
           if (confirm('Link a Discord account?\n\nYour Forge account becomes that Discord account. Your teams, plans, files and AI Fusion chats come with it, and you can sign in with Discord or Google afterwards.')) location.href = '/auth/login?link=1&switch=1&next=' + encodeURIComponent('/#/account');
         } }, 'Link Discord')));
@@ -153,7 +218,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
         ? (m.canUnlinkGoogle ? h('button.btn.ghost.sm', { type: 'button', onclick: async (e) => {
           if (!confirm(`Unlink ${m.google.email}? You will sign in with Discord only.`)) return;
           e.target.disabled = true;
-          try { d = await post('/api/account/unlink'); toast('Google unlinked'); draw(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
+          try { d = await post('/api/account/unlink', { which: 'google' }); toast('Google unlinked'); draw(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
         } }, 'Unlink') : h('span.badge.ok', 'Linked'))
         : d.google ? h('a.btn.primary.sm', { href: '/auth/google/login?link=1&next=' + encodeURIComponent('/#/account') }, 'Link Google') : null);
     rows.push(gRow);
@@ -178,12 +243,31 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
       h('div.card', h('h2', 'Sign-in methods'),
         h('p.muted', 'Sign in with Discord, Google, or both. Linking means either one opens the same account, with the same teams, plans and files.'),
         h('div.acct-methods', rows),
+        m.discord && m.google ? h('p.small.muted', 'You can unlink either one. The other one then signs you in.')
+          : h('p.small.muted', 'This is your only way to sign in, so it can\'t be unlinked. Link the other one first if you want to switch.'),
         isGoogleAccount(u.id) ? h('p.small.muted', 'Signed in with Google only: Forge Sync, the Forge server and your plan all work. The Discord bots and Discord server tools need a Discord account: link Discord to use them.') : null),
+      browserCard,
       h('div.card', h('h2', 'Help and legal'),
         h('p.muted', { style: { marginTop: 0 } }, 'Questions about your plan, storage or account? Message the Forge team on Discord and include your Forge ID.'),
         h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, h('a.btn.sm', { href: '/terms' }, 'Terms of Service'), h('a.btn.sm', { href: '/privacy' }, 'Privacy Policy'), h('a.btn.sm', { href: siteUrl('sync', '#/sync#pricing') }, 'Plans and pricing'),
-          h('button.btn.sm', { type: 'button', onclick: async () => { try { await logout(); } catch {} location.href = '/'; } }, icon('logout'), 'Sign out'))));
+          h('button.btn.sm', { type: 'button', onclick: () => signOut(false) }, icon('logout'), 'Sign out'))));
   };
+  // Accounts on this browser: switch in one click, sign one out, or add another.
+  const browserCard = h('div.card', h('h2', 'Accounts on this browser'), h('p.muted', 'Signed in to more than one Forge account? Switch between them here or from your picture at the top of any page.'));
+  const browserList = h('div.acct-methods');
+  browserCard.append(browserList, h('div.row', { style: { gap: '8px', marginTop: '12px', flexWrap: 'wrap' } },
+    h('a.btn.sm', { href: addAccountUrl() }, icon('plus'), 'Add another account')));
+  acctApi('accounts').then(({ accounts = [] }) => {
+    clear(browserList, accounts.map((a) => h('div.acct-method',
+      avatarOf(a, 40),
+      h('div.grow', h('strong', a.name), h('div.small.muted', a.detail)),
+      a.current ? h('span.badge.ok', 'Using now') : h('div.row', { style: { gap: '6px' } },
+        h('button.btn.primary.sm', { type: 'button', onclick: async (e) => { e.target.disabled = true; try { await switchAccount(a.key); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); } } }, 'Switch'),
+        h('button.btn.ghost.sm', { type: 'button', title: 'Sign this account out of this browser', onclick: async (e) => {
+          e.target.disabled = true;
+          try { await acctApi('forget', { key: a.key }); e.target.closest('.acct-method').remove(); toast(`${a.name} signed out`); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
+        } }, 'Sign out')))));
+  }).catch(() => {});
   draw();
 }
 
@@ -191,12 +275,16 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
 export function renderSignIn(app, { query, legalLinks } = {}) {
   const want = String((query && query.get('next')) || '/#/');
   const next = /^\/(games)?#\/[\w\/-]{0,200}$/.test(want) ? want : '/#/';
-  document.title = 'Sign in · Forge';
+  // ?add=1: adding another account (the one you're using stays signed in; switch from your picture).
+  const adding = Boolean(query && query.get('add'));
+  document.title = adding ? 'Add another account · Forge' : 'Sign in · Forge';
   clear(app, h('main.landing', h('div.landing-box',
     h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge logo', width: 120, height: 120 }),
-    h('h1', 'Sign in to Forge'),
-    h('p.muted', 'Use Discord or Google. If you have both, link them later on your Account page so either one opens the same account.'),
-    addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}` }, discordMark(), 'Sign in with Discord')), next),
+    h('h1', adding ? 'Add another account' : 'Sign in to Forge'),
+    h('p.muted', adding ? 'Sign in with the other account. You stay signed in to this one too, and can switch between them from your picture at the top of any page.'
+      : 'Use Discord or Google. If you have both, link them later on your Account page so either one opens the same account.'),
+    hostKind() === 'bots' ? h('p.small', 'Setting up the bots on your servers needs Discord. Signed in with Google? Link Discord on your Account page.') : null,
+    addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}${adding ? '&switch=1' : ''}` }, discordMark(), adding ? 'Add a Discord account' : 'Sign in with Discord')), next, adding ? { label: 'Add a Google account' } : undefined),
     h('p.small.muted', 'Forge only reads who you are (name, picture, and email for Google). Never your password or messages.'),
     legalLinks ? legalLinks() : null)));
 }

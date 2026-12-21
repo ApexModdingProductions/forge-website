@@ -6,6 +6,7 @@ import { getSession, logout, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
+import { accountMenu, addGoogle, isGoogleAccount } from '../account.js';
 
 const app = document.getElementById('app');
 
@@ -30,12 +31,10 @@ function brand() {
     h('span', h('strong', 'Forge Games'), h('small', 'Dashboard')));
 }
 
+// Your picture: your account, switching accounts, adding one, signing out (the same menu as the rest of Forge).
 function userMenu() {
   if (!state.user) return null;
-  return h('div.gd-user',
-    h('img', { src: state.user.avatar, alt: '', width: 30, height: 30 }),
-    h('span.gd-user-name', state.user.name),
-    h('button.btn.ghost.sm', { type: 'button', title: 'Log out', onclick: async () => { try { await logout(); } catch {} location.href = '/games'; } }, icon('logout')));
+  return accountMenu(state.user);
 }
 
 // ---------- signed out ----------
@@ -47,8 +46,9 @@ function renderSignIn() {
     h('div.gd-hero-card',
       h('h1', 'Your wallet, your games.'),
       h('p', 'Play blackjack, slots, roulette, coinflip and dice, claim your rewards, shop, climb the leaderboard and enter giveaways. It\'s the same wallet you use in Discord.'),
-      h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(next)}` }, 'Sign in with Discord'),
-      h('p.small.muted', 'Forge only reads who you are (your Discord name and picture).')),
+      addGoogle(h('div.login-buttons', h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(next)}` }, 'Sign in with Discord')), next),
+      h('p.small.muted', 'Your wallet is your Discord account, so playing needs Discord. Signed in with Google? Link Discord on your Forge account page.'),
+      h('p.small.muted', 'Forge only reads who you are (your name and picture).')),
     h('nav.legal-links', h('a', { href: siteUrl('main') }, 'Forge home'), h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'))));
 }
 
@@ -62,6 +62,12 @@ async function renderServers() {
   clear(app, h('div.gd',
     h('header.gd-top', brand(), h('div.gd-top-right', h('a.btn.ghost.sm', { href: siteUrl('main') }, icon('home'), 'Forge home'), userMenu())),
     h('main.gd-main', h('h1', 'Choose a server'), h('p.muted', 'Each server has its own wallet.'), body)));
+  if (isGoogleAccount(state.user && state.user.id)) {
+    // Signed in with Google only: wallets belong to Discord accounts.
+    clear(body, h('div.card.empty', h('h3', 'Link Discord to play'), h('p', 'Your wallet and games are tied to your Discord account. Link Discord to your Forge account, then come back.'),
+      h('a.btn.primary', { href: siteUrl('main', '#/account') }, 'Link Discord')));
+    return;
+  }
   try {
     const guilds = (await gamesBot('me.guilds', { guildId: null })).filter(g => g.member);
     if (!guilds.length) {

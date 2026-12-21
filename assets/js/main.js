@@ -1,5 +1,5 @@
 import { getSession, logout, bot, state, loadMeta } from './api.js';
-import { addGoogle, renderAccount, renderSignIn } from './account.js';
+import { addGoogle, renderAccount, renderSignIn, accountMenu, signOut, isGoogleAccount } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
 import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent, isAnyOwner } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
@@ -103,6 +103,10 @@ function renderDiscord() {
     topnav('home'),
     hostKind() === 'bots' ? null : crumbs('Discord bots'),
     h('div.page-head', h('div', h('h1', hostKind() === 'bots' ? `Welcome back, ${state.user.name}` : 'Discord bots'), h('p', 'Pick a bot to set it up on your servers.'))),
+    // Signed in with Google only: the bots work with Discord servers, so they need Discord linked first.
+    isGoogleAccount(state.user.id) ? h('div.notice.warn', h('strong', 'Link Discord to set up the bots. '),
+      'You\'re signed in with Google. The bots work on Discord servers, so they need your Discord account. ',
+      h('a', { href: '#/account' }, 'Link Discord on your Account page')) : null,
     productCards(true),
     legalLinks()));
 }
@@ -133,9 +137,10 @@ function renderLanding(query) {
       h('div.landing-box',
         h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
         h('h1', 'Forge bots'),
-        h('p', 'Sign in with Discord to set up Forge, Forge AI and Forge Games on your servers.'),
+        h('p', 'Sign in to set up Forge, Forge AI and Forge Games on your servers.'),
         msg ? h('div.notice.warn', msg) : null,
-        h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')),
+        addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')), want),
+        h('p.small.muted', 'Setting up the bots on your servers needs Discord. Signed in with Google? Link Discord on your Account page.'),
         h('p.small', h('a', { href: '#/bots' }, 'What the bots do'), ' · ', h('a', { href: '#/replace' }, 'Which of your bots can Forge replace?')),
         h('div.points.small',
           h('div', 'Forge only reads who you are (your Discord name and picture), never your password or messages.'),
@@ -186,20 +191,13 @@ function legalLinks() {
     h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'));
 }
 
+// Your picture, top right: your account, switching accounts, adding one, signing out (account.js).
 function userBadge() {
-  const u = state.user;
-  return h('div.row',
-    h('img', { src: u.avatar, alt: '', width: 30, height: 30, style: { borderRadius: '50%' } }),
-    h('span.small', u.name),
-    h('a.btn.ghost.sm', { href: '#/account', title: 'Sign-in methods: Discord and Google' }, icon('user'), 'Account'),
-    h('button.btn.ghost.sm', { type: 'button', onclick: doLogout }, icon('logout'), 'Log out'));
+  return accountMenu(state.user);
 }
 
-async function doLogout() {
-  try { await logout(); } catch {}
-  state.user = null;
-  go('');
-  boot();
+function doLogout() {
+  return signOut(false);
 }
 
 // Owner-only pages are hidden unless the logged-in user is the bot owner (the bot checks again).

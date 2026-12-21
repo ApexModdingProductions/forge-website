@@ -53,7 +53,13 @@ function productCards(loggedIn) {
   h('span.product-icon', icon(p.icon)),
   h('span.product-title', p.name),
   h('span.product-text', p.blurb),
-  h('span.product-go', loggedIn ? 'Open' : 'Log in to open', ' →'))));
+  h('span.product-go', loggedIn ? 'Open' : 'Log in to open', ' →'))),
+  // Under the three bots, as wide as all of them: the "which of your bots can Forge replace?" checker.
+  h('a.product-card.wide', { href: siteUrl('bots', '#/replace'), 'data-product': 'replace' },
+    h('span.product-icon', icon('search')),
+    h('span.grow', h('span.product-title', 'What can Forge replace?'),
+      h('span.product-text', 'List the bots in your server and see which ones Forge can take over, which Forge bots you need, and which to keep.')),
+    h('span.product-go', 'Check your bots →')));
 }
 
 // Discord's logo mark, drawn inline (no external image).
@@ -99,15 +105,16 @@ function hubCards(loggedIn) {
 // ---------- Discord bots: the bot cards ----------
 function renderDiscord() {
   document.title = 'Discord bots · Forge';
-  clear(app, h('main.center-page',
+  clear(app, h('main.center-page.hub-page',
     topnav('home'),
     hostKind() === 'bots' ? null : crumbs('Discord bots'),
+    h('div.hub-mid', // the greeting and cards, centered up and down in the window
     h('div.page-head', h('div', h('h1', hostKind() === 'bots' ? `Welcome back, ${state.user.name}` : 'Discord bots'), h('p', 'Pick a bot to set it up on your servers.'))),
     // Signed in with Google only: the bots work with Discord servers, so they need Discord linked first.
     isGoogleAccount(state.user.id) ? h('div.notice.warn', h('strong', 'Link Discord to set up the bots. '),
       'You\'re signed in with Google. The bots work on Discord servers, so they need your Discord account. ',
       h('a', { href: '#/account' }, 'Link Discord on your Account page')) : null,
-    productCards(true),
+    productCards(true)),
     legalLinks()));
 }
 
@@ -116,11 +123,12 @@ function renderHome(query) {
   document.title = 'Forge';
   const msg = query.get('login') === 'failed' ? 'Login did not complete. Please try again.'
     : query.get('login') === 'canceled' ? 'Login was canceled.' : null;
-  clear(app, h('main.center-page',
+  clear(app, h('main.center-page.hub-page',
     topnav('home'),
-    h('div.page-head', h('div', h('h1', `Welcome back, ${state.user.name}`), h('p', 'Where do you want to go?'))),
-    msg ? h('div.notice.warn', msg) : null,
-    hubCards(true),
+    h('div.hub-mid', // the greeting and cards, centered up and down in the window
+      h('div.page-head', h('div', h('h1', `Welcome back, ${state.user.name}`), h('p', 'Where do you want to go?'))),
+      msg ? h('div.notice.warn', msg) : null,
+      hubCards(true)),
     legalLinks()
   ));
 }

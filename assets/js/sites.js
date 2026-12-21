@@ -10,6 +10,8 @@ const ROOT = 'forgedashboard.org';
 const onForge = () => location.hostname === ROOT || location.hostname.endsWith('.' + ROOT);
 // Test copies (localhost) can act as one address with ?as=bots|games|sync, to check each one's pages.
 const testAs = () => (!onForge() ? (/^(bots|games|sync)$/.exec(new URLSearchParams(location.search).get('as') || '') || [])[0] : null);
+// Test copies only: with ?real=1, links to another part show the real forgedashboard.org address, to check them.
+const testReal = () => !onForge() && new URLSearchParams(location.search).has('real');
 
 /** Which part this address is: 'bots', 'games', 'sync' or 'main'. */
 export function hostKind() {
@@ -33,7 +35,7 @@ export function siteUrl(kind, hash = '') {
   const onGamesPage = /^\/games(\.html)?(\/|$)/.test(location.pathname || '/');
   const here = hostKind() === kind && (games || !onGamesPage);
   const live = kind === 'main' ? true : SUBDOMAINS_LIVE[kind];
-  if (!onForge() || !live || here) {
+  if ((!onForge() && !testReal()) || !live || here) {
     if (games) return '/games' + (hash || '');
     if (hash) return (here ? '' : '/') + hash;
     return here ? '#/' : { main: '/#/', bots: '/#/bots', sync: '/#/sync' }[kind];

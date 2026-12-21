@@ -1,5 +1,6 @@
 // Forge File Sharing: the public page. Passcode first, then browse / upload / download shared folders.
 import { filesApi, state } from './api.js';
+import { siteUrl } from './sites.js';
 import { addGoogle, googleButton, isGoogleAccount, discordButton, accountMenu } from './account.js';
 import { h, add, clear, icon, loading, toast, confirmDialog, errorBox, switchInput, selectInput } from './ui.js';
 
@@ -80,14 +81,19 @@ export async function render(app, ctx) {
   const mine = ++token;
   landingDone = null;
   document.title = 'Forge Sync · Forge';
-  const body = h('div', loading('Checking…'));
+  const body = h('div.fs-page', loading('Checking…'));
   const lockBtn = h('button.btn.ghost.sm', { type: 'button', hidden: true }, icon('lock'), 'Lock');
   const who = h('span', { hidden: true });
-  clear(app, h('main.center-page.wide',
-    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'),
-      h('div.row', { style: { justifyContent: 'flex-end' } }, who, discordButton(), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download app'), h('a.btn.ghost.sm', { href: '#/' }, 'Home'), lockBtn)),
-    body, ctx.legalLinks()));
-  if (ctx.parts[1] === 'dev') return renderSales(app, ctx); // the Forge Sync page is the sales page now
+  const side = sidebar(ctx.parts);
+  clear(app, h('main.fs-shell',
+    h('header.fs-top',
+      h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => side.classList.toggle('open') }, icon('menu')),
+      // The Forge logo goes to the Forge home page, like on every other Forge page.
+      h('a.brand', { href: siteUrl('main'), title: 'forgedashboard.org' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync'),
+      h('div.fs-top-right', discordButton(), lockBtn, who)),
+    h('div.fs-body', side,
+      h('div.fs-main', body, ctx.legalLinks()))));
+  side.addEventListener('click', (e) => { if (e.target.closest('a')) side.classList.remove('open'); });
   if (!landingSeen() && ctx.parts[1] !== 'connect') { clear(body, landing(() => render(app, ctx))); return; }
 
   let status;
@@ -103,6 +109,8 @@ export async function render(app, ctx) {
     lockBtn.hidden = false;
     lockBtn.onclick = async () => { try { await filesApi('lock'); } catch {} render(app, ctx); };
   } else if (status.user) { clear(who, accountMenu(state.user || status.user)); who.hidden = false; }
+  if (status.via !== 'discord') side.querySelectorAll('[data-signed-in]').forEach(a => { a.hidden = true; });
+  else storageMeter(side.querySelector('.fs-storage'));
   const relock = () => { toast('Your access ran out. Sign in or enter the passcode again.', 'error'); render(app, ctx); };
   const [shareId, ...pathParts] = ctx.parts.slice(1).map(decodeURIComponent);
   let share = status.shares.find(s => s.id === shareId);
@@ -179,12 +187,55 @@ function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
     status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, 'link Google on your Account page'), '.') : null,
-    status.via === 'discord' ? h('div.row', { style: { gap: '8px', marginBottom: '12px' } }, h('a.btn', { href: '#/files/projects' }, icon('folder'), 'Projects and backups')) : null,
-    h('div.page-head', h('div', h('h1', 'Shared folders'), h('p', 'Pick a folder to browse, download from or upload to.')),
-      status.via === 'discord' ? h('div.row', h('a.btn.primary', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download the Forge Sync app'), h('a.btn', { href: '#/files/dev' }, icon('terminal'), 'Set up Forge Sync')) : null),
-    h('div.servers', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
+    h('div.page-head', h('div', h('h1', status.user ? `Welcome back, ${status.user.name}` : 'Shared folders'), h('p', 'Your folders and the ones shared with you. Open one to browse, download from or upload to it.'))),
+    h('h2.fs-h2', 'Folders'),
+    h('div.servers.fs-grid', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
       h('span.fs-icon', icon(s.scoped || s.home || s.members ? 'folder' : s.builtin ? 'upload' : 'drive')),
-      h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))));
+      h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))),
+    status.via === 'discord' ? [
+      h('h2.fs-h2', 'Get more from Forge Sync'),
+      h('div.fs-tiles',
+        tile('download', 'Get the app', 'Sync a folder on your PC live with your team. Windows 10 and 11, about 4 MB.', 'Download Forge Sync', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }),
+        tile('drive', 'Projects and backups', 'Every project of every team you are on, and the folders you back up with the app.', 'Open projects', { href: '#/files/projects' }),
+        tile('star', 'Plans and pricing', 'More team storage, more seats and AI Fusion. Pay for storage, not for people.', 'See plans', { href: '#/sync/pricing' }))] : null);
+}
+function tile(ic, title, text, go, attrs) {
+  return h('a.fs-tile', attrs, h('span.fs-icon', icon(ic)), h('b', title), h('p', text), h('span.fs-tile-go', go, ' →'));
+}
+
+// ---------- the Forge Sync sidebar (like Dropbox or Google Drive): the sections, the app, storage and the plans ----------
+function sidebar(parts) {
+  const id = parts[1] || '';
+  const at = id === 'projects' || id === 'backup' || /^fs_/.test(id) ? 'projects' : id === 'dev' ? 'dev' : id === 'connect' ? '' : 'files';
+  const item = (key, href, ic, label, signedIn) => h('a.fs-nav' + (key === at ? '.on' : ''), { href, 'aria-current': key === at ? 'page' : null, 'data-signed-in': signedIn ? '1' : null }, icon(ic), h('span', label));
+  return h('aside.fs-side',
+    h('a.btn.primary.fs-get', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync, title: 'Download the Forge Sync app for Windows' }, icon('download'), 'Download the app'),
+    h('nav.fs-navs', { 'aria-label': 'Forge Sync' },
+      item('files', '#/files', 'folder', 'Folders'),
+      item('projects', '#/files/projects', 'drive', 'Projects and backups', true),
+      item('dev', '#/files/dev', 'terminal', 'Command line and tokens', true)),
+    h('div.fs-side-label', 'Forge Sync'),
+    h('nav.fs-navs',
+      item('about', '#/sync', 'sync', 'About Forge Sync'),
+      item('plans', '#/sync/pricing', 'star', 'Plans and pricing'),
+      item('account', '#/account', 'people', 'Your account', true)),
+    h('div.fs-side-label', 'More from Forge'),
+    h('nav.fs-navs',
+      item('home', siteUrl('main'), 'home', 'Forge home'),
+      item('bots', siteUrl('bots'), 'bot', 'Discord bots')),
+    h('div.fs-storage', { hidden: true }));
+}
+async function storageMeter(box) {
+  if (!box) return;
+  try {
+    const u = await filesApi('usage');
+    if (!u || !u.quotaMB) return;
+    const pct = Math.min(100, Math.round((u.usedBytes || 0) / (u.quotaMB * 1048576) * 100));
+    const gb = u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB';
+    clear(box, h('div.small', h('b', 'Your storage')), h('div.fs-meter', h('span', { style: { width: pct + '%' } })),
+      h('div.small.muted', `${fmtSize(u.usedBytes || 0)} of ${gb} used`), h('a.small', { href: '#/sync/pricing' }, 'Get more space'));
+    box.hidden = false;
+  } catch {}
 }
 
 // ---------- Projects: every project of every team I am on, and my own backups ----------
@@ -192,7 +243,7 @@ async function projectsPage(body, status) {
   document.title = 'Projects · Forge Sync';
   clear(body, loading('Loading your projects…'));
   let d;
-  try { d = await filesApi('myprojects'); } catch (err) { clear(body, h('p', h('a', { href: '#/files' }, '← Shared folders')), errorBox(err)); return; }
+  try { d = await filesApi('myprojects'); } catch (err) { clear(body, errorBox(err)); return; }
   const KIND = { forge: 'Forge server', github: 'GitHub', drive: 'Google Drive' };
   const card = (p) => {
     const open = p.kind === 'forge' ? `#/files/${encodeURIComponent(p.id)}` : p.kind === 'github' ? `https://github.com/${p.repo}` : `https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}`;
@@ -204,7 +255,6 @@ async function projectsPage(body, status) {
   const byTeam = new Map(d.teams.map(t => [t.id, { t, list: [] }]));
   for (const p of d.projects) (byTeam.get(p.teamId) || { list: [] }).list.push(p);
   clear(body,
-    h('p', h('a', { href: '#/files' }, '← Shared folders')),
     h('div.page-head', h('div', h('h1', 'Projects'), h('p', 'Every project of every team you are on. Everyone on a team sees the same list. Open a Forge server project to browse it, download from it, or share files and folders: with a public link, a one-time download link, a passcode, or people by Forge ID or Discord ID.'))),
     d.teams.length ? [...byTeam.values()].map(({ t, list }) => [
       h('h2', t.name, t.mine ? h('span.badge.accent', { style: { marginLeft: '8px' } }, 'Your team') : null),
@@ -229,7 +279,7 @@ async function browser(body, status, share, dirPath, current, relock) {
   let data;
   try { data = await filesApi('list', { share: share.id, path: dirPath }); } catch (err) {
     if (err.status === 401) return relock();
-    clear(body, h('p', h('a', { href: '#/files' }, '← All shared folders')), errorBox(err));
+    clear(body, errorBox(err));
     return;
   }
   if (!current()) return;
@@ -237,7 +287,7 @@ async function browser(body, status, share, dirPath, current, relock) {
 
   const segs = data.path ? data.path.split('/') : [];
   const crumbs = h('nav.fs-crumbs', { 'aria-label': 'Folder path' },
-    h('a', { href: '#/files' }, 'Shared'), ' / ',
+    h('a', { href: '#/files' }, 'Folders'), ' / ',
     h('a', { href: here('') }, share.name),
     segs.map((s, i) => [' / ', h('a', { href: here(segs.slice(0, i + 1).join('/')) }, s)]));
 
@@ -347,7 +397,6 @@ async function browser(body, status, share, dirPath, current, relock) {
   } : null;
 
   clear(body,
-    h('p', h('a', { href: '#/files' }, '← All shared folders')),
     h('div.page-head', h('div', h('h1', share.name), crumbs)),
     toolbar, fileInput, folderInput, progress,
     h('div.card.fs-list',
@@ -637,15 +686,19 @@ export async function renderLink(app, ctx) {
   const token = ctx.token;
   document.title = 'Shared with you · Forge';
   const body = h('div', loading('Opening the link…'));
-  clear(app, h('main.center-page.wide',
-    h('div.topnav', h('a.brand', { href: '#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 36, height: 36 }), 'Forge Sync'), discordButton()),
-    body, ctx.legalLinks()));
+  // Same top bar as the rest of Forge Sync. Someone opening a link may not have an account, so it offers the Forge Sync page.
+  clear(app, h('main.fs-shell.fs-link',
+    h('header.fs-top',
+      h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync'),
+      h('div.fs-top-right', discordButton(), h('a.btn.sm', { href: '#/sync' }, 'What is Forge Sync?'))),
+    h('div.fs-main', h('div.fs-page', body), ctx.legalLinks())));
   let info;
   try { info = await filesApi('linkinfo', { token }); } catch (err) {
     if (err.status === 404) {
       try { return renderFileLink(body, token, await filesApi('flinkinfo', { token })); } catch (e2) { if (e2.status !== 404) err = e2; }
     }
-    clear(body, h('div.card.empty', icon('lock'), h('h3', 'This link does not work'), h('p', err.message)));
+    clear(body, h('div.passcode-wrap', h('div.card.empty.link-dead', h('span.product-icon', icon('lock')), h('h3', 'This link does not work'), h('p', err.message),
+      h('p.small.muted', 'Ask the person who sent it for a new link.'))));
     return;
   }
   const open = () => { location.hash = `#/files/${encodeURIComponent(info.shareId)}`; };
@@ -983,7 +1036,7 @@ export async function renderSales(app, ctx) {
   try { status = await filesApi('status'); } catch {}
   const user = status && status.user;
   const ready = Boolean(user && status.unlocked && status.via === 'discord'); // signed in and set up: can buy here
-  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
+  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '#/files' }, icon('folder'), 'Open Forge Sync'));
   else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
   let c = FALLBACK;
   try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}
@@ -992,6 +1045,8 @@ export async function renderSales(app, ctx) {
   if (ready) { clear(mineBox, personalCard(), plansCard()); devPage(devBox, status); }
   else if (user) clear(mineBox, h('div.card', h('h2', 'Almost there'), h('p.muted', 'Install the Forge Sync app and sign in to Forge in it once (Forge server tab). That sets up your account and your first team. Then come back here to pick a plan.')));
   if (/[?&]paid=1/.test(location.hash) || /#myplan/.test(location.hash)) setTimeout(() => mineBox.scrollIntoView({ block: 'start' }), 300);
+  // "Plans and pricing" links (#/sync/pricing) open the page at the prices.
+  else if (/^#\/(sync\/)?pricing\b/.test(location.hash)) setTimeout(() => { const el = document.getElementById('pricing'); if (el) el.scrollIntoView({ block: 'start' }); }, 300);
 }
 
 /** Monthly / Yearly tabs. Monthly is always first and picked by default. */

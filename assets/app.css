@@ -1358,7 +1358,7 @@ a.g-tile { text-decoration: none; }
 .login-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 14px; }
 .btn.google-login { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: 10px; }
 .btn.google-login:hover { background: #f2f2f2; color: #1f1f1f; }
-.account-page { max-width: 760px; margin: 0 auto; padding: 32px 22px 40px; }
+.account-page { max-width: 880px; margin: 0 auto; padding: 32px 22px 40px; }
 .account-wrap h1 { margin: 10px 0 18px; }
 .acct-methods { display: grid; gap: 10px; margin-top: 12px; }
 .acct-method { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
@@ -1512,3 +1512,72 @@ a.g-tile { text-decoration: none; }
 .acct-pop-label { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
 .acct-pop-sep { height: 1px; background: var(--line); margin: 6px 4px; }
 @media (max-width: 600px) { .acct-btn-name { display: none; } .acct-pop { width: min(280px, calc(100vw - 24px)); } }
+
+/* ---------- Footer links at the bottom of the window; home cards centered up and down (2026-12-21) ---------- */
+/* Docs / Privacy / Terms sit at the bottom of the window on short pages, and after the content on long ones. */
+.center-page { position: relative; min-height: 100vh; min-height: 100dvh; padding-bottom: 76px; }
+.center-page > .legal-links:last-child { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; }
+/* The two home pages (bots. and the main hub): the greeting and cards in the middle of the window. */
+.hub-page { display: flex; flex-direction: column; }
+.hub-page > .hub-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 6vh; }
+.hub-page > .hub-mid > .page-head { margin-top: 0; }
+@media (max-width: 760px) { .center-page { padding-bottom: 64px; } .hub-page > .hub-mid { justify-content: flex-start; padding-bottom: 0; } }
+.account-page { position: relative; min-height: 100vh; min-height: 100dvh; padding-bottom: 76px; }
+.account-wrap > .legal-links:last-child { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; }
+/* The wide card under the three bots: "What can Forge replace?" */
+.product-card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; }
+.product-card.wide .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.product-card.wide .product-go { white-space: nowrap; margin-top: 0; }
+@media (max-width: 640px) { .product-card.wide { flex-direction: column; align-items: flex-start; } }
+
+/* ---------- Forge Sync app layout (2026-12-21): a top bar, a sidebar on the left and the page using the rest of the screen, like Dropbox and Google Drive ---------- */
+.fs-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.fs-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 22px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
+.fs-top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 18px; color: var(--text); text-decoration: none; }
+.fs-top .brand img { border-radius: 50%; }
+.fs-top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.fs-menu { display: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; width: 38px; height: 38px; align-items: center; justify-content: center; cursor: pointer; }
+.fs-body { flex: 1; display: grid; grid-template-columns: 264px minmax(0, 1fr); }
+.fs-side { position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); height: calc(100dvh - 60px); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; border-right: 1px solid var(--line); }
+.fs-get { width: 100%; justify-content: center; margin-bottom: 14px; padding-top: 11px; padding-bottom: 11px; }
+.fs-navs { display: flex; flex-direction: column; gap: 2px; }
+.fs-nav { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 10px; color: var(--text-2, var(--text)); text-decoration: none; font-size: 14.5px; font-weight: 550; }
+.fs-nav svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+.fs-nav:hover { background: var(--surface); color: var(--text); }
+.fs-nav.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+.fs-nav.on svg { color: var(--accent); opacity: 1; }
+.fs-nav[hidden] { display: none; }
+.fs-side-label { margin: 18px 12px 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.fs-storage { margin-top: auto; padding: 14px 12px 4px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.fs-storage[hidden] { display: none; }
+.fs-meter { height: 6px; border-radius: 99px; background: var(--surface-2, var(--line)); overflow: hidden; }
+.fs-meter span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.fs-main { min-width: 0; display: flex; flex-direction: column; padding: 32px clamp(20px, 3vw, 48px) 22px; }
+.fs-page { flex: 1; width: 100%; max-width: 1600px; }
+.fs-main > .legal-links { margin-top: 48px; }
+.fs-page > .page-head:first-child, .fs-page > :first-child .page-head { margin-top: 0; }
+.fs-h2 { font-size: 15px; font-weight: 750; color: var(--text-2, var(--text)); margin: 26px 0 12px; }
+.fs-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fs-grid .server { padding: 18px; min-height: 92px; }
+.fs-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.fs-tile { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.fs-tile:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.fs-tile b { font-size: 16px; }
+.fs-tile p { margin: 0; color: var(--text-3); font-size: 14px; line-height: 1.5; flex: 1; }
+.fs-tile-go { color: var(--accent); font-weight: 650; font-size: 14px; }
+.fs-page .passcode-wrap { margin-left: auto; margin-right: auto; }
+.fs-page .sync-landing { margin: 0 auto; }
+@media (max-width: 900px) {
+  .fs-menu { display: inline-flex; }
+  .fs-top { padding: 0 12px; gap: 10px; }
+  .fs-top .discord-btn, .fs-top-right > .btn-discord { display: none; }
+  .fs-body { grid-template-columns: 1fr; }
+  .fs-side { position: fixed; top: 60px; left: 0; bottom: 0; height: auto; width: 280px; z-index: 30; background: var(--bg); transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow); }
+  .fs-side.open { transform: none; }
+  .fs-main { padding: 22px 14px 18px; }
+}
+/* Share-link pages (#/s/...): the Forge Sync top bar, and the card in the middle of the window. */
+.fs-link .fs-main { flex: 1; }
+.fs-link .fs-page { display: flex; flex-direction: column; justify-content: center; max-width: none; padding-bottom: 8vh; }
+.link-dead { text-align: center; }
+.card.empty > svg { width: 40px; height: 40px; }

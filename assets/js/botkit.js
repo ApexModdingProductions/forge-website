@@ -3,7 +3,7 @@
 import { bot, aiBot, gamesBot, state, site } from './api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon } from './ui.js';
 import { discordButton } from './account.js';
-import { hostKind } from './sites.js';
+import { hostKind, siteUrl } from './sites.js';
 
 export const BOT_ORDER = ['utility', 'ai', 'games'];
 export const BOTS = {
@@ -42,8 +42,9 @@ export async function isAnyOwner() {
 /** Home + the Utility / AI / Games switch: the same row at the top of every page. */
 function productSwitch(current) {
   return h('nav.product-switch', { 'aria-label': 'Where to go' },
-    h('a.ps-home', { href: '#/home', 'aria-current': current === 'home' ? 'page' : null }, icon('home'), h('span', 'Home')),
-    BOT_ORDER.map(k => h('a', { href: BOTS[k].list, 'aria-current': current === k ? 'page' : null }, icon(BOTS[k].icon), h('span', BOTS[k].short))));
+    // siteUrl: these are the bots' pages, so from the Owner panel on another address they go to bots.forgedashboard.org.
+    h('a.ps-home', { href: siteUrl('bots', '#/home'), 'aria-current': current === 'home' ? 'page' : null }, icon('home'), h('span', 'Home')),
+    BOT_ORDER.map(k => h('a', { href: siteUrl('bots', BOTS[k].list), 'aria-current': current === k ? 'page' : null }, icon(BOTS[k].icon), h('span', BOTS[k].short))));
 }
 
 /**
@@ -63,7 +64,8 @@ export function topnav(current, helpers) {
     if (install && info.inviteUrl) { install.href = info.inviteUrl; install.hidden = false; }
   });
   return h('header.topnav',
-    h('a.brand', { href: '#/home', title: 'Home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
+    // The Forge logo always goes to the Forge home page (forgedashboard.org).
+    h('a.brand', { href: siteUrl('main'), title: 'forgedashboard.org' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge'),
     // The bot switch is for the bots; the hub on forgedashboard.org covers bots, Forge Sync and games alike.
     hostKind() === 'main' && current === 'home' ? h('div', { style: { flex: '1' } }) : productSwitch(current),
     h('div.row.topnav-links', owner, support, install, helpers.userBadge()));
@@ -93,7 +95,8 @@ export async function serverPicker(app, key, helpers, opts) {
     topnav(key, helpers),
     crumbs(b.name),
     h('div.page-head', h('div', h('h1', b.name), h('p', opts.intro))),
-    body));
+    body,
+    helpers.legalLinks()));
   try {
     const { guilds: all, info } = await opts.load();
     // Only the servers you can open: the others aren't listed at all.
@@ -110,8 +113,7 @@ export async function serverPicker(app, key, helpers, opts) {
     clear(body, before,
       h('div.servers', guilds.map(g => h('a.server', { href: opts.href ? opts.href(g) : b.home(g.id) },
           guildIcon(g),
-          h('div', { style: { minWidth: '0' } }, h('div.sname', g.name), h('div.small.muted', opts.describe(g)))))),
-      helpers.legalLinks());
+          h('div', { style: { minWidth: '0' } }, h('div.sname', g.name), h('div.small.muted', opts.describe(g)))))));
   } catch (err) {
     clear(body, errorBox(err));
   }

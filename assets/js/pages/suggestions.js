@@ -1,4 +1,4 @@
-import { bot, state } from '../api.js';
+import { bot } from '../api.js';
 import { h, add, clear, selectInput, textInput, busy, emptyState, timeAgo, channelSelect, CHANNEL_KINDS, field } from '../ui.js';
 import { runQuick, renderResult } from '../cmdform.js';
 

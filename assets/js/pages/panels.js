@@ -1,6 +1,6 @@
 import { bot } from '../api.js';
 import { multiRole } from '../ui.js';
-import { h, add, channelSelect, roleSelect, CHANNEL_KINDS, busy } from '../ui.js';
+import { h, add, channelSelect, CHANNEL_KINDS, busy } from '../ui.js';
 import { runQuick, renderResult } from '../cmdform.js';
 import { selectInput } from '../ui.js';
 import { actionForm } from '../actions.js';

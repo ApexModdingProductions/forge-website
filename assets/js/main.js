@@ -1,7 +1,7 @@
-import { getSession, logout, bot, state, loadMeta } from './api.js';
-import { addGoogle, renderAccount, renderSignIn, accountMenu, signOut, isGoogleAccount } from './account.js';
+import { getSession, bot, state, loadMeta } from './api.js';
+import { renderAccount, renderSignIn, accountMenu, signOut, isGoogleAccount } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
-import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent, isAnyOwner } from './botkit.js';
+import { BOTS, BOT_ORDER, topnav as sharedTopnav, crumbs, serverPicker, botShell, markCurrent } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
 import { hostKind, siteUrl, movedUrl } from './sites.js';
 
@@ -15,6 +15,7 @@ const PAGES = [
   { id: 'roles', label: 'Staff roles', icon: 'roles', section: 'Server', cap: 'settings' },
   { id: 'features', label: 'Features', icon: 'toggle', section: 'Server', cap: 'settings' },
   { id: 'automod', label: 'Auto-mod', icon: 'shield', section: 'Server', cap: 'settings' },
+  { id: 'alts', label: 'Alt detection', icon: 'search', section: 'Server', cap: 'moderation' },
   { id: 'antinuke', label: 'Anti-nuke', icon: 'lock', section: 'Server', cap: 'settings' },
   { id: 'tickets', label: 'Tickets', icon: 'ticket', section: 'Community', cap: 'tickets' },
   { id: 'applications', label: 'Applications', icon: 'form', section: 'Community', cap: 'community' },
@@ -275,6 +276,12 @@ async function route() {
     const mod = await import('./pages/apply.js');
     return mod.render(app, { guildId: parts[1], appId: decodeURIComponent(parts[2]), user: state.user, legalLinks });
   }
+  // Alt detection: the account check members do when they press Verify: #/verify/<serverId>
+  if (parts[0] === 'verify' && /^\d{17,20}$/.test(parts[1] || '')) {
+    shellGuild = null;
+    const mod = await import('./pages/verify.js');
+    return mod.render(app, { guildId: parts[1], user: state.user, legalLinks });
+  }
   // A content creator's own page: #/creator/<serverId>
   if (parts[0] === 'creator' && /^\d{17,20}$/.test(parts[1] || '')) {
     shellGuild = null;
@@ -284,18 +291,18 @@ async function route() {
   // Share links (#/s/<token>) and file sharing work without a Discord login, so they are routed before the login check.
   if (parts[0] === 's' && /^[\w-]{10,64}$/.test(parts[1] || '')) {
     shellGuild = null;
-    const mod = await import('./filesite.js');
+    const mod = await import('./sync/links.js');
     return mod.renderLink(app, { token: parts[1], legalLinks });
   }
   if (parts[0] === 'files') {
     shellGuild = null;
-    const mod = await import('./filesite.js');
+    const mod = await import('./sync/page.js');
     return mod.render(app, { parts, legalLinks });
   }
   // Forge Sync's sales page: #/sync, and the home page of sync.forgedashboard.org (which only serves Forge Sync).
   if (parts[0] === 'sync' || (hostKind() === 'sync' && !['s', 'files', 'account', 'signin'].includes(parts[0]))) {
     shellGuild = null;
-    const mod = await import('./filesite.js');
+    const mod = await import('./sync/sales.js');
     return mod.renderSales(app, { legalLinks });
   }
   // "Which of your bots can Forge replace?": its own page (public, works signed in or not)

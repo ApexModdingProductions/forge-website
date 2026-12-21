@@ -19,7 +19,7 @@ const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
 export { fmt };
 
 /** "🪙 1,234" (the server's own currency symbol). Custom Discord emojis show as their name. */
-export function sym() {
+function sym() {
   const e = G.home?.config?.currencyEmoji || '🪙';
   const m = /^<a?:(\w+):\d+>$/.exec(e);
   return m ? '◉' : e;
@@ -118,14 +118,6 @@ export function countdown(ms) {
   const hr = Math.floor(m / 60), r = m % 60;
   if (hr < 48) return r ? `${hr}h ${r}m` : `${hr}h`;
   return `${Math.floor(hr / 24)}d ${hr % 24}h`;
-}
-
-/** Re-renders a node every second while it is on the page (cooldown timers). */
-export function ticking(fn) {
-  const el = h('span');
-  const tick = () => { if (!el.isConnected && el.dataset.started) return; el.dataset.started = '1'; clear(el, fn()); setTimeout(tick, 1000); };
-  tick();
-  return el;
 }
 
 export function personChip(p) {

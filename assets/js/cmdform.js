@@ -9,7 +9,7 @@ const T = { SUB: 1, GROUP: 2, STRING: 3, INTEGER: 4, BOOLEAN: 5, USER: 6, CHANNE
 const pretty = (s) => String(s).replace(/[-_]/g, ' ');
 
 /** Member search box. Value = user ID. */
-export function memberInput(value = '', onchange) {
+function memberInput(value = '', onchange) {
   const input = h('input', { type: 'text', value, placeholder: 'Search a member by name, or paste a user ID', autocomplete: 'off' });
   const list = h('div.pick-list', { style: { marginTop: '6px' } });
   let timer;

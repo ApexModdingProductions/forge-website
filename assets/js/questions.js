@@ -3,7 +3,7 @@
 // Multiple choice (one or many) and Image upload.
 import { h, add, clear, field, textInput, textArea, selectInput, switchInput, icon } from './ui.js';
 
-export const TYPES = [
+const TYPES = [
   { value: 'short', label: 'Short text', hint: 'They type one line.' },
   { value: 'paragraph', label: 'Long text', hint: 'They type a longer answer.' },
   { value: 'yesno', label: 'Yes / No', hint: 'They pick Yes or No.' },
@@ -13,7 +13,7 @@ export const TYPES = [
 ];
 
 // What an agreement question is about (stored as type 'nda' so older questions keep working).
-export const AGREEMENT_KINDS = [
+const AGREEMENT_KINDS = [
   { value: 'nda', label: 'Non-disclosure agreement (NDA)', title: 'Non-disclosure agreement' },
   { value: 'rules', label: 'Server rules', title: 'Server rules' },
   { value: 'terms', label: 'Terms of service', title: 'Terms of service' },

@@ -275,7 +275,7 @@ tr:last-child td { border-bottom: 0; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; text-decoration: none; color: var(--text); }
 .brand img { width: 36px; height: 36px; border-radius: 50%; }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-weight: 700; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }
-.side-brand img, .topbar-logo { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.side-brand img { width: 28px; height: 28px; border-radius: 50%; flex: none; }
 .side-brand:hover { color: var(--accent); }
 
 /* ---------- Discord message preview ---------- */
@@ -344,8 +344,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .edit-card { scroll-margin-top: 16px; }
 .edit-foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .split.lib { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
-.dbtn.clickable { cursor: pointer; }
-.dbtn.clickable:hover { filter: brightness(1.1); }
 .dbtn.selected { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--accent); }
 .opt-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-width: 420px; }
 .opt { text-align: left; font: inherit; font-size: .88rem; padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -536,7 +534,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 }
 
 /* Bot profile editor */
-.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .profile-block h3 { margin: 0 0 4px; }
 .profile-preview { position: relative; margin: 10px 0 46px; }
 .profile-banner { height: 110px; border-radius: 10px; background: var(--accent-soft) center / cover no-repeat; opacity: .95; }
@@ -604,7 +601,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 
 /* ---------- home: Forge / Forge AI cards ---------- */
 .landing-box.wide { max-width: 760px; }
-.hub-head { margin-bottom: 20px; }
 .product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; text-align: left; }
 @media (max-width: 640px) { .product-grid { grid-template-columns: 1fr; } }
 .product-card { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
@@ -616,8 +612,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .product-go { color: var(--accent); font-weight: 650; font-size: .92rem; }
 .crumbs { color: var(--text-3); font-size: .88rem; margin: -12px 0 6px; }
 .crumbs a { color: var(--text-2); }
-.install-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 20px; }
-.install-card h3 { margin: 0 0 4px; }
 
 /* ---------- Forge AI pages ---------- */
 .setting.block { grid-template-columns: 1fr; gap: 8px; }
@@ -850,8 +844,6 @@ pre.fs-code { background: var(--surface-2); border: 1px solid var(--line); borde
 .g-mini div { display: flex; flex-direction: column; min-width: 0; }
 .g-mini strong { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; }
 .g-mini:hover { border-color: var(--accent); }
-.g-topcash { margin-left: auto; font-size: .95rem; }
-.g-event { font-weight: 600; }
 
 .g-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow); }
 .g-hero-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -1057,8 +1049,6 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 .side-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav.nav-others, .nav.nav-tail { flex: 0 0 auto; padding-top: 0; }
 .nav.nav-others { border-top: 1px solid var(--line); padding-top: 4px; }
-.topbar-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.topbar-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Owner panel */
 .owner-page .page-head { margin-bottom: 14px; }
@@ -1102,7 +1092,6 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 .product-switch .ps-home svg { color: var(--accent); }
 .product-switch a[aria-current="page"].ps-home { background: var(--accent); color: var(--accent-ink); }
 .product-switch a[aria-current="page"].ps-home svg { color: var(--accent-ink); }
-.home-section { font-size: 1rem; color: var(--text-2); margin: 24px 0 -8px; }
 .product-card[hidden] { display: none; }
 /* Home: Discord bots + Forge Sync side by side, Forge Games Dashboard across the bottom */
 .hub { margin: 26px 0 8px; text-align: left; }
@@ -1251,13 +1240,11 @@ pre { max-width: 100%; overflow-x: auto; }
 .gd-guild span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gd-guild small { color: var(--text-3); font-weight: 500; }
 .gd-guild:hover { border-color: var(--accent); }
-.gd-guild img, .gd-guild .gicon { border-radius: 50%; }
+.gd-guild img { border-radius: 50%; }
 .gd-wallet { display: flex; gap: 18px; padding: 4px 14px; border-radius: var(--radius); background: var(--surface-2); }
 .gd-wallet div { display: flex; flex-direction: column; line-height: 1.15; }
 .gd-wallet small { color: var(--text-3); font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
 .gd-top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.gd-user { display: flex; align-items: center; gap: 8px; }
-.gd-user img { border-radius: 50%; }
 .gd-tabs { display: flex; gap: 4px; padding: 8px 24px 0; border-bottom: 1px solid var(--line); overflow-x: auto; background: var(--bg); }
 .gd-tabs a { display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: var(--text-3); text-decoration: none; font-weight: 650; border-bottom: 2px solid transparent; white-space: nowrap; }
 .gd-tabs a svg { width: 18px; height: 18px; }
@@ -1275,7 +1262,7 @@ pre { max-width: 100%; overflow-x: auto; }
 .badge.push { background: var(--surface-3); color: var(--text-2); }
 @media (max-width: 760px) {
   .gd-top { padding: 10px 14px; gap: 10px; }
-  .gd-user-name, .gd-guild small { display: none; }
+  .gd-guild small { display: none; }
   .gd-wallet { order: 5; width: 100%; justify-content: space-around; }
   .gd-tabs { padding: 6px 10px 0; }
   .gd-tabs a span { display: none; }
@@ -1351,7 +1338,7 @@ a.g-tile { text-decoration: none; }
 .sp-final h2 { margin-bottom: 22px; }
 .sp-dev .card { margin-top: 14px; }
 @media (max-width: 760px) { .sp-links { display: none; } .sp-why { grid-template-columns: 1fr; } .sp-hero { padding-top: 44px; } }
-.sp-row { margin: 26px 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+@media (max-width: 480px) { .sp-nav { flex-wrap: wrap; } .sp-nav > .brand-stack { flex: 1 0 auto; } .sp-nav > .row { flex-basis: 100%; flex-wrap: nowrap; justify-content: space-between; } }
 .sp-mine { margin-top: 26px; scroll-margin-top: 80px; }
 
 /* ---------- Sign in with Discord or Google, and the account page ---------- */
@@ -1386,7 +1373,7 @@ a.g-tile { text-decoration: none; }
 
 /* Pricing: trial note under a price, promotion banner, storage add-on line */
 .sp-period-row { display: flex; justify-content: center; margin: 0 0 18px; }
-.sp-plan-card .sp-period-row, .row > .sp-period-row { margin: 0; }
+.row > .sp-period-row { margin: 0; }
 .sp-period { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
 .sp-period button { border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .sp-period button span { font-size: 11px; font-weight: 700; color: var(--accent); }
@@ -1437,7 +1424,6 @@ a.g-tile { text-decoration: none; }
 .wl-back { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; margin: 16px 0 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
 .wl-back span { margin-right: auto; }
 .wl-back a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.wl-av { width: 18px; height: 18px; border-radius: 50%; }
 .wl-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; color: var(--text-2); }
 .wl-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
 .wl-list li svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--accent); }
@@ -1570,7 +1556,7 @@ a.g-tile { text-decoration: none; }
 @media (max-width: 900px) {
   .fs-menu { display: inline-flex; }
   .fs-top { padding: 0 12px; gap: 10px; }
-  .fs-top .discord-btn, .fs-top-right > .btn-discord { display: none; }
+  .fs-top .discord-btn { display: none; }
   .fs-body { grid-template-columns: 1fr; }
   .fs-side { position: fixed; top: 60px; left: 0; bottom: 0; height: auto; width: 280px; z-index: 30; background: var(--bg); transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow); }
   .fs-side.open { transform: none; }
@@ -1599,3 +1585,9 @@ a.g-tile { text-decoration: none; }
 /* The Owner panel button: just the crown on phones, so the top bar never wraps. */
 .brand-stack .brand, .brand-stack .gd-brand { white-space: nowrap; }
 @media (max-width: 640px) { .owner-link .ol-text { display: none; } .owner-link { padding-left: 9px; padding-right: 9px; } }
+
+/* Alt detection */
+.alt-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.alt-row:first-of-type { border-top: 0; }
+.alt-row ul { margin: 8px 0; padding-left: 18px; }
+.apply-login details { text-align: left; margin-top: 12px; }

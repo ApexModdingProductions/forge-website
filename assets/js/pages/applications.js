@@ -1,8 +1,5 @@
 import { bot, state } from '../api.js';
-import {
-  h, add, clear, field, textInput, textArea, selectInput, switchInput, channelSelect, multiRole,
-  CHANNEL_KINDS, busy, toast, confirmDialog, messagePreview, emptyState, icon
-} from '../ui.js';
+import { h, add, clear, field, textInput, textArea, switchInput, channelSelect, multiRole, CHANNEL_KINDS, busy, toast, confirmDialog, messagePreview, emptyState, icon } from '../ui.js';
 
 import { questionsEditor, questionProblems } from '../questions.js';
 import { colorPicker } from '../color.js';

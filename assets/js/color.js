@@ -18,7 +18,7 @@ const store = {
   add(hex) { try { const l = [hex, ...store.get().filter(c => c !== hex)].slice(0, 10); localStorage.setItem(RECENT_KEY, JSON.stringify(l)); } catch {} }
 };
 
-export function normHex(v) {
+function normHex(v) {
   const m = String(v || '').trim().replace(/^#/, '').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return null;
   const h = m[1].length === 3 ? m[1].split('').map(c => c + c).join('') : m[1];

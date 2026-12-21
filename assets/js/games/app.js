@@ -2,12 +2,12 @@
 //   /games#/                    choose a server
 //   /games#/<serverId>/<page>   wallet, casino, earn, shop, leaderboard, giveaways, history
 // Staff controls live in the Forge Discord dashboard: /#/games/g/<serverId>/overview.
-import { getSession, logout, gamesBot, state } from '../api.js';
+import { getSession, gamesBot, state } from '../api.js';
 import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
 import { ownerButton } from '../botkit.js';
-import { accountMenu, addGoogle, isGoogleAccount, discordMark, withHomeUp } from '../account.js';
+import { accountMenu, isGoogleAccount, discordMark, withHomeUp } from '../account.js';
 
 const app = document.getElementById('app');
 

@@ -28,7 +28,7 @@
 <div class="doc-wrap single">
   <main class="doc">
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective 17 December 2026</p>
+    <p class="meta">Effective 21 December 2026</p>
     <p class="lead">This policy explains what information the Forge Discord bot ("Forge"), the Forge dashboard website and the Forge Sync app collect, why, how long it is kept, and how you can have it removed. Forge is run by the Forge Development Team ("we", "us").</p>
 
     <div class="callout"><strong>In short:</strong> Forge stores what it needs to run its features in your server: settings, moderation cases, tickets, logs and similar records. Some of these include message text. We don't sell data, show ads, or use your data to train AI. The dashboard only learns your Discord ID, name and picture.</div>
@@ -64,6 +64,7 @@
       <li><strong>Online counts:</strong> Forge uses members' online or offline status only to count how many are online for the stats channels. Status is not saved.</li>
       <li><strong>Welcome cards:</strong> Forge downloads the new member's avatar to draw the welcome image. The avatar is not saved.</li>
       <li><strong>Reaction roles, auto roles, temporary voice channels:</strong> the role, emoji, message and channel IDs needed for them to work, and who owns each temporary voice channel.</li>
+      <li><strong>Alt detection:</strong> off unless a server turns it on. When you verify in such a server, you confirm your account on our website. Forge uses your IP address, a random ID in a cookie for your browser, and basic device details (system, screen size, time zone, languages, processor and graphics type) to see whether another account in that server looks like it belongs to the same person. The address and details are turned into scrambled codes straight away, and are not stored or logged themselves. Each server has its own key, so codes from two servers can't be compared. Forge also looks at your account's age, picture and name, and who invited you. Staff see which accounts match and why, but never your address or device details. A match is a hint and can be wrong, for example for families. Depending on the server's settings it can lead to a hold, a quarantine or a ban, and staff can review it.</li>
       <li><strong>VPN flag:</strong> if a server uses the separate Double Counter bot, Forge reads Double Counter's notices to flag members it blocked.</li>
     </ul>
 
@@ -71,7 +72,7 @@
     <ul>
       <li><strong>Discord login.</strong> You log in with Discord's "identify" permission. Forge receives your Discord ID, username, display name and profile picture. It does not receive your email, password, server list or messages. The access token from Discord is used once, then canceled straight away and never stored.</li>
       <li><strong>Discord connections (optional).</strong> Content creators can choose to link the Twitch or YouTube account on their Discord profile. Only when you press that button does Discord ask you to share your connections. Forge keeps your Twitch or YouTube channel name and ID for that server, ignores every other connection, and forgets it when you unlink it.</li>
-      <li><strong>Cookies.</strong> A login cookie containing a random ID that keeps you logged in, and a short-lived cookie that protects the login step. There are no advertising or tracking cookies, and no analytics.</li>
+      <li><strong>Cookies.</strong> A login cookie containing a random ID that keeps you logged in, and a short-lived cookie that protects the login step. If you confirm your account for a server with alt detection, a cookie with a random ID for your browser is kept for a year and used only for that check. There are no advertising cookies, and no analytics.</li>
       <li><strong>Changes you make.</strong> Changes on the dashboard are recorded with your Discord username and ID in that server's logs and command log channel, the same as slash commands.</li>
     </ul>
 
@@ -101,6 +102,7 @@
         <tr><td>Settings, cases, suggestions, invite data and role setups</td><td>Until server staff delete them, or until you ask us to remove them</td></tr>
         <tr><td>Event log files on our computer</td><td>Until removed by us, or on request</td></tr>
         <tr><td>Backup snapshot</td><td>One per server, replaced every 12 hours</td></tr>
+        <tr><td>Alt detection codes and alerts</td><td>180 days after your last check, unless the server picks another time (7 to 365 days). Server owners can delete them sooner, and you can ask us to.</td></tr>
         <tr><td>Dashboard login</td><td>14 days after you last use it, or until you log out</td></tr>
       </tbody>
     </table>

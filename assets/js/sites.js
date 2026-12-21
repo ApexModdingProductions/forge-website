@@ -4,7 +4,7 @@
 //   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", server dashboards, Owner panel
 //   games.forgedashboard.org   the Forge Games Dashboard for players (/games)
 //   sync.forgedashboard.org    Forge Sync: its page, your files and projects, share links
-export const SUBDOMAINS_LIVE = { bots: true, games: true, sync: true };
+const SUBDOMAINS_LIVE = { bots: true, games: true, sync: true };
 
 const ROOT = 'forgedashboard.org';
 const onForge = () => location.hostname === ROOT || location.hostname.endsWith('.' + ROOT);

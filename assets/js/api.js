@@ -1,6 +1,6 @@
 // Talks to the website server, which forwards to the Forge bot.
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 

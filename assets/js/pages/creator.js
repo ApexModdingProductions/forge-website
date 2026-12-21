@@ -1,6 +1,6 @@
 // A content creator's own page (#/creator/<serverId>): link Twitch and YouTube so Forge posts their streams and videos.
 import { bot } from '../api.js';
-import { h, add, clear, loading, errorBox, busy, icon, toast, textInput } from '../ui.js';
+import { h, add, clear, loading, errorBox, busy, icon, textInput } from '../ui.js';
 
 const NAMES = { twitch: 'Twitch', youtube: 'YouTube' };
 

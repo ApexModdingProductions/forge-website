@@ -1,7 +1,7 @@
 // Logs: read everything Forge has stored, without opening Discord.
 import { canDo } from '../access.js';
 import { bot, state } from '../api.js';
-import { h, add, clear, textInput, loading, errorBox, emptyState, timeAgo, icon, busy } from '../ui.js';
+import { h, add, clear, textInput, loading, errorBox, emptyState, timeAgo, icon } from '../ui.js';
 
 const CASE_BADGE = { WARN: 'warn', TIMEOUT: 'warn', MUTE: 'warn', KICK: 'danger', BAN: 'danger', TEMPBAN: 'danger', UNBAN: 'ok', UNTIMEOUT: 'ok', PURGE: 'accent' };
 

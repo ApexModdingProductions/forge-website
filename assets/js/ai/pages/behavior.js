@@ -1,4 +1,4 @@
-import { aiBot, state } from '../../api.js';
+import { aiBot } from '../../api.js';
 import { h, add, switchInput, multiChannel, multiRole, multiText, CHANNEL_KINDS, toast, confirmDialog } from '../../ui.js';
 import { loadConfig, makeForm, numberInput, pageHead, card } from '../form.js';
 

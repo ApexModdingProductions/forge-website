@@ -52,7 +52,7 @@ export async function restartWebsite() {
 
 // ---------- starting and stopping (the website runs the bot's start.bat / stop.bat on the hosting PC) ----------
 
-export const STATE = {
+const STATE = {
   running: { label: 'Running', badge: 'ok' },
   starting: { label: 'Starting', badge: 'warn' },
   stopping: { label: 'Stopping', badge: 'warn' },

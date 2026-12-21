@@ -5,7 +5,7 @@ import { siteUrl, hostKind } from './sites.js';
 
 let googleReady = null; // does the website have Google sign-in set up?
 /** True when "Sign in with Google" works on this site. */
-export async function googleOn() {
+async function googleOn() {
   if (googleReady !== null) return googleReady;
   try { const r = await fetch('/api/session', { cache: 'no-store', headers: { 'X-Forge': '1' } }); googleReady = Boolean((await r.json()).google); }
   catch { googleReady = false; }
@@ -16,7 +16,7 @@ export async function googleOn() {
 export const isGoogleAccount = (id) => /^9\d{18}$/.test(String(id || ''));
 
 // Google's "G" mark, drawn inline (no external image).
-export function googleMark(size = 20) {
+function googleMark(size = 20) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 48 48'); svg.setAttribute('width', String(size)); svg.setAttribute('height', String(size)); svg.setAttribute('aria-hidden', 'true');
@@ -31,7 +31,7 @@ export function googleMark(size = 20) {
 
 // Discord's logo mark (same drawing as the home page).
 /** The Forge support server (also linked in the docs and terms). The owner panel's Discord link replaces it when set. */
-export const FORGE_DISCORD = 'https://discord.gg/bspQetBDsj';
+const FORGE_DISCORD = 'https://discord.gg/bspQetBDsj';
 /** The blue "Discord" button in every header: the Discord logo and the word, opens the server in a new tab. */
 export function discordButton(href = FORGE_DISCORD) {
   return h('a.btn.sm.discord-btn', { href, target: '_blank', rel: 'noopener', title: 'Join the Forge Discord server' }, discordMark(18), h('span', 'Discord'));
@@ -89,10 +89,10 @@ function reloadHome() {
   const t = new URL(homeHere(), location.href);
   if (t.pathname === location.pathname) { history.replaceState(null, '', t.pathname + t.hash); location.reload(); } else location.href = t.href;
 }
-export async function switchAccount(key) { await acctApi('switch', { key }); reloadHome(); }
+async function switchAccount(key) { await acctApi('switch', { key }); reloadHome(); }
 export async function signOut(all = false) { let now = null; try { now = await logout(all); } catch {} if (now) toast(`Signed in as ${now}`); reloadHome(); }
 /** The sign-in page for adding another account, coming back here afterwards. */
-export const addAccountUrl = () => `/#/signin?add=1&next=${encodeURIComponent(homeHere())}`;
+const addAccountUrl = () => `/#/signin?add=1&next=${encodeURIComponent(homeHere())}`;
 
 /** Your picture and name; click for your account, your other accounts on this browser, adding one, and signing out. */
 export function accountMenu(user) {
@@ -147,7 +147,7 @@ function usageBar(label, used, limitBytes) {
     h('div.acct-bar' + (pct >= 90 ? '.full' : pct >= 75 ? '.high' : ''), { role: 'progressbar', 'aria-label': label, 'aria-valuenow': String(Math.round(pct)), 'aria-valuemin': '0', 'aria-valuemax': '100' },
       h('i', { style: { width: Math.max(pct, used ? 1 : 0) + '%' } })));
 }
-/** Forge ID, status, plan and storage, teams: from the website (files.js accountView). */
+/** Forge ID, status, plan and storage, teams: from the website (src/files/account.js). */
 function accountCards(a) {
   const copy = async () => { try { await navigator.clipboard.writeText(a.forgeId); toast('Forge ID copied'); } catch { toast('Copy failed: select it by hand', 'error'); } };
   const statusBadge = a.status === 'suspended' ? h('span.badge.danger', 'Suspended') : h('span.badge.ok', 'Active');

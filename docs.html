@@ -37,6 +37,7 @@
       <li><a href="#moderation">Moderation &amp; cases</a></li>
       <li><a href="#automod">Auto-mod</a></li>
       <li><a href="#verification">Verification</a></li>
+      <li><a href="#alts">Alt detection</a></li>
       <li><a href="#lists">Channel &amp; role lists</a></li>
       <li><a href="#welcome">Welcome messages</a></li>
       <li><a href="#suggestions">Suggestions</a></li>
@@ -148,6 +149,15 @@
 
     <h2 id="verification">Verification</h2>
     <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Set them on the dashboard's Other panels page.</p>
+
+    <h2 id="alts">Alt detection</h2>
+    <p>Finds second accounts and people coming back after a ban. It is off until you turn it on with <code>/alts setup</code> or on the dashboard's Alt detection page. It needs a verified role and a posted Verify button.</p>
+    <ul>
+      <li>When someone presses Verify, they confirm their account on this website. Forge compares scrambled network, browser and device codes with other accounts <strong>in your server only</strong>. Only people who verify after you turn it on are recorded.</li>
+      <li>It also uses clues: a very new account, no picture, a name close to a banned member's, joining right after a ban, or being invited by someone who is banned.</li>
+      <li>You choose what happens: tell staff, hold them until staff allow it, quarantine them, or ban alts of banned members. Clues alone never do more than tell staff.</li>
+      <li>A match is a hint, not proof. Family members and shared computers match too. Someone who uses another device on another network is not found.</li>
+    </ul>
 
     <h2 id="lists">Lists of channels and roles</h2>
     <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (Settings, Staff roles, Other panels) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>

@@ -3,7 +3,7 @@ import { bot } from './api.js';
 import { h, clear, busy, confirmDialog, toast } from './ui.js';
 
 /** Ask for an image file and return it as base64 (no resizing, so GIFs stay animated). */
-export function pickImage() {
+function pickImage() {
   return new Promise((resolve) => {
     const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
     input.addEventListener('change', () => {

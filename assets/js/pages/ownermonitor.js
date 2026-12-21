@@ -1,7 +1,7 @@
 // Owner panel → FORGE Monitor: every Forge bot and the website at a glance.
 // Restart or redeploy one bot or all of them, restart and manage the website.
 import { site } from '../api.js';
-import { h, clear, busy, confirmDialog, toast, textInput, selectInput, errorBox, loading, icon } from '../ui.js';
+import { h, clear, busy, toast, textInput, selectInput, loading, icon } from '../ui.js';
 import { BOTS, BOT_ORDER } from '../botkit.js';
 import { PRESENCE, uptime, loadOwnerInfo, restartBot, redeployBot, restartWebsite, confirmButton, loadStates, startBot, stopBot, stateBadge, watchStates } from '../ownerkit.js';
 

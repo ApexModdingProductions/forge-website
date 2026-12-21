@@ -46,7 +46,7 @@ export function siteUrl(kind, hash = '') {
 
 // Which address each #/ page belongs to. Pages not listed (account, sign-in, owner panel) work on every address.
 const PAGE_HOME = {
-  bots: 'bots', replace: 'bots', discord: 'bots', servers: 'bots', g: 'bots', ai: 'bots', games: 'bots', apply: 'bots',
+  bots: 'bots', replace: 'bots', discord: 'bots', servers: 'bots', g: 'bots', ai: 'bots', games: 'bots', apply: 'bots', creator: 'bots',
   sync: 'sync', files: 'sync', s: 'sync'
 };
 

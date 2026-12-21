@@ -1,20 +1,22 @@
 // Feeds, scheduled messages, sticky messages, reputation, Make it a Quote and moderation extras.
-import { h, add, busy, toast, channelSelect, switchInput, CHANNEL_KINDS } from '../ui.js';
-import { bot } from '../api.js';
+import { h, add, busy, toast, icon, channelSelect, switchInput, CHANNEL_KINDS } from '../ui.js';
+import { bot, state } from '../api.js';
+import { siteUrl } from '../sites.js';
 import { actionTabs } from '../actions.js';
 
 const only = (...subs) => p => subs.includes(p.sub);
 
 export async function render(root) {
   add(root,
-    h('div.page-head', h('div', h('h1', 'Tools'), h('p', 'Social feeds, scheduled and sticky messages, reputation, quote pictures and moderation extras.'))),
+    h('div.page-head', h('div', h('h1', 'Tools'), h('p', 'Content creators, social feeds, scheduled and sticky messages, reputation, quote pictures and moderation extras.'))),
+    creatorCard(),
     h('div.card',
       h('h2', 'Social feeds'),
       actionTabs([
         { label: 'Add', command: 'feeds', filter: only('add'), hideChannel: true },
         { label: 'List', command: 'feeds', filter: only('list'), hideChannel: true },
         { label: 'Remove', command: 'feeds', filter: only('remove'), hideChannel: true }
-      ], { intro: 'New YouTube videos, Twitch streams going live, Reddit and Bluesky posts and any RSS feed. Checked every 5 minutes. Twitch needs TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET in Forge\'s .env.' })),
+      ], { intro: 'New YouTube videos, Twitch streams going live, Reddit and Bluesky posts and any RSS feed. Checked every 5 minutes. Twitch needs the free Twitch app keys the bot owner adds in the Owner panel (Forge page).' })),
     h('div.card',
       h('h2', 'Scheduled messages'),
       actionTabs([
@@ -47,6 +49,24 @@ export async function render(root) {
         { label: 'Log ignore list', command: 'modsettings', filter: only('log-ignore'), hideChannel: true },
         { label: 'Show', command: 'modsettings', filter: only('show'), hideChannel: true }
       ])));
+}
+
+// Members with the creator role link their own channels, and Forge posts their streams and videos.
+function creatorCard() {
+  const link = new URL(siteUrl('bots', `#/creator/${state.guildId}`), location.href).href;
+  const copy = h('button.btn', { type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { toast('Copy it by hand', 'error'); }
+  } }, icon('link'), 'Copy link');
+  return h('div.card',
+    h('h2', 'Content creators'),
+    actionTabs([
+      { label: 'Set up', command: 'creators', filter: only('setup'), hideChannel: true },
+      { label: 'List', command: 'creators', filter: only('list'), hideChannel: true },
+      { label: 'Link for a member', command: 'creators', filter: only('link'), hideChannel: true },
+      { label: 'Unlink', command: 'creators', filter: only('unlink'), hideChannel: true }
+    ], { intro: 'Pick your content creator role and a channel. Members with that role link their Twitch or YouTube once, and Forge posts by itself when they go live or put up a video. Losing the role stops it. Leave a box empty to keep what it was.' }),
+    h('p.small.muted', 'Give your creators this page. They can link the accounts on their Discord profile there in one click:'),
+    h('div.row', { style: { flexWrap: 'wrap' } }, h('code', { style: { overflowWrap: 'anywhere' } }, link), copy));
 }
 
 // Make it a Quote: the same picture as right-clicking a message in Discord.

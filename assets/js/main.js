@@ -275,6 +275,12 @@ async function route() {
     const mod = await import('./pages/apply.js');
     return mod.render(app, { guildId: parts[1], appId: decodeURIComponent(parts[2]), user: state.user, legalLinks });
   }
+  // A content creator's own page: #/creator/<serverId>
+  if (parts[0] === 'creator' && /^\d{17,20}$/.test(parts[1] || '')) {
+    shellGuild = null;
+    const mod = await import('./pages/creator.js');
+    return mod.render(app, { guildId: parts[1], query, user: state.user, legalLinks });
+  }
   // Share links (#/s/<token>) and file sharing work without a Discord login, so they are routed before the login check.
   if (parts[0] === 's' && /^[\w-]{10,64}$/.test(parts[1] || '')) {
     shellGuild = null;

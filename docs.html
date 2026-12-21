@@ -188,6 +188,15 @@
       <li><strong>Backups</strong>: a snapshot of each server's Forge settings and records every 12 hours. Save one now with <code>/bot backup create</code>.</li>
     </ul>
 
+    <h3 id="creators">Content creators</h3>
+    <p>Forge can post your creators' streams and videos by itself.</p>
+    <ol>
+      <li>Staff run <code>/creators setup</code> and pick the content creator role and the channel to post in (or Tools on the dashboard).</li>
+      <li>Each creator links their channel with <code>/creators link</code>, or on their creator page, where they can use the Twitch and YouTube accounts already on their Discord profile.</li>
+      <li>Forge checks every 5 minutes. It posts when they go live on Twitch, and new videos from Twitch and YouTube. When a stream ends, the post says how long it ran and links the replay if Twitch kept one.</li>
+    </ol>
+    <p>Only new things are posted, never old videos. If someone loses the role their posts stop, and they start again when the role comes back. <code>/creators list</code> shows who linked what.</p>
+
     <h2 id="features">Turning features off</h2>
     <p>Every automatic feature can be switched off per server with <code>/features disable</code> or on the dashboard's Features page. This covers each auto-mod filter, each log, welcome messages, verification, invite tracking, temp voice and more. Everything is on until you turn it off.</p>
 

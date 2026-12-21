@@ -174,14 +174,14 @@ function passcodeCard(status, done) {
 // ---------- share list ----------
 /** "Create my storage": makes the person's private folder and reserves their space. */
 function createCard(status, done) {
-  const gbs = Math.round((status.quotaMB || status.publicQuotaMB) / 102.4) / 10;
+  const gbs = status.unlimited ? 'no limit on' : `${Math.round((status.quotaMB || status.publicQuotaMB) / 102.4) / 10} GB of`;
   const btn = h('button.btn.primary.big', { type: 'button', onclick: async () => {
     btn.disabled = true;
     try { await filesApi('create'); toast('Your storage is ready'); done(); } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
   } }, icon('plus'), 'Create my storage');
   return h('div.card.passcode', h('h2', 'Get your own storage'),
-    h('p', `Signed in as ${status.user ? status.user.name : 'you'}. Create your private folder with ${gbs} GB of space. Only you can see what you put in it.`),
-    h('p.small.muted', 'Need more later? Ask from inside your folder.'),
+    h('p', `Signed in as ${status.user ? status.user.name : 'you'}. Create your private folder with ${gbs} space. Only you can see what you put in it.`),
+    status.unlimited ? null : h('p.small.muted', 'Need more later? Ask from inside your folder.'),
     btn);
 }
 
@@ -231,7 +231,12 @@ async function storageMeter(box) {
   if (!box) return;
   try {
     const u = await filesApi('usage');
-    if (!u || !u.quotaMB) return;
+    if (!u) return;
+    if (!u.quotaMB) { // Forge staff: no limit
+      clear(box, h('div.small', h('b', 'Your storage')), h('div.small.muted', `${fmtSize(u.usedBytes || 0)} used · no limit`));
+      box.hidden = false;
+      return;
+    }
     const pct = Math.min(100, Math.round((u.usedBytes || 0) / (u.quotaMB * 1048576) * 100));
     const gb = u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB';
     clear(box, h('div.small', h('b', 'Your storage')), h('div.fs-meter', h('span', { style: { width: pct + '%' } })),
@@ -325,7 +330,7 @@ async function browser(body, status, share, dirPath, current, relock) {
   }
 
   const usage = h('span.badge', 'Space: …');
-  if (share.id === 'home') filesApi('usage').then(u => { usage.textContent = `Space: ${fmtSize(u.usedBytes)} of ${u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB'}`; }).catch(() => { usage.hidden = true; });
+  if (share.id === 'home') filesApi('usage').then(u => { usage.textContent = !u.quotaMB ? `Space: ${fmtSize(u.usedBytes)} · no limit` : `Space: ${fmtSize(u.usedBytes)} of ${u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB'}`; }).catch(() => { usage.hidden = true; });
   const toolbar = h('div.row.fs-tools',
     canWrite ? h('button.btn.primary', { type: 'button', onclick: () => fileInput.click() }, icon('upload'), 'Upload files') : null,
     canWrite ? h('button.btn', { type: 'button', title: 'Upload a whole folder, keeping its structure', onclick: () => folderInput.click() }, icon('upload'), 'Upload folder') : null,
@@ -807,6 +812,11 @@ function personalCard() {
   function draw() {
     const me = P.personal || {}; const c = P.catalog.personal || FALLBACK.personal;
     const gb = (b) => (b / 1073741824).toFixed(1);
+    if (me.unlimited) {
+      clear(box, h('div.notice', h('strong', `${gb(me.usedBytes || 0)} GB used · no limit`), ` · ${me.name}`,
+        me.tier ? h('div', { style: { marginTop: '8px' } }, (() => { const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billpersonalportal', {}) }, icon('external'), 'Manage billing (card, receipts, cancel)'); return b; })()) : null));
+      return;
+    }
     const quotaGB = Math.round((me.quotaMB || 10240) / 1024);
     const pct = Math.min(100, Math.round(((me.usedBytes || 0) / ((me.quotaMB || 10240) * 1048576)) * 100));
     const plans = c.plans.map((x) => {
@@ -868,17 +878,28 @@ function plansCard() {
       (t.tier || t.trialTier) === x.id,
       staff || t.tier === x.id || subs.tier ? null : buy(offer && offer.tier === x.id ? `Start ${offer.days}-day free trial` : 'Choose ' + x.name, x.id, { yearly }, x.id === (offer ? offer.tier : 'pro'))));
     const extras = [];
-    if (!staff && t.tier) {
+    // Storage expansion: any amount in steps of 10 GB, for teams on Studio (or teams that already have one).
+    const step = c.storage.gb;
+    const amount = (gb0) => {
+      const n = h('input', { type: 'number', min: step, step, value: gb0, style: { width: '96px' }, 'aria-label': 'Extra storage in GB' });
+      const cost = h('strong');
+      n.blocks = () => Math.max(1, Math.ceil((Number(n.value) || step) / step));
+      const show = () => { cost.textContent = `${n.blocks() * step} GB = ${money(n.blocks() * c.storage.month)}/mo`; };
+      n.addEventListener('input', show); show();
+      return [n, cost];
+    };
+    if (!staff && t.tier && (t.tier === c.storage.tier || subs.storage)) {
       if (subs.storage) {
-        const n = h('input', { type: 'number', min: 1, max: 200, value: t.storagePacks || 1, style: { width: '72px' }, 'aria-label': 'Storage blocks' });
-        const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'storage', count: Number(n.value) || 1 }) }, 'Change');
-        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', `Extra storage (${c.storage.gb} GB for ${money(c.storage.month)}/mo each):`), n, b));
+        const [n, cost] = amount((t.storagePacks || 1) * step);
+        const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billseats', { what: 'storage', count: n.blocks() }) }, 'Change');
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', 'Storage expansion (GB):'), n, cost, b));
       } else {
-        const n = h('input', { type: 'number', min: 1, max: 200, value: 1, style: { width: '64px' }, 'aria-label': 'Storage blocks' });
-        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', `Need more room? ${c.storage.gb} GB for ${money(c.storage.month)}/mo per block:`), n, buy('Add storage', 'storage', { get count() { return Number(n.value) || 1; } })));
+        const [n, cost] = amount(100);
+        extras.push(h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('span', `Storage expansion, ${money(c.storage.month)} a month per ${step} GB, as much as you need (GB):`), n, cost, buy('Add storage', 'storage', { get count() { return n.blocks(); } })));
       }
-    }
-    const kindName = { tier: 'Plan', storage: 'Extra storage', fusion: 'AI Fusion', packs: 'Seat packs' };
+    } else if (!staff && t.tier) extras.push(h('p.small.muted', { style: { margin: '0' } }, `Need more than Studio's storage? Studio teams can add as much as they need for ${money(c.storage.month)} a month per ${step} GB.`));
+    if (!staff && c.maxGB) extras.push(h('p.small.muted', { style: { margin: '0' } }, `One person can have up to ${c.maxGB} GB on the Forge server, their own space and teams together. This grows when we add drives.`));
+    const kindName = { tier: 'Plan', storage: 'Storage expansion', fusion: 'AI Fusion', packs: 'Seat packs' };
     const subLine = Object.entries(subs).map(([k, x]) => `${kindName[k] || k}: ${x.cancelAtEnd ? 'ends' : x.status === 'trialing' ? 'free trial, first charge on' : x.status === 'past_due' ? 'payment failed, retrying, renews' : 'renews'} ${when(x.end)}`);
     clear(mine,
       P.teams.length > 1 ? h('div.row', { style: { gap: '8px', alignItems: 'center', marginBottom: '10px' } }, h('span.muted', 'Team:'),
@@ -1013,14 +1034,14 @@ export async function renderSales(app, ctx) {
       h('div.sp-faqs',
         faq('Is there really a free plan?', 'Yes. Five teammates and 5 GB of team storage on the Forge server, with every sync feature and no time limit. Google Drive projects start at Starter. GitHub projects do too, except while GitHub is free for everyone (the pricing above says when it is).'),
         faq('Is there a free trial?', 'Yes. Starter starts with a free week: you enter a credit card, and it is only charged when the week is over. Cancel before then and you pay nothing. While a promotion is running, new teams get the free week with no credit card at all. One free trial per person.'),
-        faq('Monthly or yearly?', 'Either. Yearly saves 20% on every plan, for example Starter is $48 a year instead of $60. Extra storage and the AI Fusion add-on are always monthly.'),
+        faq('Monthly or yearly?', 'Either. Yearly saves 20% on every plan, for example Starter is $48 a year instead of $60. Storage expansion and the AI Fusion add-on are always monthly.'),
         faq('How do I activate what I bought?', 'You don\'t have to do anything. Sign in on this page, pick your team and pay. Stripe tells Forge the payment went through and the plan switches on for that team within seconds. Your app shows the new storage right away.'),
         faq('What counts toward team storage?', 'Only projects your team keeps on the Forge server, with their older versions. Projects in Google Drive or GitHub use your own Google or GitHub space and never count. The app shows how much your team has used.'),
         faq('Why pay for storage instead of per person?', 'Because people are not what costs money to run; storage is. So you can bring your whole crew without paying more each time someone joins.'),
-        faq('What happens if we run out of storage?', 'Nothing is deleted. New files just can\'t be added to your Forge server projects until you free up space, add 50 GB, or move to a bigger plan.'),
+        faq('What happens if we run out of storage?', 'Nothing is deleted. New files just can\'t be added to your Forge server projects until you free up space, add storage on Studio, or move to a bigger plan.'),
         faq('What happens if I cancel, or my trial ends?', 'Your plan keeps working until the end of what you already paid for (or the end of the trial). After that the team goes back to Free. Nobody is removed and no files are deleted, but GitHub and Google Drive projects stop syncing, you can\'t add files to Forge server projects while you are over 5 GB, and you can\'t invite new people while you are over 5 seats.'),
         faq('Where are my files stored?', 'Wherever you choose: in your own GitHub repositories, your own Google Drive, or on the Forge server. A copy of every project also stays on each teammate\'s PC.'),
-        faq('Can I change plans later?', 'Any time. Add storage from this page and Stripe only charges the difference. To switch plans, cancel the current one under Manage billing and pick the new one.'),
+        faq('Can I change plans later?', 'Any time. On Studio you can add or lower storage from this page and Stripe only charges the difference. To switch plans, cancel the current one under Manage billing and pick the new one.'),
         faq('Is it only for game developers?', 'No. It started in game modding, but it works for any project folder. There are ready-made add-ons for Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender, so video, film and animation teams get the right files locked and the caches left out from the start.'),
         faq('Can it handle big video files?', 'Yes, with some planning. On GitHub, big files go through Git LFS: up to 2 GB per file, and GitHub counts storage and downloads against your GitHub plan. The Forge server has no per-file limit; footage counts toward your team storage. Google Drive is often the easiest home for big footage. Most teams sync the project file, graphics, music and proxies, and share camera originals once.'),
         faq('Is it Windows only?', 'The app is for Windows 10 and 11. There is also a command-line tool for Mac and Linux.'))),
@@ -1092,7 +1113,7 @@ function publicPrices(c, user, ready, toMine) {
       card({ name: 'Free', price: '$0', per: '', for: 'Backing up your own work.', lines: [`${(c.personal || FALLBACK.personal).freeGB} GB of your own`, 'Back up any folder from the app', 'Share files and folders from the website'], button: user ? 'Your space' : 'Start free' }),
       (c.personal || FALLBACK.personal).plans.map((x) => card({ name: x.name, ...price(x), for: x.gb >= 500 ? 'Big asset libraries and footage.' : x.gb >= 200 ? 'Whole game projects and their history.' : 'A few projects, kept safe.', lines: [`${x.gb} GB of your own`, 'Backups to the Forge server or GitHub', 'Older versions of every file kept'], button: 'Get ' + x.name }))),
     h('div.sp-addons',
-      h('div', h('strong', 'Need more room? '), `Add ${c.storage.gb} GB to any paid plan for ${money(c.storage.month)}/mo.`),
+      h('div', h('strong', 'Need more room? '), `On Studio you can add as much storage as you need: ${money(c.storage.month)} a month per ${c.storage.gb} GB.`, c.maxGB ? ` One person can have up to ${c.maxGB} GB right now.` : null),
       promo.freeGithub ? h('div', h('strong', 'GitHub is free on every plan right now, Free included. '), 'Google Drive comes with Starter and up. Projects on GitHub or Google Drive use your own space there, so they never use your team storage.')
         : h('div', h('strong', 'GitHub and Google Drive come with Starter and up. '), 'Projects there use your own GitHub or Google space, so they never use your team storage.')),
     h('p.sp-note', user ? 'Pick your team and buy in "Your team\'s plan" just below. It switches on for that team by itself.' : 'Buying is quick: sign in, pick your team, and pay with Stripe. The plan switches on for your team by itself.'));

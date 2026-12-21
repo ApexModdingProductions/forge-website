@@ -149,6 +149,36 @@ function supportCard(key, info) {
     h('div.row', h('div', { style: { flex: '1', minWidth: '240px' } }, url), save));
 }
 
+// Twitch app keys (Forge only: info.twitch is there). Like Stripe: pasted once, kept on the Forge PC, never shown again.
+function twitchCard(key, info) {
+  const b = BOTS[key];
+  const box = h('div');
+  const draw = () => {
+    const t = info.twitch;
+    const idIn = h('input', { type: 'text', placeholder: 'Client ID', autocomplete: 'off', spellcheck: false, style: { flex: '1 1 220px' }, 'aria-label': 'Twitch Client ID' });
+    const secretIn = h('input', { type: 'password', placeholder: 'Client Secret', autocomplete: 'off', spellcheck: false, style: { flex: '1 1 220px' }, 'aria-label': 'Twitch Client Secret' });
+    const save = h('button.btn.primary', { type: 'button' }, t.connected ? 'Replace keys' : 'Connect Twitch');
+    save.addEventListener('click', () => busy(save, async () => {
+      const id = idIn.value.trim(), secret = secretIn.value.trim();
+      secretIn.value = '';
+      try { info.twitch = (await b.call('owner.twitch.set', { guildId: null, id, secret })).twitch; toast('Twitch connected'); draw(); }
+      catch (err) { toast(err.message, 'error'); }
+    }));
+    const drop = confirmButton('Disconnect', '.danger', 'Disconnect Twitch?', 'Twitch feeds and content creator posts stop until you connect it again. The feeds themselves stay set up.', async () => {
+      info.twitch = (await b.call('owner.twitch.clear', { guildId: null })).twitch; setTimeout(draw, 0); return 'Twitch disconnected';
+    }, null);
+    clear(box,
+      t.connected
+        ? h('p.small', h('strong', { style: { color: 'var(--accent)' } }, 'Connected. '), `Client ID ending ${t.idEnding}${t.source === 'env' ? ' (from Forge\'s .env, which wins over this panel)' : ''}.`)
+        : h('p.small.muted', 'Not connected, so Twitch feeds and content creators\' streams can\'t post yet. At dev.twitch.tv/console make a free app (any name, OAuth Redirect URL http://localhost, category Chat Bot), press Manage, make a new secret, then paste the Client ID and the Client Secret here.'),
+      t.canEdit && t.source !== 'env' ? h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, idIn, secretIn, save, t.connected ? drop : null)
+        : t.canEdit ? null : h('p.small.muted', 'Only the bot owner can change these.'),
+      h('p.small.muted', 'Forge checks the keys with Twitch before saving. They stay on the Forge PC only and are never shown again.'));
+  };
+  draw();
+  return h('div.card', h('h2', 'Twitch feeds'), h('p.muted.small', `${b.name} needs a Twitch app to post when a streamer goes live (social feeds and content creators). YouTube, Reddit, Bluesky and RSS feeds work without one.`), box);
+}
+
 function profileCard(key, info) {
   const b = BOTS[key];
   return h('div.card',
@@ -269,6 +299,7 @@ export async function renderBotTab(body, key, opts = {}) {
       controlsCard(key, info, reload),
       h('div.grid.grid-2', statusCard(key, info), supportCard(key, info)),
       profileCard(key, info),
+      info.twitch ? twitchCard(key, info) : null,
       serversCard(key, info, { cols: opts.serverCols || [], leave: opts.leave, after: reload }),
       ...(opts.extras ? opts.extras(info, reload) : []),
       logCard(key),

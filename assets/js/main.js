@@ -17,6 +17,7 @@ const PAGES = [
   { id: 'automod', label: 'Auto-mod', icon: 'shield', section: 'Server', cap: 'settings' },
   { id: 'alts', label: 'Alt detection', icon: 'search', section: 'Server', cap: 'moderation' },
   { id: 'antinuke', label: 'Anti-nuke', icon: 'lock', section: 'Server', cap: 'settings' },
+  { id: 'verification', label: 'Verification', icon: 'check', section: 'Community', cap: 'settings' },
   { id: 'tickets', label: 'Tickets', icon: 'ticket', section: 'Community', cap: 'tickets' },
   { id: 'applications', label: 'Applications', icon: 'form', section: 'Community', cap: 'community' },
   { id: 'welcome', label: 'Welcome', icon: 'wave', section: 'Community', cap: 'settings' },

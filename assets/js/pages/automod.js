@@ -46,14 +46,16 @@ export async function render(root) {
   const qCard = h('div.card');
   const drawQ = () => {
     const role = roleSelect(q.roleExists ? q.roleId : '', { empty: '— Create a "Quarantined" role —', assignableOnly: true });
-    const talk = channelSelect(q.channelId || '', CHANNEL_KINDS.text, { empty: '— None (they can\'t talk anywhere) —' });
+    const talk = channelSelect(q.channelId || '', CHANNEL_KINDS.text, { empty: '— None —' });
     let strip = q.stripRoles;
     const stripSw = switchInput(strip, (on) => { strip = on; }, 'Take their other roles off while quarantined (recommended)');
+    let ticket = Boolean(q.ticket);
+    const ticketSw = switchInput(ticket, (on) => { ticket = on; }, 'Open a quarantine ticket with staff for each person');
     const go = h('button.btn.primary', { type: 'button' }, q.roleExists ? 'Save and re-lock all channels' : 'Set up quarantine');
     const result = h('div');
     go.addEventListener('click', () => busy(go, async () => {
       try {
-        const r = await bot('quarantine.setup', { roleId: role.value || null, channelId: talk.value || null, stripRoles: strip });
+        const r = await bot('quarantine.setup', { roleId: role.value || null, channelId: talk.value || null, stripRoles: strip, ticket });
         Object.assign(q, r, { roleExists: true });
         state.meta = await bot('guild.meta').catch(() => state.meta); // the new role shows in pickers
         drawQ();
@@ -66,8 +68,10 @@ export async function render(root) {
       h('p.muted.small', 'Instead of banning, quarantine keeps someone in the server but stops them from sending messages, reacting, making threads or talking in voice in every channel. Staff use it with /quarantine (or the Members page), and auto-mod can use it as a punishment. New channels are locked automatically.'),
       editable ? h('div.form-grid',
         h('label.field', h('span.lbl', 'Quarantine role'), role, h('span.hint', 'Leave it on "Create" and Forge makes one for you.')),
-        h('label.field', h('span.lbl', 'Talk-to-staff channel'), talk, h('span.hint', 'Optional: the one channel where quarantined members can still write.'))) : null,
-      editable ? stripSw : null,
+        h('label.field', h('span.lbl', 'Talk-to-staff channel'), talk, h('span.hint', 'Optional: one shared channel where all quarantined members can write. You don\'t need it if you use tickets.'))) : null,
+      editable ? h('div', stripSw) : null,
+      editable ? h('div', { style: { marginTop: '8px' } }, ticketSw,
+        h('p.muted.small', 'Forge opens a private "quarantine" ticket in your normal ticket category, with the reason, and pings the Ticket Support roles. It works for /quarantine, auto-mod, anti-nuke and alt detection. Staff close it like any other ticket.')) : null,
       editable ? h('div.row', { style: { marginTop: '10px' } }, go) : h('p.small.muted', 'You need the Senior or Owner role to change this.'),
       result,
       q.active ? h('p.small', `${q.active} member${q.active === 1 ? ' is' : 's are'} quarantined right now. See them on the `, h('a', { href: `#/g/${state.guildId}/moderation` }, 'Moderation page'), '.') : null);

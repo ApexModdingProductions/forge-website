@@ -148,7 +148,10 @@
     </ul>
 
     <h2 id="verification">Verification</h2>
-    <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Set them on the dashboard's Other panels page.</p>
+    <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Everything is in the Verification section at the top of the dashboard's Settings page: one click or a CAPTCHA, the roles, and which channel the button goes in.</p>
+
+    <h2 id="quarantine">Quarantine</h2>
+    <p><code>/quarantine add</code> stops a member from writing or talking anywhere, without banning them. Set it up on the dashboard's Auto-mod page or with <code>/quarantine setup</code>. Turn on <strong>quarantine tickets</strong> there and Forge opens a private ticket between staff and each quarantined member, in your normal ticket category. At most 10 open in 10 minutes, so a raid can't fill your server with channels.</p>
 
     <h2 id="alts">Alt detection</h2>
     <p>Finds second accounts and people coming back after a ban. It is off until you turn it on with <code>/alts setup</code> or on the dashboard's Alt detection page. It needs a verified role and a posted Verify button.</p>
@@ -160,7 +163,7 @@
     </ul>
 
     <h2 id="lists">Lists of channels and roles</h2>
-    <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (Settings, Staff roles, Other panels) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>
+    <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (Settings, Staff roles) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>
 
     <h2 id="welcome">Welcome messages</h2>
     <p>Forge posts a welcome message and a picture card when someone joins. Set the channel and text with <code>/welcome</code> or on the dashboard. Use <code>/welcome banner</code> to upload your own card background.</p>

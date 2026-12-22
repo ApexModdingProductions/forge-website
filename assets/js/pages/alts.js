@@ -37,7 +37,7 @@ export async function render(root) {
     save.addEventListener('click', () => busy(save, async () => { d.settings = (await bot('alts.set', { changes: s })).settings; drawSettings(); }, 'Saved'));
     clear(settings, h('div.card',
       h('div.card-head', h('h2', 'Settings'), sw),
-      d.on && s.webCheck && !d.verifyReady ? h('div.notice.warn', 'Nobody does the website check yet: verification is off or has no verified role. Set it up on ', pageLink('panels', 'Other panels'), '.') : null,
+      d.on && s.webCheck && !d.verifyReady ? h('div.notice.warn', 'Nobody does the website check yet: verification is off or has no verified role. Set it up on ', pageLink('settings', 'Settings, Verification'), '.') : null,
       d.on && !d.canBan ? h('div.notice.warn', 'Forge needs the Ban Members permission to see who is banned.') : null,
       d.on && s.action === 'quarantine' && !d.quarantineReady ? h('div.notice', 'Forge makes the quarantine role the first time it is needed. You can set it up yourself on ', pageLink('automod', 'Auto-mod'), '.') : null,
       web,

@@ -3,7 +3,7 @@
 import { site } from '../api.js';
 import { h, clear, busy, toast, textInput, selectInput, loading, icon } from '../ui.js';
 import { BOTS, BOT_ORDER } from '../botkit.js';
-import { PRESENCE, uptime, loadOwnerInfo, restartBot, redeployBot, restartWebsite, confirmButton, loadStates, startBot, stopBot, stateBadge, watchStates } from '../ownerkit.js';
+import { PRESENCE, uptime, loadOwnerInfo, restartBot, redeployBot, restartWebsite, confirmButton, loadStates, mayStart, startBot, stopBot, stateBadge, watchStates } from '../ownerkit.js';
 
 export async function render(body) {
   clear(body, loading('Checking every bot…'));
@@ -90,10 +90,10 @@ export async function render(body) {
       return out.join(' · ');
     };
     return h('div.card.monitor-controls',
-      h('div', h('h2', 'Everything at once'), h('p.muted.small', 'Start and Stop run each bot\'s start.bat and stop.bat on the hosting PC. Restart and Redeploy bring a bot back by itself in about 10 seconds. The website restart does not touch the bots.')),
+      h('div', h('h2', 'Everything at once'), h('p.muted.small', `${mayStart(states) ? 'Start and Stop run each bot\'s start.bat and stop.bat on the hosting PC.' : 'Only the main owner can start and stop the bots.'} Restart and Redeploy bring a bot back by itself in about 10 seconds. The website restart does not touch the bots.`)),
       h('div.row.controls',
-        states ? confirmButton('Start all bots', '.primary', 'Start every stopped bot?', 'Runs start.bat for each Forge bot that is off. They are online in about 10 to 20 seconds.', startAll, note, false) : null,
-        states ? confirmButton('Stop all bots', '.danger', 'Stop every Forge bot?', 'Each bot goes offline in every server and stays off until you start it again.', stopAll, note) : null,
+        mayStart(states) ? confirmButton('Start all bots', '.primary', 'Start every stopped bot?', 'Runs start.bat for each Forge bot that is off. They are online in about 10 to 20 seconds.', startAll, note, false) : null,
+        mayStart(states) ? confirmButton('Stop all bots', '.danger', 'Stop every Forge bot?', 'Each bot goes offline in every server and stays off until you start it again.', stopAll, note) : null,
         confirmButton('Restart all bots', '.danger', 'Restart every Forge bot?', 'Forge, Forge AI and Forge Games each restart. They are back in about 10 seconds.', () => runAll(restartBot, 'restarting'), note),
         confirmButton('Redeploy all bots', '', 'Redeploy every Forge bot?', 'Re-registers every slash command of every bot with Discord, then restarts them.', () => runAll(redeployBot, 'redeploying'), note),
         confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, note, false)),
@@ -113,15 +113,15 @@ export async function render(body) {
           : st === 'offline' ? `The bot PC is off or can't be reached, so ${b.name} is offline.`
           : st === 'starting' ? `${b.name} is starting. It's online in about 10 to 20 seconds.`
             : st === 'stopping' ? `${b.name} is shutting down.`
-              : st === 'stopped' ? `${b.name} is off. Press Start to turn it on.`
+              : st === 'stopped' ? `${b.name} is off.${mayStart(states) ? ' Press Start to turn it on.' : ''}`
                 : `${b.name} isn't answering.`;
       return h('div.card.monitor-bot',
         h('div.card-head', h('div.row', h('span.product-icon.sm', icon(b.icon)), h('h2', b.name)),
           r.forbidden ? h('span.badge.warn', 'Not yours') : (stateBadge(states?.[key]) || h('span.badge.danger', 'Offline'))),
         r.forbidden ? h('p.muted', `You aren't an owner or manager of ${b.name}.`) : h('div', h('p.muted', text), st ? null : h('p.small.muted', r.why)),
         r.forbidden ? null : h('div.row.controls',
-          st === 'stopped' ? startBtn(key) : null,
-          st === 'starting' ? stopBtn(key) : null,
+          st === 'stopped' && mayStart(states) ? startBtn(key) : null,
+          st === 'starting' && mayStart(states) ? stopBtn(key) : null,
           h('a.btn.sm.ghost', { href: b.owner }, 'Manage →')));
     }
     const i = r.info;
@@ -136,7 +136,7 @@ export async function render(body) {
       h('dl.kv', rows.map(([l, v]) => [h('dt', l), h('dd', v)])),
       i.supervised === false ? h('div.notice.warn.small', 'Started without start.bat, so a restart from here would stop it for good.') : null,
       h('div.row.controls',
-        states?.[key]?.supervised ? stopBtn(key) : null,
+        states?.[key]?.supervised && mayStart(states) ? stopBtn(key) : null,
         confirmButton('Restart', '.danger.sm', `Restart ${b.name}?`, `${b.name} goes offline for a few seconds in every server, then comes back on its own.`, async () => { const m = await restartBot(key); reloadSoon(); return m; }, null),
         confirmButton('Redeploy', '.sm', `Redeploy ${b.name}?`, `Re-registers every ${b.name} slash command with Discord, then restarts it.`, async () => { const m = await redeployBot(key); reloadSoon(); return m; }, null),
         h('a.btn.sm.ghost', { href: b.owner }, 'Manage →')));

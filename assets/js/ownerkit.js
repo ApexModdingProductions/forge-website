@@ -65,6 +65,10 @@ export async function loadStates() {
   try { return Object.fromEntries((await site('bots')).map(b => [b.key, b])); } catch { return null; }
 }
 
+/** Only the main owner starts and stops bots (the server checks it too). */
+export const mayStart = (states) => Boolean(states) && !Object.values(states).some(b => b.control === false);
+const NOT_YOU = 'Only the main owner can start and stop the bots.';
+
 export async function startBot(key) { return (await site('start', { bot: key })).message; }
 export async function stopBot(key) { return (await site('stop', { bot: key })).message; }
 
@@ -99,17 +103,17 @@ export function confirmButton(label, cls, title, text, run, note, danger = true)
   return btn;
 }
 
-function controlsCard(key, info, after) {
+function controlsCard(key, info, after, mine) {
   const b = BOTS[key];
   const note = h('div');
   const later = (msg) => { setTimeout(() => after().catch(() => null), 12000); return msg; };
   return h('div.card',
     h('h2', 'Controls'),
-    h('p.muted.small', `Restart reloads ${b.name}'s files. Redeploy also re-registers its slash commands with Discord (use it after updating the bot). Stop turns it off until you press Start. The website restart does not touch any bot.`),
+    h('p.muted.small', `Restart reloads ${b.name}'s files. Redeploy also re-registers its slash commands with Discord (use it after updating the bot). ${mine ? 'Stop turns it off until you press Start.' : NOT_YOU} The website restart does not touch any bot.`),
     info.supervised === false ? h('div.notice.warn', `${b.name} was started without start.bat, so a restart from here would stop it for good. Stop it, then press Start here once.`) : null,
     h('div.row.controls',
       confirmButton(`Restart ${b.name}`, '.danger', `Restart ${b.name}?`, `${b.name} goes offline for a few seconds in every server, then comes back on its own.`, async () => later(await restartBot(key)), note),
-      confirmButton('Stop', '.danger', `Stop ${b.name}?`, `${b.name} goes offline in every server and stays off until you press Start (here or on FORGE Monitor).`, async () => { const m = await stopBot(key); watchStates(() => {}, () => after().catch(() => null)); return m; }, note),
+      !mine ? null : confirmButton('Stop', '.danger', `Stop ${b.name}?`, `${b.name} goes offline in every server and stays off until you press Start (here or on FORGE Monitor).`, async () => { const m = await stopBot(key); watchStates(() => {}, () => after().catch(() => null)); return m; }, note),
       confirmButton('Redeploy commands', '', `Redeploy ${b.name}?`, `Re-registers every ${b.name} slash command with Discord, then restarts it.`, async () => later(await redeployBot(key)), note),
       info.inviteUrl ? h('a.btn', { href: info.inviteUrl, target: '_blank', rel: 'noopener' }, 'Install link') : null,
       confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, note, false)),
@@ -283,10 +287,10 @@ export async function renderBotTab(body, key, opts = {}) {
             : st?.state === 'offline' ? h('p', `The bot PC is off or can't be reached, so ${b.name} is offline. Everything else on the website keeps working.`)
             : st?.state === 'starting' ? h('p', `${b.name} is starting. It's online in about 10 to 20 seconds.`)
               : st?.state === 'stopping' ? h('p', `${b.name} is shutting down.`)
-                : h('div', h('p', `${b.name} is off. Press Start to turn it on.`), h('p.small.muted', r.why)),
+                : h('div', h('p', `${b.name} is off. ${mayStart(states) || !states ? 'Press Start to turn it on.' : NOT_YOU}`), h('p.small.muted', r.why)),
         r.forbidden ? null : h('div.row.controls',
-          st && (st.state === 'stopped') ? confirmButton(`Start ${b.name}`, '.primary', `Start ${b.name}?`, `Runs ${b.name}'s start.bat on the hosting PC. It's online in about 10 to 20 seconds.`, async () => { const m = await startBot(key); watch(); return m; }, note, false) : null,
-          st && (st.state === 'starting') ? confirmButton('Stop', '.danger', `Stop ${b.name}?`, 'It stops starting up and stays off until you press Start.', async () => { const m = await stopBot(key); watch(); return m; }, note) : null,
+          st && mayStart(states) && (st.state === 'stopped') ? confirmButton(`Start ${b.name}`, '.primary', `Start ${b.name}?`, `Runs ${b.name}'s start.bat on the hosting PC. It's online in about 10 to 20 seconds.`, async () => { const m = await startBot(key); watch(); return m; }, note, false) : null,
+          st && mayStart(states) && (st.state === 'starting') ? confirmButton('Stop', '.danger', `Stop ${b.name}?`, 'It stops starting up and stays off until you press Start.', async () => { const m = await stopBot(key); watch(); return m; }, note) : null,
           h('button.btn', { type: 'button', onclick: () => reload().catch(() => null) }, 'Check again'),
           confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own.', restartWebsite, note, false)),
         note));
@@ -296,7 +300,7 @@ export async function renderBotTab(body, key, opts = {}) {
     const base = [['Servers', info.servers.length], ['Members', (info.totalMembers || 0).toLocaleString()], ['Ping', `${info.ping} ms`], ['Uptime', uptime(info.uptimeMs)], ['Memory', `${info.memoryMb} MB`]];
     clear(body,
       heroCard(key, info, [...base, ...(opts.stats ? opts.stats(info) : [])]),
-      controlsCard(key, info, reload),
+      controlsCard(key, info, reload, mayStart(states)),
       h('div.grid.grid-2', statusCard(key, info), supportCard(key, info)),
       profileCard(key, info),
       info.twitch ? twitchCard(key, info) : null,

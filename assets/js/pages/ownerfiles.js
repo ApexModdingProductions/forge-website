@@ -5,12 +5,12 @@ import { clear, errorBox, loading } from '../ui.js';
 import { lookupCard, requestsCard, publicCard } from './ownerfiles/accounts.js';
 import { accessCard, peopleCard, tokensCard, logCard } from './ownerfiles/access.js';
 import { folderSharesCard, dropboxCard, sharesCard, limitsCard } from './ownerfiles/folders.js';
-import { drivesCard, safetyCard, storageCard } from './ownerfiles/drives.js';
+import { drivesCard, lockCard, safetyCard, storageCard } from './ownerfiles/drives.js';
 import { promoCard } from './ownerfiles/promos.js';
 import { plansAdminCard } from './ownerfiles/plans.js';
 
 const CARDS = [
-  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, safetyCard, drivesCard, storageCard, promoCard, plansAdminCard,
+  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, safetyCard, lockCard, drivesCard, storageCard, promoCard, plansAdminCard,
   sharesCard, limitsCard, tokensCard, logCard,
 ];
 
@@ -22,6 +22,7 @@ export async function render(body) {
     banner: null, // a freshly generated passcode stays on screen until you leave or change it again
     lookQ: '', lookR: null, lookOpen: '', // account lookup: kept across redraws
     findPlan: null, // opens a team in the plans card
+    lockSince: 0, // when you pressed Lock the PC in this visit
 
     /** Do something on the server and take over the new state. Returns a generated passcode, if any. */
     async call(action, payload = {}) {

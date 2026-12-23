@@ -112,6 +112,48 @@ export function safetyCard(page) {
     row(s.guard, 'Guard', `Anything that still starts from there is shut down and deleted at once. ${s.stopped} stopped since the website started.`));
 }
 
+/** Lock the hosting PC (only its owner; only locking: the lock comes off on that PC alone). */
+export function lockCard(page) {
+  if (!page.data.pcLock) return h('span');
+  const box = h('div');
+  const card = h('div.card', h('h2', 'Lock the hosting PC'), box);
+  const again = () => setTimeout(async () => {
+    if (!card.isConnected) return;
+    let v = null;
+    try { v = await filesAdmin('pclock'); } catch {} // the website is off while it locks
+    if (v) { page.data.pcLock = v; paint(v); } else { paint(null); }
+  }, 4000);
+  const problem = (last) => h('div.notice.warn', h('strong', last.state === 'refused' ? 'Not locked. ' : 'The lock did not work. '), last.text);
+  function paint(v) {
+    if (v && v.locked) {
+      const note = v.last && v.last.state === 'done' && v.last.text;
+      clear(box, h('p', h('strong', 'On: '), 'the website is locked in. It can open its own data and the file storage, and nothing else on that PC or in your network.'),
+        note ? h('div.notice.warn', note) : null,
+        h('p.small.muted', 'Start and Stop for the bots keep working. To take the lock off, run UNLOCK.bat in the FORGE website\\lockdown folder on that PC. That can not be done from here, so nobody else can do it either.'));
+      return;
+    }
+    const busyNow = page.lockSince && Date.now() - page.lockSince < 15 * 60_000 && !(v && v.last && ['refused', 'failed'].includes(v.last.state));
+    if (busyNow) {
+      clear(box, v && v.last && v.last.state === 'asking'
+        ? h('div.notice', h('strong', 'Now click Yes on the hosting PC. '), 'Windows asks there whether PowerShell may make changes. If you do not see it, click the flashing shield in the taskbar.')
+        : h('div.notice', h('strong', 'Locking. '), 'The website goes off for a few minutes. Leave this page open: it shows when it is done.'));
+      again();
+      return;
+    }
+    const go = h('button.btn.primary', { type: 'button', onclick: async () => {
+      if (!await confirmDialog('Lock the hosting PC?', 'The website goes off for a few minutes. Someone has to click Yes on the screen of the hosting PC. Remote Desktop is turned off there. Move the storage to its final drive first: a new drive needs the lock again.', 'Lock it', false)) return;
+      go.disabled = true;
+      try { const v = await filesAdmin('pclockstart'); page.data.pcLock = v; page.lockSince = Date.now(); paint(v); } catch (e) { go.disabled = false; toast(e.message, 'error'); }
+    } }, icon('lock'), 'Lock the PC');
+    clear(box, v && v.last && ['refused', 'failed'].includes(v.last.state) ? problem(v.last) : null,
+      h('p', h('strong', 'Off. '), 'With the lock on, the website runs in its own closed Windows account. Even if someone broke into it, they could not reach your other files, the bots or your network.'),
+      h('p.small.muted', 'You need to be able to click Yes on that PC. If anything goes wrong, everything is put back.'),
+      h('div.row.end', go));
+  }
+  paint(page.data.pcLock);
+  return card;
+}
+
 export function storageCard(page) {
   if (!page.data.canMoveStorage) return h('span'); // only the main owner chooses folders and sees where they are
   const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB';

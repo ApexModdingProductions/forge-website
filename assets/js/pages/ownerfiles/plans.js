@@ -5,7 +5,8 @@ import { spaceBar } from './shared.js';
 
 /** Forge Sync plans: every team's plan, what it paid with Stripe, and changing it by hand. Only the owner sees this (it is money). */
 export function plansAdminCard(page) {
-  if (!page.data.canMoveStorage) return h('span');
+  // canMoveStorage: websites from before 2026-12-23
+  if (!(page.data.canSeePlans ?? page.data.canMoveStorage)) return h('span');
   const card = h('div.card', h('h2', 'Forge Sync plans'));
   const status = h('div');
   const list = h('div', loading());

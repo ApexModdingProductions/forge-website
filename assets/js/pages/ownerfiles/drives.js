@@ -99,12 +99,12 @@ export function drivesCard(page) {
 }
 
 export function storageCard(page) {
+  if (!page.data.canMoveStorage) return h('span'); // only the main owner chooses folders and sees where they are
   const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB';
   const card = h('div.card', h('h2', 'Move the main drive'));
   const m = page.data.move || {};
   card.append(h('p.muted', 'Where the host PC keeps every file: Uploads, member folders, old versions and Forge Sync backups. This moves the whole main drive to another place; to add more drives, use Storage drives above.'),
     h('p.small', 'Now stored in: ', h('code', m.current || page.data.storageParent || 'the website data folder')));
-  if (!page.data.canMoveStorage) { card.append(h('p.small.muted', 'Only the owner can change where the files are stored.')); return card; }
   const box = h('div');
   const paint = (st) => {
     clear(box);
@@ -112,11 +112,12 @@ export function storageCard(page) {
       const pct = st.total ? Math.round((st.copied / st.total) * 100) : 0;
       box.append(h('p', `Moving to ${st.to}: ${st.filesDone} of ${st.files} files, ${GB(st.copied)} of ${GB(st.total)} (${pct}%)`),
         h('div', { style: { height: '8px', background: 'var(--line, #333)', borderRadius: '99px', overflow: 'hidden' } }, h('div', { style: { width: pct + '%', height: '100%', background: '#e5432e', transition: 'width .4s' } })),
-        h('p.small.muted', 'Changes to files are paused until it finishes. Downloads keep working.'));
+        h('p.small.muted', 'Changes to files are paused until it finishes. Downloads keep working. If the website restarts, the move goes on by itself.'));
       setTimeout(() => filesAdmin('storagemovestatus').then(paint).catch(() => setTimeout(() => paint(st), 3000)), 1000);
       return;
     }
     if (st.error) box.append(h('p', { style: { color: '#ff6b8f' } }, 'The last move stopped: ' + st.error + ' Nothing was switched; the files are still in ' + st.from + '.'));
+    if (st.leftovers) box.append(h('p.small.muted', 'Files an earlier, unfinished move had left there were put aside in ', h('code', st.leftovers), '. Forge does not use them; you can delete that folder.'));
     if (st.done && !st.oldRemoved && st.from) {
       const clean = h('button.btn.danger', { type: 'button', onclick: async () => {
         if (!(await confirmDialog('Delete the old copy?', `This permanently deletes the old copy of every file in ${st.from} (Forge Files, member folders, versions and backups). The new copy in ${st.to} is the one in use. This cannot be undone.`, 'Delete old copy'))) return;

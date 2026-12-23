@@ -4,7 +4,8 @@ import { clear, confirmDialog, errorBox, h, icon, loading, selectInput, switchIn
 
 /** Payments and promotions: connecting Stripe, "everyone gets Starter", the two free trials, discount codes. Only the owner. */
 export function promoCard(page) {
-  if (!page.data.canMoveStorage) return h('span');
+  // canMoveStorage: websites from before 2026-12-23
+  if (!(page.data.canSeePlans ?? page.data.canMoveStorage)) return h('span');
   const card = h('div.card', h('h2', 'Forge Sync payments, promotions and discounts'));
   const body = h('div', loading());
   const when = (ms) => ms ? new Date(ms).toLocaleDateString() : '';

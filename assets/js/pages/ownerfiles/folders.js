@@ -68,11 +68,12 @@ export function dropboxCard(page) {
     (page.data.storageAccess || 'everyone') === 'people' ? h('div.choice-box', h('div.lbl-sm', 'People who can open Uploads'), peoplePicker(page.data.members, people, (list) => { people = list; }), h('div.row', { style: { marginTop: '8px' } }, savePeople)) : null,
     field('Total space for Uploads (MB)', h('div.row.nowrap', cap, saveCap), 'Empty = no limit. Uploads stop when it is full.'),
     page.usage?.uploads ? spaceBar(page.usage.uploads.usedBytes, page.usage.uploads.quotaMB) : null,
-    h('p.small.muted', 'Files are stored in: ', h('code', page.data.storagePath)));
+    page.data.storagePath ? h('p.small.muted', 'Files are stored in: ', h('code', page.data.storagePath)) : null);
 }
 
 // ---------- shared folders and drives ----------
 export function sharesCard(page) {
+  if (page.data.hostFolders === false) return h('span'); // only the main owner shares folders of the host PC
   const rows = page.data.shares.map(s => {
     let people = s.people || [];
     const name = h('input', { type: 'text', value: s.name, maxlength: 40, 'aria-label': 'Share name' });
@@ -91,7 +92,7 @@ export function sharesCard(page) {
       h('div.row', { style: { marginTop: '8px' } }, field('What they can do', mode), h('label.row', on, h('span.small', 'Visible')), save, rm));
   });
 
-  const path = h('input', { type: 'text', placeholder: 'Pick a folder or a whole drive, e.g. D:\\', 'aria-label': 'Folder on this computer' });
+  const path = h('input', { type: 'text', placeholder: 'Pick a folder, e.g. D:\\Shared', 'aria-label': 'Folder on this computer' });
   const name = h('input', { type: 'text', placeholder: 'Name people will see', maxlength: 40, 'aria-label': 'Share name' });
   const mode = selectInput(MODES, 'read');
   let newPeople = [];
@@ -106,12 +107,12 @@ export function sharesCard(page) {
   }) }, icon('plus'), 'Share it');
 
   return h('div.card',
-    h('h2', 'Shared folders and drives'),
-    h('p.muted', 'Share any folder, or a whole drive, from this computer. Visitors browse it like a repository: folders, downloads, a .zip of any folder. They never see where it really is. Start with Read only; only turn on upload or delete for folders you are happy to have changed.'),
-    h('div.notice.warn', h('strong', 'Careful: '), 'everyone who can open a shared folder sees everything inside it, and "Everyone on your list" includes people who got in with the temporary passcode. Sharing a whole drive shares all of it. Use "Only people I pick" for anything private. Files named .env and the website\'s own folder are always hidden.'),
+    h('h2', 'Shared folders'),
+    h('p.muted', 'Share a folder from this computer. Visitors browse it like a repository: folders, downloads, a .zip of any folder. They never see where it really is. Start with Read only; only turn on upload or delete for folders you are happy to have changed.'),
+    h('div.notice.warn', h('strong', 'Careful: '), 'everyone who can open a shared folder sees everything inside it, and "Everyone on your list" includes people who got in with the temporary passcode. Use "Only people I pick" for anything private. Whole drives, Windows folders, saved logins and the bots\' folder can not be shared.'),
     page.data.shares.length ? h('div.stack', rows) : h('p.muted', 'Nothing shared yet.'),
     h('h3', { style: { marginTop: '18px' } }, 'Share something new'),
-    h('div.grid.grid-2', field('Folder or drive', h('div.row.nowrap', path, browse)), field('Name', name)),
+    h('div.grid.grid-2', field('Folder', h('div.row.nowrap', path, browse)), field('Name', name)),
     h('div.grid.grid-2', field('Who can open it', newWho, 'New shares start private: only the people you tick (and you).'), field('What they can do', mode)),
     newPick,
     h('div.row.end', addBtn));

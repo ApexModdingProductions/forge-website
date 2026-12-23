@@ -5,12 +5,12 @@ import { clear, errorBox, loading } from '../ui.js';
 import { lookupCard, requestsCard, publicCard } from './ownerfiles/accounts.js';
 import { accessCard, peopleCard, tokensCard, logCard } from './ownerfiles/access.js';
 import { folderSharesCard, dropboxCard, sharesCard, limitsCard } from './ownerfiles/folders.js';
-import { drivesCard, storageCard } from './ownerfiles/drives.js';
+import { drivesCard, safetyCard, storageCard } from './ownerfiles/drives.js';
 import { promoCard } from './ownerfiles/promos.js';
 import { plansAdminCard } from './ownerfiles/plans.js';
 
 const CARDS = [
-  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, drivesCard, storageCard, promoCard, plansAdminCard,
+  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, safetyCard, drivesCard, storageCard, promoCard, plansAdminCard,
   sharesCard, limitsCard, tokensCard, logCard,
 ];
 

@@ -98,6 +98,20 @@ export function drivesCard(page) {
   return card;
 }
 
+/** Virus check, no-run lock and guard of the file storage. */
+export function safetyCard(page) {
+  const s = page.data.safety;
+  if (!s || !s.windows) return h('span');
+  const row = (ok, name, text) => h('p', h('strong', `${ok ? 'On' : 'NOT WORKING'}: `), `${name}. `, h('span.muted', text));
+  const scanOk = s.scan.installed && s.scan.working !== false;
+  return h('div.card',
+    h('h2', 'File safety'),
+    row(scanOk, 'Virus check', scanOk ? `Windows Defender checks every upload before it is saved, and everything stored once a day. ${s.scan.checked} checked, ${s.scan.stopped} stopped since the website started.`
+      : 'Windows Defender does not answer. Programs, scripts and archives can not be uploaded until it does.'),
+    row(s.locked, 'No-run lock', 'Windows refuses to start programs from the storage folders.'),
+    row(s.guard, 'Guard', `Anything that still starts from there is shut down and deleted at once. ${s.stopped} stopped since the website started.`));
+}
+
 export function storageCard(page) {
   if (!page.data.canMoveStorage) return h('span'); // only the main owner chooses folders and sees where they are
   const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB';

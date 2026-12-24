@@ -1,4 +1,4 @@
-// Promotions, free trials and discount codes (the whole team), and connecting Stripe (only owners).
+// Promotions, free trials and discount codes (the whole team), and connecting Stripe (only the main owner).
 import { filesAdmin } from '../../api.js';
 import { clear, confirmDialog, errorBox, h, icon, loading, selectInput, switchInput, toast } from '../../ui.js';
 
@@ -45,7 +45,7 @@ export function promoCard(page) {
           st.ending ? `Key ending ${st.ending}${st.source === 'env' ? ' (from the website .env)' : ''}.` : '', st.test ? ' No real money moves. Test card: 4242 4242 4242 4242, any future date, any CVC.' : '',
           st.webhookUrl ? h('div.small.muted', 'Payment notices go to ' + st.webhookUrl) : null,
           (st.notes || []).length ? h('div.small.muted', st.notes.join(' ')) : null)
-        : R.canPay === false ? h('p.small.muted', 'Not connected yet. Only an owner can connect Stripe.')
+        : R.canPay === false ? h('p.small.muted', 'Not connected yet. Only the main owner can connect Stripe.')
         : h('p.small.muted', 'Not connected. In Stripe open Developers → API keys, reveal the Secret key, and paste it here. Forge sets up the rest by itself: the payment notices, the Manage billing page and the plan prices. Start with the test key (sk_test_) to try it; switch to the live key (sk_live_) when you are ready to take real money.'),
       st.source === 'env' || R.canPay === false ? null : h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, keyIn, connectBtn, st.connected ? dropBtn : null),
       R.canPay === false ? null : h('p.small.muted', { style: { margin: '6px 0 0' } }, 'The key is kept on the Forge PC only (website data folder) and is never shown again, here or anywhere else.'));

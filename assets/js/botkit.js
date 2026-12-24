@@ -51,6 +51,9 @@ export function ownerButton(href = siteUrl('bots', '#/owner')) {
   return a;
 }
 
+/** Where "Home" and the logo go: the home page on forgedashboard.org, your bots on bots.forgedashboard.org. */
+const homeUrl = () => (hostKind() === 'main' ? '#/' : siteUrl('bots', '#/home'));
+
 /** Home + the Utility / AI / Games switch: the same row at the top of every page. */
 function productSwitch(current) {
   return h('nav.product-switch', { 'aria-label': 'Where to go' },
@@ -76,15 +79,14 @@ export function topnav(current, helpers) {
   });
   return h('header.topnav',
     // The logo goes to this section's home (your bots); the small button above it goes to the Forge home page.
-    withHomeUp(h('a.brand', { href: hostKind() === 'main' ? '#/home' : siteUrl('bots', '#/home'), title: 'Your bots' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge')),
-    // The bot switch is for the bots; the hub on forgedashboard.org covers bots, Forge Sync and games alike.
-    hostKind() === 'main' && current === 'home' ? h('div', { style: { flex: '1' } }) : productSwitch(current),
+    withHomeUp(h('a.brand', { href: homeUrl(), title: hostKind() === 'main' ? 'Forge home' : 'Your bots' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge')),
+    productSwitch(current),
     h('div.row.topnav-links', owner, support, install, helpers.userBadge()));
 }
 
 /** "Home / …" */
 export function crumbs(...last) {
-  const parts = [h('a', { href: '#/home' }, 'Home')];
+  const parts = [h('a', { href: homeUrl() }, 'Home')];
   for (const p of last) parts.push(' / ', p);
   return h('p.crumbs', parts);
 }
@@ -161,7 +163,7 @@ export function botShell(app, key, helpers, opts) {
   const side = h('aside.side',
     h('div.side-brand',
       h('a.side-brand-link', { href: b.list, title: 'All your servers' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 28, height: 28 }), h('span', b.name)),
-      h('a.side-home', { href: '#/home', title: 'Home', 'aria-label': 'Home' }, icon('home'))),
+      h('a.side-home', { href: homeUrl(), title: 'Home', 'aria-label': 'Home' }, icon('home'))),
     h('div.side-switch', productSwitch(key)), // phones: the bot switch lives in the menu
     h('div.side-head', guildIcon(g, 36), h('div', { style: { minWidth: '0' } }, h('div.gname', g.name), h('a', { href: b.list }, 'Switch server'))),
     opts.sideExtra || null,
@@ -180,7 +182,7 @@ export function botShell(app, key, helpers, opts) {
   const pageName = h('span.ab-page');
   const topbar = h('header.appbar',
     h('button.btn.ghost.icon-btn.ab-menu', { type: 'button', 'aria-label': 'Open menu', onclick: () => toggle(true) }, icon('menu')),
-    h('a.btn.ab-home', { href: '#/home', 'aria-label': 'Home' }, icon('home'), h('span', 'Home')),
+    h('a.btn.ab-home', { href: homeUrl(), 'aria-label': 'Home' }, icon('home'), h('span', 'Home')),
     h('nav.ab-trail', { 'aria-label': 'You are here' },
       h('a.ab-bot', { href: b.list }, b.name), h('span.ab-sep', { 'aria-hidden': 'true' }, '›'),
       h('span.ab-guild', g.name), h('span.ab-sep.ab-page-sep', { 'aria-hidden': 'true' }, '›'), pageName),

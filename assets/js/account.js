@@ -57,10 +57,10 @@ export function googleButton(next, { big = true, label = 'Sign in with Google' }
  * the Discord bots, Forge Sync or the games (forgedashboard.org). Left out on that page itself.
  */
 export function withHomeUp(brand) {
-  const onHub = hostKind() === 'main' && !/^\/games/.test(location.pathname) && /^(#\/?(home)?)?$/.test((location.hash || '').split('?')[0]);
+  const onHub = hostKind() === 'main' && !/^\/games/.test(location.pathname) && /^(#\/?)?$/.test((location.hash || '').split('?')[0]);
   if (onHub) return brand;
   return h('div.brand-stack',
-    h('a.home-up', { href: siteUrl('main', state.user ? '#/home' : ''), title: 'Forge home: the Discord bots, Forge Sync and games' }, icon('home'), 'Forge home'),
+    h('a.home-up', { href: siteUrl('main'), title: 'Forge home: the Discord bots, Forge Sync and games' }, icon('home'), 'Forge home'),
     brand);
 }
 
@@ -82,7 +82,7 @@ const avatarOf = (u, size) => (u.avatar
 /** Where to land after switching or signing out: this address's own home. */
 function homeHere() {
   if (/^\/games/.test(location.pathname)) return '/games#/';
-  return hostKind() === 'sync' ? '/#/files' : '/#/home';
+  return { sync: '/#/files', bots: '/#/home' }[hostKind()] || '/#/';
 }
 /** After a switch or sign-out: reload on this address's home, so nothing from the other account stays on screen. */
 function reloadHome() {

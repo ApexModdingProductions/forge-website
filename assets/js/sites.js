@@ -1,6 +1,6 @@
 // Where each part of Forge lives. Every link between the parts goes through siteUrl(), and a page opened on the
 // wrong address moves to the right one (so old links, like the ones the bots post in Discord, keep working).
-//   forgedashboard.org         the welcome page, your account, and the hub with all three
+//   forgedashboard.org         the home page (what Forge is) and your account
 //   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", server dashboards, Owner panel
 //   games.forgedashboard.org   the Forge Games Dashboard for players (/games)
 //   sync.forgedashboard.org    Forge Sync: its page, your files and projects, share links
@@ -26,7 +26,7 @@ export function hostKind() {
  *   siteUrl('bots')                the bots landing page        siteUrl('bots', '#/servers')
  *   siteUrl('games')               the Forge Games Dashboard    siteUrl('games', '#/<serverId>/wallet')
  *   siteUrl('sync')                the Forge Sync page          siteUrl('sync', '#/files')
- *   siteUrl('main')                the welcome page             siteUrl('main', '#/home')
+ *   siteUrl('main')                the home page                siteUrl('main', '#/account')
  * On test copies, and for a part whose address isn't switched on, it stays on this address.
  */
 export function siteUrl(kind, hash = '') {
@@ -37,6 +37,8 @@ export function siteUrl(kind, hash = '') {
   const live = kind === 'main' ? true : SUBDOMAINS_LIVE[kind];
   if ((!onForge() && !testReal()) || !live || here) {
     if (games) return '/games' + (hash || '');
+    // Sharing one address with the home page, "your bots" is #/discord (#/home opens the home page there).
+    if (kind === 'bots' && !here && hash === '#/home') hash = '#/discord';
     if (hash) return (here ? '' : '/') + hash;
     return here ? '#/' : { main: '/#/', bots: '/#/bots', sync: '/#/sync' }[kind];
   }
@@ -60,6 +62,6 @@ export function movedUrl(parts, hash = location.hash) {
   const here = hostKind();
   const owner = PAGE_HOME[parts[0]];
   if (owner && owner !== here && SUBDOMAINS_LIVE[owner]) return siteUrl(owner, hash);
-  if (here === 'games' && !owner) return parts[0] === 'home' ? siteUrl('main', '#/home') : '/games' + (parts.length ? hash : '');
+  if (here === 'games' && !owner) return parts[0] === 'home' ? siteUrl('main') : '/games' + (parts.length ? hash : '');
   return null;
 }

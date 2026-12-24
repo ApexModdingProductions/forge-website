@@ -38,7 +38,7 @@ export function renderWelcome(app, { query, legalLinks }) {
   const msg = query && query.get('login') === 'failed' ? 'Sign-in did not complete. Please try again.'
     : query && query.get('login') === 'canceled' ? 'Sign-in was canceled.' : null;
   const u = state.user;
-  const product = ({ id, ic, tone, name, tag, text, points, href, cta, more }) => h('article.wl-product', { 'data-tone': tone, id },
+  const product = ({ id, ic, tone, name, tag, text, points, href, cta, more, wide }) => h('article.wl-product' + (wide ? '.wide' : ''), { 'data-tone': tone, id },
     h('div.wl-product-head', h('span.wl-ic', ic), h('div', h('h3', name), h('div.wl-tag', tag))),
     h('p', text), checks(points),
     h('div.wl-actions', h('a.btn.primary', { href }, cta), more || null));
@@ -70,7 +70,7 @@ export function renderWelcome(app, { query, legalLinks }) {
             'Forge AI: an AI that knows your server, answers members and builds channels and roles for you',
             'Forge Games: economy, casino games, levels, shop and giveaways'],
           href: siteUrl('bots'), cta: 'Explore the bots', more: h('a.btn', { href: REPLACE_URL() }, icon('search'), 'What can it replace?') }),
-        product({ id: 'files', tone: 'files', ic: icon('folder'), name: 'Forge Files', tag: 'For developers, creators and anyone with files to share',
+        product({ id: 'files', tone: 'files', ic: icon('folder'), name: 'Forge Files', tag: 'For developers and creators',
           text: 'Online storage in your browser. Upload your files, open them anywhere and share them with a link. No app needed.',
           points: ['Drag and drop files or whole folders, on your PC or phone', 'Share with a link or with people, with a passcode if you want', 'Older versions kept, so nothing is lost when you upload again'],
           href: siteUrl('sync', '#/files'), cta: u ? 'Open your files' : 'Use Forge Files' }),
@@ -81,7 +81,7 @@ export function renderWelcome(app, { query, legalLinks }) {
         product({ id: 'games', tone: 'games', ic: icon('cards'), name: 'Forge Games', tag: 'For members of servers with Forge Games',
           text: 'Your wallet, the games and the shop for every server you play in, right in your browser.',
           points: ['Blackjack, slots, roulette, dice and more', 'Shop, items and jobs', 'Leaderboards and giveaways'],
-          href: siteUrl('games'), cta: 'Play now' }))),
+          href: siteUrl('games'), cta: 'Play now', wide: true }))),
 
     h('section.sp-section',
       h('div.wl-why',

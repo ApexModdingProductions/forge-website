@@ -1387,8 +1387,17 @@ a.g-tile { text-decoration: none; }
 .wl-ic svg { width: 24px; height: 24px; }
 .wl-tag { color: var(--text-3); font-size: 13px; }
 .wl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
-.wl-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.wl-products { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 940px) { .wl-products { grid-template-columns: minmax(0, 1fr); } }
 .wl-product { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+/* Forge Games: one card as wide as the three above it */
+@media (min-width: 941px) {
+  .wl-product.wide { grid-column: 1 / -1; display: grid; grid-template: "head list go" auto "text list go" 1fr / minmax(0, 1.5fr) minmax(0, 1fr) auto; column-gap: 36px; align-items: center; }
+  .wl-product.wide .wl-product-head { grid-area: head; }
+  .wl-product.wide > p { grid-area: text; align-self: start; }
+  .wl-product.wide .wl-list { grid-area: list; }
+  .wl-product.wide .wl-actions { grid-area: go; margin: 0; }
+}
 .wl-product p { margin: 0; color: var(--text-2); line-height: 1.6; }
 .wl-product-head { display: flex; gap: 14px; align-items: center; }
 .wl-product-head h3 { margin: 0; font-size: 20px; }

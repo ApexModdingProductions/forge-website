@@ -159,7 +159,7 @@ export function storageCard(page) {
   const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB';
   const card = h('div.card', h('h2', 'Move the main drive'));
   const m = page.data.move || {};
-  card.append(h('p.muted', 'Where the host PC keeps every file: Uploads, member folders, old versions and Forge Sync backups. This moves the whole main drive to another place; to add more drives, use Storage drives above.'),
+  card.append(h('p.muted', 'Where the host PC keeps every file: Uploads, member folders, old versions and Forge Sync backups. This moves the whole main drive to another place; to add more drives, use Storage drives below.'),
     h('p.small', 'Now stored in: ', h('code', m.current || page.data.storageParent || 'the website data folder')));
   const box = h('div');
   const paint = (st) => {

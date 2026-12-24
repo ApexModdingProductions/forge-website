@@ -1,9 +1,9 @@
-// Every team's Forge Sync plan, and changing one by hand (only the owner: it is money).
+// Every team's Forge Sync plan, and changing one by hand.
 import { filesAdmin } from '../../api.js';
 import { clear, confirmDialog, errorBox, h, icon, loading, toast } from '../../ui.js';
 import { spaceBar } from './shared.js';
 
-/** Forge Sync plans: every team's plan, what it paid with Stripe, and changing it by hand. Only the owner sees this (it is money). */
+/** Forge Sync plans: every team's plan, what it paid with Stripe, and changing it by hand. */
 export function plansAdminCard(page) {
   // canMoveStorage: websites from before 2026-12-23
   if (!(page.data.canSeePlans ?? page.data.canMoveStorage)) return h('span');

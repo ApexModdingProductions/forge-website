@@ -1,8 +1,8 @@
-// Connecting Stripe, promotions, free trials and discount codes (only the owner).
+// Promotions, free trials and discount codes (the whole team), and connecting Stripe (only owners).
 import { filesAdmin } from '../../api.js';
 import { clear, confirmDialog, errorBox, h, icon, loading, selectInput, switchInput, toast } from '../../ui.js';
 
-/** Payments and promotions: connecting Stripe, "everyone gets Starter", the two free trials, discount codes. Only the owner. */
+/** Payments and promotions: connecting Stripe, "everyone gets Starter", the two free trials, discount codes. */
 export function promoCard(page) {
   // canMoveStorage: websites from before 2026-12-23
   if (!(page.data.canSeePlans ?? page.data.canMoveStorage)) return h('span');
@@ -42,12 +42,13 @@ export function promoCard(page) {
       h('h3', { style: { margin: '0 0 4px' } }, 'Payments (Stripe)'),
       st.connected
         ? h('p.small', h('strong', { style: { color: 'var(--accent)' } }, st.test ? 'Connected in test mode. ' : 'Connected: live payments. '),
-          `Key ending ${st.ending}${st.source === 'env' ? ' (from the website .env)' : ''}.`, st.test ? ' No real money moves. Test card: 4242 4242 4242 4242, any future date, any CVC.' : '',
+          st.ending ? `Key ending ${st.ending}${st.source === 'env' ? ' (from the website .env)' : ''}.` : '', st.test ? ' No real money moves. Test card: 4242 4242 4242 4242, any future date, any CVC.' : '',
           st.webhookUrl ? h('div.small.muted', 'Payment notices go to ' + st.webhookUrl) : null,
           (st.notes || []).length ? h('div.small.muted', st.notes.join(' ')) : null)
+        : R.canPay === false ? h('p.small.muted', 'Not connected yet. Only an owner can connect Stripe.')
         : h('p.small.muted', 'Not connected. In Stripe open Developers → API keys, reveal the Secret key, and paste it here. Forge sets up the rest by itself: the payment notices, the Manage billing page and the plan prices. Start with the test key (sk_test_) to try it; switch to the live key (sk_live_) when you are ready to take real money.'),
-      st.source === 'env' ? null : h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, keyIn, connectBtn, st.connected ? dropBtn : null),
-      h('p.small.muted', { style: { margin: '6px 0 0' } }, 'The key is kept on the Forge PC only (website data folder) and is never shown again, here or anywhere else.'));
+      st.source === 'env' || R.canPay === false ? null : h('div.row', { style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, keyIn, connectBtn, st.connected ? dropBtn : null),
+      R.canPay === false ? null : h('p.small.muted', { style: { margin: '6px 0 0' } }, 'The key is kept on the Forge PC only (website data folder) and is never shown again, here or anywhere else.'));
     // everyone gets a plan for free
     let eOn = P.everyone.on;
     const eTier = selectInput(tiers, P.everyone.tier, { 'aria-label': 'Plan everyone gets', style: { width: 'auto' } });

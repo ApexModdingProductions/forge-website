@@ -15,7 +15,9 @@ const TABS = [
   { id: 'games', label: 'Forge Games', hash: '#/owner/games', title: 'Forge Games',
     text: 'Forge Games as a whole: controls, status, profile, servers and the economy in numbers.' },
   { id: 'files', label: 'Forge Sync', hash: '#/owner/files', title: 'Forge Sync',
-    text: 'Forge Sync: who can get in, storage requests, the blacklist, and which folders and drives are shared.' },
+    text: 'Forge Sync: who can get in, storage requests, the blacklist, promotions, discount codes and plans.' },
+  { id: 'pc', label: 'Forge PC', hash: '#/owner/pc', title: 'Forge PC', main: true,
+    text: 'Only you see this tab. Where Forge keeps every file on the hosting PC, its drives and second copies, folders you share from it, and the lock.' },
   { id: 'team', label: 'Team', hash: '#/owner/team', title: 'Team',
     text: 'Co-owners, administrators and developers: who helps run Forge and what each can do.' }
 ];
@@ -38,7 +40,8 @@ export async function render(app, helpers) {
   let me = null;
   try { me = await site('me'); } catch {}
   // Older website or no role: show the owner layout (each action is still refused if not allowed).
-  const allowed = TABS.filter(t => (ROLE_TABS[me?.role] || ROLE_TABS.owner).includes(t.id));
+  // main: only for the one account that owns the hosting PC.
+  const allowed = TABS.filter(t => t.main ? me?.main === true : (ROLE_TABS[me?.role] || ROLE_TABS.owner).includes(t.id));
   const tab = allowed.find(t => t.id === sub) || allowed[0];
   document.title = `Owner panel · ${tab.title}`;
   const body = h('div', loading());
@@ -50,6 +53,7 @@ export async function render(app, helpers) {
     helpers.legalLinks()));
   if (tab.id === 'monitor') return (await import('./ownermonitor.js')).render(body);
   if (tab.id === 'files') return (await import('./ownerfiles.js')).render(body);
+  if (tab.id === 'pc') return (await import('./ownerfiles.js')).renderPc(body);
   if (tab.id === 'team') return (await import('./ownerteam.js')).render(body);
   const tabs = await import('./ownertabs.js');
   return tabs[tab.id](body);

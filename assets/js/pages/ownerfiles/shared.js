@@ -38,7 +38,7 @@ export function spaceBar(usedBytes, quotaMB) {
 /** Tick the people (from your list) who may open something. */
 export function peoplePicker(members, selected, onChange) {
   const chosen = new Set(selected || []);
-  if (!members.length) return h('p.small.muted', 'Add people to your list first (People card above).');
+  if (!members.length) return h('p.small.muted', 'Add people to your list first (People card on the Forge Sync tab).');
   return h('div.people-pick', members.map(m => h('label.opt-row',
     h('input', { type: 'checkbox', checked: chosen.has(m.id), onchange: (e) => { if (e.target.checked) chosen.add(m.id); else chosen.delete(m.id); onChange([...chosen]); } }),
     h('span', m.label || m.name || m.id, m.trusted ? h('span.badge.accent', { style: { marginLeft: '6px' } }, 'Manager') : null))));

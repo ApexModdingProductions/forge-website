@@ -1,4 +1,5 @@
-// Owner panel → File sharing: passcode, on/off, limits, shared folders and drives, activity log. The cards are in ownerfiles/.
+// Owner panel → Forge Sync (people, limits, promotions, activity log) and Forge PC (folders and drives of the hosting PC, only its
+// owner). The cards are in ownerfiles/.
 // Everything here is checked on the server (Discord login + the Forge bot confirming you are an owner).
 import { filesAdmin } from '../api.js';
 import { clear, errorBox, loading } from '../ui.js';
@@ -10,11 +11,14 @@ import { promoCard } from './ownerfiles/promos.js';
 import { plansAdminCard } from './ownerfiles/plans.js';
 
 const CARDS = [
-  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, safetyCard, lockCard, drivesCard, storageCard, promoCard, plansAdminCard,
-  sharesCard, limitsCard, tokensCard, logCard,
+  lookupCard, requestsCard, publicCard, accessCard, peopleCard, folderSharesCard, dropboxCard, promoCard, plansAdminCard, limitsCard, tokensCard, logCard,
 ];
+const PC_CARDS = [storageCard, drivesCard, sharesCard, safetyCard, lockCard];
 
-export async function render(body) {
+export const render = (body) => show(body, CARDS, 'Loading Forge Sync…');
+export const renderPc = (body) => show(body, PC_CARDS, 'Loading the Forge PC…');
+
+async function show(body, cards, wait) {
   /** What every card gets. */
   const page = {
     data: null, // what the server says about file sharing
@@ -34,11 +38,11 @@ export async function render(body) {
     },
     draw(banner) {
       if (banner !== undefined) page.banner = banner;
-      clear(body, page.banner, CARDS.map((card) => card(page)));
+      clear(body, page.banner, cards.map((card) => card(page)));
     },
     loadUsage: () => filesAdmin('usage').then((u) => { page.usage = u; page.draw(); }).catch(() => {}),
   };
-  clear(body, loading('Loading Forge Sync…'));
+  clear(body, loading(wait));
   try {
     page.data = await filesAdmin('get');
   } catch (err) {
@@ -46,5 +50,5 @@ export async function render(body) {
     return;
   }
   page.draw();
-  page.loadUsage();
+  if (cards === CARDS) page.loadUsage(); // no Forge PC card shows it
 }

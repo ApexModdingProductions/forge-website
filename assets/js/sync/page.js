@@ -24,7 +24,7 @@ export async function render(app, ctx) {
     h('header.fs-top',
       h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => side.classList.toggle('open') }, icon('menu')),
       // The logo goes to your folders (Forge Sync's home); the small button above it goes to the Forge home page.
-      withHomeUp(h('a.brand', { href: '#/files', title: 'Your folders' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
+      withHomeUp(h('a.brand', { href: '#/sync', title: 'Forge Sync home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
       h('div.fs-top-right', ownerButton(), discordButton(), lockBtn, who)),
     h('div.fs-body', side,
       h('div.fs-main', body, ctx.legalLinks()))));
@@ -92,7 +92,7 @@ function sidebar(parts) {
       item('dev', '#/files/dev', 'terminal', 'Command line and tokens', true)),
     h('div.fs-side-label', 'Forge Sync'),
     h('nav.fs-navs',
-      item('about', '#/sync', 'sync', 'About Forge Sync'),
+      item('about', '#/sync', 'sync', 'Forge Sync home'),
       item('plans', '#/sync/pricing', 'star', 'Plans and pricing'),
       item('account', '#/account', 'people', 'Your account', true)),
     h('div.fs-side-label', 'More from Forge'),

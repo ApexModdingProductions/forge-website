@@ -580,7 +580,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 /* Top bar links (Owner panel, Discord, Install) */
 .topnav-links { justify-content: flex-end; }
 .topnav-links a[hidden] { display: none; }
-@media (max-width: 600px) { .topnav { flex-wrap: wrap; gap: 10px; } .topnav-links { width: 100%; justify-content: flex-start; } }
+@media (max-width: 700px) { .topnav-links { grid-column: 1 / -1; justify-content: flex-start; } }
 
 /* Access level line in the sidebar */
 .access-line { padding: 0 16px 10px; font-size: 12px; color: var(--text-3); }
@@ -605,8 +605,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .landing-box.wide { max-width: 760px; }
 .product-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .product-icon svg { width: 24px; height: 24px; }
-.crumbs { color: var(--text-3); font-size: .88rem; margin: -12px 0 6px; }
-.crumbs a { color: var(--text-2); }
 
 /* ---------- Forge AI pages ---------- */
 .setting.block { grid-template-columns: 1fr; gap: 8px; }
@@ -998,7 +996,7 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 
 /* Top bar outside a server */
 .topnav {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
   margin: -20px 0 28px; padding: 12px 0; border-bottom: 1px solid var(--line);
 }
 .topnav .brand { font-size: 1.15rem; }
@@ -1024,7 +1022,6 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 
 /* Page titles: one size and spacing everywhere */
 .page-head h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
-.crumbs { margin: 0 0 10px; }
 
 .product-icon.sm { width: 34px; height: 34px; border-radius: 10px; }
 .product-icon.sm svg { width: 18px; height: 18px; }
@@ -1074,7 +1071,7 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 /* ======================================================================
    Home everywhere + the bar across the top inside a server + phones
    ====================================================================== */
-:root { --appbar-h: 56px; }
+:root { --appbar-h: 68px; }
 
 /* Home: Discord bots + Forge Sync side by side, Forge Games Dashboard across the bottom */
 .hub { margin: 26px 0 8px; text-align: left; }
@@ -1099,7 +1096,7 @@ td.num.pos { color: var(--ok); } td.num.neg { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .hub-card { transition: none; } .hub-card:hover { transform: none; } }
 
 /* Sidebar header: bot name (all your servers) + a Home button */
-.side-brand { justify-content: space-between; padding: 10px 10px 10px 16px; }
+.side-brand { min-height: 68px; box-sizing: border-box; padding: 6px 16px; }
 .side-brand-link { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; font-weight: 700; }
 .side-brand-link:hover { color: var(--accent); }
 .side-brand-link img { width: 28px; height: 28px; border-radius: 50%; flex: none; }
@@ -1160,7 +1157,7 @@ pre, code { overflow-wrap: anywhere; }
 pre { max-width: 100%; overflow-x: auto; }
 @media (max-width: 640px) {
   .center-page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-  .topnav { gap: 10px; }
+  .topnav { gap: 10px; margin-top: -16px; }
   .topnav-links { gap: 6px; }
   .topnav-links .btn { padding: 6px 10px; }
   .owner-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }

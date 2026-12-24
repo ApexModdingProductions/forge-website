@@ -56,7 +56,7 @@ export function ownerButton(href = siteUrl('bots', '#/owner')) {
 }
 
 /**
- * Home, Forge, AI, Games: at the top inside a server, to switch between the bots of that server.
+ * Home (My servers), Forge, AI, Games: at the top inside a server, to switch between the bots of that server.
  * A bot that isn't in the server gets a + and opens Discord's "add to server" page instead.
  */
 function productSwitch(current, guildId) {
@@ -74,11 +74,11 @@ function productSwitch(current, guildId) {
     return a;
   };
   return h('nav.product-switch', { 'aria-label': 'Switch bot' },
-    h('a.ps-home', { href: siteUrl('bots') }, icon('home'), h('span', 'Home')),
+    h('a.ps-home', { href: '#/servers', title: 'My servers' }, icon('home'), h('span', 'Home')),
     BOT_ORDER.map(link));
 }
 
-/** The top bar on My servers and the Owner panel: logo on the left; Owner panel, Discord and you on the right. */
+/** The top bar on My servers and the Owner panel: logo on the left, the bots homepage in the middle; Owner panel, Discord and you on the right. */
 export function topnav(helpers) {
   const support = discordButton(); // the Forge server, or the link the owner set
   botInfo('utility').then(info => {
@@ -88,14 +88,8 @@ export function topnav(helpers) {
   const home = hostKind() === 'main' ? siteUrl('main') : siteUrl('bots');
   return h('header.topnav',
     withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge')),
+    h('nav.product-switch', { 'aria-label': 'Bots homepage' }, h('a.ps-home', { href: siteUrl('bots') }, icon('home'), h('span', 'Bots home'))),
     h('div.row.topnav-links', ownerButton('#/owner'), support, helpers.userBadge()));
-}
-
-/** "Home / …" */
-export function crumbs(...last) {
-  const parts = [h('a', { href: siteUrl('bots') }, 'Home')];
-  for (const p of last) parts.push(' / ', p);
-  return h('p.crumbs', parts);
 }
 
 /**
@@ -117,7 +111,7 @@ export function botShell(app, key, helpers, opts) {
   }
   const side = h('aside.side',
     h('div.side-brand',
-      h('a.side-brand-link', { href: '#/servers', title: 'My servers' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 28, height: 28 }), h('span', b.name))),
+      withHomeUp(h('a.side-brand-link', { href: siteUrl('bots'), title: 'Bots home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 28, height: 28 }), h('span', b.name)))),
     h('div.side-head', guildIcon(g, 36), h('div', { style: { minWidth: '0' } }, h('div.gname', g.name), h('a', { href: '#/servers' }, 'Switch server'))),
     opts.sideExtra || null,
     opts.access ? h('div.access-line', 'Your access: ', h('strong', opts.access)) : null,

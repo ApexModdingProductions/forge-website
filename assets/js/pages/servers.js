@@ -3,7 +3,7 @@
 import { h, clear, icon, loading, errorBox, guildIcon } from '../ui.js';
 import { state } from '../api.js';
 import { isGoogleAccount } from '../account.js';
-import { BOTS, BOT_ORDER, botInfo, inviteFor, topnav, crumbs } from '../botkit.js';
+import { BOTS, BOT_ORDER, botInfo, inviteFor, topnav } from '../botkit.js';
 import { siteUrl } from '../sites.js';
 
 // Can you set this bot up in that server? Forge Games goes by staff level, the other two say so themselves.
@@ -53,7 +53,6 @@ export async function render(app, helpers) {
   const body = h('div', loading('Finding your servers…'));
   clear(app, h('main.center-page',
     topnav(helpers),
-    crumbs('My servers'),
     h('div.page-head', h('div', h('h1', 'My servers'), h('p', 'Pick a server to set up its bots.'))),
     body,
     helpers.legalLinks()));

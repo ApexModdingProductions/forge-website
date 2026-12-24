@@ -1,8 +1,8 @@
 // What the Forge Sync pages share: sizes, dates, paths and small helpers.
 import { h } from '../ui.js';
 
-/** Which page is on screen: a new number each time one opens, so a slow answer for an old page is dropped. landingDone closes the welcome page. */
-export const visit = { token: 0, landingDone: null };
+/** Which page is on screen: a new number each time one opens, so a slow answer for an old page is dropped. */
+export const visit = { token: 0 };
 
 export const MODE_LABEL = { read: 'Read only', write: 'Upload allowed', full: 'Full access' };
 export const TEXT_EXT = /\.(txt|md|json|js|mjs|ts|css|html?|xml|ya?ml|log|ini|cfg|conf|csv|py|c|h|cpp|cs|java|lua|bat|ps1|sh|toml|sql|enfusion|c4d)$/i;

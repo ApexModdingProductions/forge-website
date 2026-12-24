@@ -62,7 +62,7 @@ function discordMark(size = 22) {
 }
 
 
-// ---------- the three places: Discord bots, Forge Sync, Forge Games Dashboard ----------
+// ---------- the places: Discord bots, Forge Sync, Forge Files, Forge Games Dashboard ----------
 function hubCards() {
   const chips = (list) => h('div.hub-chips', list.map(t => h('span.hub-chip', t)));
   return h('div.hub',
@@ -74,11 +74,15 @@ function hubCards() {
         chips(BOT_ORDER.map(k => BOTS[k].name)),
         h('span.hub-go', 'See the bots →')),
       h('a.hub-card', { href: siteUrl('sync'), 'data-product': 'files' },
-        h('span.hub-ic', icon('drive')),
+        h('span.hub-ic', icon('sync')),
         h('h2', 'Forge Sync'),
-        h('p', 'Your files and projects, synced live with your team. Shared folders on the website, and the Forge Sync app for your PC.'),
+        h('p', 'The app that keeps a project folder the same on every teammate\'s PC, live.'),
         chips(['Live sync', 'Teams', 'GitHub or Forge server', 'Game engines']),
         h('span.hub-go', 'Open Forge Sync →'))),
+    h('a.hub-card.wide', { href: siteUrl('sync', '#/files'), 'data-product': 'files' },
+      h('span.hub-ic', icon('folder')),
+      h('div.grow', h('h2', 'Forge Files'), h('p', 'Online storage in your browser: upload your files, open them anywhere and share them with a link. No app needed.')),
+      h('span.hub-go', 'Open →')),
     h('a.hub-card.wide', { href: siteUrl('games'), 'data-product': 'games-play' },
       h('span.hub-ic', icon('cards')),
       h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.')),

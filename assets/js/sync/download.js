@@ -1,14 +1,11 @@
-// Downloading the Forge Sync app: the Windows warning popup and the first-visit welcome page.
+// Downloading the Forge Sync app: the popup about the Windows warning.
 import { h, icon } from '../ui.js';
-import { visit } from './shared.js';
 
 /** Before the Forge Sync installer downloads: tell people about the Windows SmartScreen screen (the installer is not code-signed yet). */
 export function downloadSync(e) {
   if (e) e.preventDefault();
   const start = () => {
     const a = h('a', { href: '/downloads/ForgeSyncSetup.exe', download: 'Forge Sync Setup.exe' }); document.body.append(a); a.click(); a.remove();
-    // They downloaded the app: the big welcome page is done for good.
-    markLandingSeen(); if (visit.landingDone) { const d = visit.landingDone; visit.landingDone = null; d(); }
   };
   const step = (n, title, text) => h('div', { style: { display: 'flex', gap: '12px', alignItems: 'flex-start', margin: '10px 0' } },
     h('b', { style: { flex: 'none', width: '26px', height: '26px', borderRadius: '50%', background: '#e5432e', color: '#fff', display: 'grid', placeItems: 'center', fontSize: '13px' } }, String(n)),
@@ -32,30 +29,4 @@ export function downloadSync(e) {
       h('button.btn.primary', { type: 'button', onclick: () => { dlg.close(); start(); } }, icon('download'), 'Got it, download')));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
-}
-
-// ---------- first visit: a big "download the app" welcome, shown until they download (or skip) once ----------
-const LANDING_KEY = 'forge.syncLanding.v1';
-export const landingSeen = () => { try { return localStorage.getItem(LANDING_KEY) === '1'; } catch { return true; } };
-const markLandingSeen = () => { try { localStorage.setItem(LANDING_KEY, '1'); } catch {} };
-
-// set while the welcome page is on screen
-export function landing(done) {
-  const feat = (ic, title, text) => h('div.sl-feat', h('span.sl-ic', icon(ic)), h('div', h('b', title), h('p', text)));
-  visit.landingDone = done; // closes once the download really starts ("Got it, download" in the popup)
-  const go = (e) => downloadSync(e);
-  return h('section.sync-landing',
-    h('img.sl-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 96, height: 96 }),
-    h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
-    h('h1', 'Your projects, synced live with your team.'),
-    h('p.sl-lead', 'Pick a folder, invite your team by Forge ID or email, and every save shows up on their PC in under a second. Store it on the Forge server, in your own GitHub repositories, or both.'),
-    h('div.sl-cta',
-      h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: go }, icon('download'), 'Download Forge Sync')),
-    h('p.small.muted', 'Free, about 4 MB. Updates itself. Or install from PowerShell with no Windows warning:'),
-    h('pre.fs-code.sl-cmd', 'irm https://forgedashboard.org/downloads/install.ps1 | iex'),
-    h('div.sl-feats',
-      feat('bolt', 'Live sync', 'Saves go up within a second and come down on your teammates\' PCs straight away.'),
-      feat('roles', 'Your team', 'Invite people by Forge ID, Discord ID or email as owner, developer or viewer. They accept in their app.'),
-      feat('folder', 'GitHub or Forge', 'Full Git history with file locks on GitHub, or simple storage on the Forge server.'),
-      feat('game', 'Game engines', 'Add-ons for Enfusion, Unity, Unreal Engine and Godot: the right files ignored and locked.')));
 }

@@ -24,7 +24,7 @@ export async function browser(body, status, share, dirPath, current, relock) {
 
   const segs = data.path ? data.path.split('/') : [];
   const crumbs = h('nav.fs-crumbs', { 'aria-label': 'Folder path' },
-    h('a', { href: '#/files' }, 'Folders'), ' / ',
+    h('a', { href: '#/files' }, 'All files'), ' / ',
     h('a', { href: here('') }, share.name),
     segs.map((s, i) => [' / ', h('a', { href: here(segs.slice(0, i + 1).join('/')) }, s)]));
 

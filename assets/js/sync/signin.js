@@ -2,15 +2,19 @@
 import { addGoogle, discordMark } from '../account.js';
 import { filesApi } from '../api.js';
 import { clear, h, icon, toast } from '../ui.js';
+import { fmtSize } from './shared.js';
 
 // ---------- sign in: Discord first, passcode for temporary guests ----------
-export function signIn(body, status, done) {
+/** sync = on a page of the Forge Sync app; else it's Forge Files, which introduces itself. */
+export function signIn(body, status, done, sync = false) {
   const here = `/auth/login?next=${encodeURIComponent(location.hash && location.hash.length > 2 ? '/' + location.hash : '/#/files')}`;
   const blocks = [];
+  const buttons = () => addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: here }, discordMark(), 'Sign in with Discord')), decodeURIComponent(here.split('next=')[1] || '%2F%23%2Ffiles'));
+  let intro = null;
   if (status.needsGoogle && !status.blocked) {
     const what = status.needsDiscord ? 'Discord' : 'Google';
-    blocks.push(h('div.card.passcode', h('h2', `Link ${what} to use Forge Sync`),
-      h('p', `Forge Sync (your own storage, teams and the desktop app) needs both Discord and Google linked to your Forge account. You have ${status.needsDiscord ? 'Google' : 'Discord'}; link ${what} and you're set. It takes a few seconds.`),
+    blocks.push(h('div.card.passcode', h('h2', `Link ${what} to use ${sync ? 'Forge Sync' : 'Forge Files'}`),
+      h('p', `Your own storage, teams and the Forge Sync app need both Discord and Google linked to your Forge account. You have ${status.needsDiscord ? 'Google' : 'Discord'}; link ${what} and you're set. It takes a few seconds.`),
       h('p.muted', 'You can still open and download anything someone shares with you by link or passcode.'),
       h('a.btn.primary', { href: '#/account' }, `Link ${what} on your Account page`)));
   } else if (status.blocked) {
@@ -21,13 +25,32 @@ export function signIn(body, status, done) {
     blocks.push(h('div.card.passcode', h('h2', 'You are not on the list'),
       h('p', `You are signed in as ${status.user.name}, but the owner has not given this account file access.`),
       h('p.muted', `Send the owner your Forge ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
+  } else if (!sync) {
+    intro = filesIntro(status, buttons());
   } else {
     blocks.push(h('div.card.passcode', h('h2', 'Sign in'),
       h('p.muted', 'Forge Sync needs both Discord and Google on your Forge account. Sign in with either one.'),
-      addGoogle(h('div.login-buttons', h('a.btn.big.discord-login', { href: here }, discordMark(), 'Sign in with Discord')), decodeURIComponent(here.split('next=')[1] || '%2F%23%2Ffiles'))));
+      buttons()));
   }
   if (status.passcode) blocks.push(passcodeCard(status, done));
-  clear(body, h('div.passcode-wrap.stack', blocks));
+  clear(body, intro, blocks.length ? h('div.passcode-wrap.stack', blocks) : null);
+}
+
+/** Signed out on Forge Files: what it is, and the sign-in buttons. */
+function filesIntro(status, buttons) {
+  const feat = (ic, title, text) => h('div.fi-feat', h('span.fi-ic', icon(ic)), h('b', title), h('p', text));
+  return h('section.files-intro',
+    h('div.fi-eyebrow', 'FORGE FILES'),
+    h('h1', 'Your files, online. Nothing to install.'),
+    h('p.fi-lead', 'Upload, open and share files right in your browser, on your PC or your phone. Made for developers, creators and anyone who just needs a place for their files.'),
+    buttons,
+    h('p.small.muted', `${status.publicQuotaMB ? `${fmtSize(status.publicQuotaMB * 1048576)} free. ` : ''}Your Forge account needs both Discord and Google: sign in with one, then link the other.`),
+    h('div.fi-feats',
+      feat('upload', 'Drop files in', 'Drag files or whole folders onto the page, or pick them on your phone.'),
+      feat('link', 'Share with a link', 'Send a folder or a single file. Add a passcode, or make it a one-time download.'),
+      feat('people', 'Share with people', 'Pick who can look and who can change things, by Discord or Forge ID.'),
+      feat('drive', 'Older versions kept', 'Upload a file with the same name and the old one can still be brought back.')),
+    h('p.small.muted', 'Working on a project with a team? ', h('a', { href: '#/sync' }, 'Forge Sync'), ' keeps a folder on everyone\'s PC the same, live.'));
 }
 
 function passcodeCard(status, done) {

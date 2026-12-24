@@ -106,6 +106,7 @@ export function accountMenu(user) {
   const fill = async () => {
     clear(panel, h('div.acct-pop-head', avatarOf(user, 40), h('div', h('strong', user.name), h('div.small.muted', user.email || (isGoogleAccount(user.id) ? 'Google account' : user.username ? '@' + user.username : 'Discord account')))),
       h('a.acct-pop-item', { href: '#/account', role: 'menuitem', onclick: close }, icon('user'), 'Your account'),
+      h('a.acct-pop-item', { href: siteUrl('sync', '#/files'), role: 'menuitem', onclick: close }, icon('folder'), 'Your files'),
       h('div.acct-pop-list', h('div.small.muted', { style: { padding: '6px 12px' } }, 'Loading your accounts…')));
     let list = [];
     try { list = (await acctApi('accounts')).accounts || []; } catch {}

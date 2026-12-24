@@ -44,8 +44,8 @@ export function renderWelcome(app, { query, legalLinks }) {
     h('div.wl-actions', h('a.btn.primary', { href }, cta), more || null));
   clear(app, h('main.sales-page.wl',
     topBar('Forge', [
-      h('a', { href: siteUrl('bots') }, 'Discord bots'), h('a', { href: siteUrl('sync') }, 'Forge Sync'),
-      h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')]),
+      h('a', { href: siteUrl('bots') }, 'Discord bots'), h('a', { href: siteUrl('sync', '#/files') }, 'Files'),
+      h('a', { href: siteUrl('sync') }, 'Forge Sync'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')]),
     msg ? h('div.notice.warn', { style: { marginTop: '16px' } }, msg) : null,
     u ? h('div.wl-back', h('span', 'Welcome back, ', h('b', u.name), '.'),
       h('a', { href: siteUrl('bots', '#/servers') }, 'My servers'), h('a', { href: siteUrl('sync', '#/files') }, 'Your files'), h('a', { href: siteUrl('games') }, 'Play')) : null,
@@ -62,7 +62,7 @@ export function renderWelcome(app, { query, legalLinks }) {
     h('section.sp-section#products',
       h('div.sl-eyebrow', 'WHAT ARE YOU HERE FOR?'),
       h('h2', 'Pick what you need'),
-      h('p.sp-sub', 'Each one works on its own. Use one, or all three.'),
+      h('p.sp-sub', 'Each one works on its own. Use one, or all of them.'),
       h('div.wl-products',
         product({ id: 'bots', tone: 'discord', ic: discordMark(26), name: 'Discord bots', tag: 'For server owners and staff',
           text: 'Three bots that replace a pile of others. Set everything up from this website, no commands to memorize.',
@@ -70,10 +70,14 @@ export function renderWelcome(app, { query, legalLinks }) {
             'Forge AI: an AI that knows your server, answers members and builds channels and roles for you',
             'Forge Games: economy, casino games, levels, shop and giveaways'],
           href: siteUrl('bots'), cta: 'Explore the bots', more: h('a.btn', { href: REPLACE_URL() }, icon('search'), 'What can it replace?') }),
+        product({ id: 'files', tone: 'files', ic: icon('folder'), name: 'Forge Files', tag: 'For developers, creators and anyone with files to share',
+          text: 'Online storage in your browser. Upload your files, open them anywhere and share them with a link. No app needed.',
+          points: ['Drag and drop files or whole folders, on your PC or phone', 'Share with a link or with people, with a passcode if you want', 'Older versions kept, so nothing is lost when you upload again'],
+          href: siteUrl('sync', '#/files'), cta: u ? 'Open your files' : 'Use Forge Files' }),
         product({ id: 'sync', tone: 'sync', ic: icon('sync'), name: 'Forge Sync', tag: 'For game, mod and video teams',
           text: 'A folder on your PC that stays identical on every teammate\'s PC. Save, and it is on their machine a second later.',
           points: ['Live sync with file locks, so two people never overwrite each other', 'Your own GitHub, Google Drive or the Forge server', 'Made for Enfusion, Unreal, Unity, Godot, Premiere and more', 'Encrypted backups of any folder'],
-          href: siteUrl('sync'), cta: 'Explore Forge Sync', more: h('a.btn', { href: siteUrl('sync', '#/files') }, 'Your files') }),
+          href: siteUrl('sync'), cta: 'Explore Forge Sync' }),
         product({ id: 'games', tone: 'games', ic: icon('cards'), name: 'Forge Games', tag: 'For members of servers with Forge Games',
           text: 'Your wallet, the games and the shop for every server you play in, right in your browser.',
           points: ['Blackjack, slots, roulette, dice and more', 'Shop, items and jobs', 'Leaderboards and giveaways'],
@@ -89,7 +93,7 @@ export function renderWelcome(app, { query, legalLinks }) {
 
     h('section.sp-final',
       h('h2', 'Ready when you are'),
-      h('div.wl-cta', h('a.btn.primary.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots'), h('a.btn.big', { href: siteUrl('sync') }, icon('sync'), 'Forge Sync'), h('a.btn.big', { href: siteUrl('games') }, icon('cards'), 'Forge Games'))),
+      h('div.wl-cta', h('a.btn.primary.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots'), h('a.btn.big', { href: siteUrl('sync', '#/files') }, icon('folder'), 'Forge Files'), h('a.btn.big', { href: siteUrl('sync') }, icon('sync'), 'Forge Sync'), h('a.btn.big', { href: siteUrl('games') }, icon('cards'), 'Forge Games'))),
     legalLinks()));
 }
 

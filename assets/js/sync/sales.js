@@ -20,7 +20,6 @@ export const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storag
 /** ctx: { legalLinks } */
 export async function renderSales(app, ctx) {
   ++visit.token;
-  visit.landingDone = null;
   document.title = 'Forge Sync · Live project sync for game and video teams';
   const userBox = h('div.row', { style: { gap: '8px', alignItems: 'center' } });
   const priceBox = h('div', loading());
@@ -33,7 +32,7 @@ export async function renderSales(app, ctx) {
   clear(app, h('main.sales-page',
     h('header.sp-nav',
       withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync')),
-      h('nav.sp-links', h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
+      h('nav.sp-links', h('a', { href: '#/files' }, 'Online files'), h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
       ownerButton(), discordButton(), userBox),
 
@@ -45,7 +44,8 @@ export async function renderSales(app, ctx) {
       h('div.sl-cta',
         h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download free'),
         h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See pricing')),
-      h('p.small.muted', 'Free for you and 2 teammates. Windows 10 and 11. About 4 MB, and it keeps itself up to date.')),
+      h('p.small.muted', 'Free for you and 2 teammates. Windows 10 and 11. About 4 MB, and it keeps itself up to date.'),
+      h('p.small', 'Just want online storage, with nothing to install? ', h('a', { href: '#/files' }, 'Use Forge Files in your browser'), '.')),
 
     h('section.sp-section#why',
       h('div.sp-why',
@@ -127,7 +127,7 @@ export async function renderSales(app, ctx) {
   try { status = await filesApi('status'); } catch {}
   const user = status && status.user;
   const ready = Boolean(user && status.unlocked && status.via === 'discord'); // signed in and set up: can buy here
-  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '#/files' }, icon('folder'), 'Open Forge Sync'));
+  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '#/files' }, icon('folder'), 'Your files'));
   else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
   let c = FALLBACK;
   try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}

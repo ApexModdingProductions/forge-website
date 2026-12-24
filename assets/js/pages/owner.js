@@ -46,7 +46,7 @@ export async function render(app, helpers) {
   document.title = `Owner panel · ${tab.title}`;
   const body = h('div', loading());
   clear(app, h('main.center-page.wide.owner-page',
-    topnav(null, helpers),
+    topnav(helpers),
     h('div.page-head', h('div', h('h1', 'Owner panel', me?.roleName && me.role !== 'owner' ? h('span.badge.accent', { style: { marginLeft: '10px', verticalAlign: 'middle' } }, me.roleName) : null), h('p', tab.text))),
     tabBar(tab.id, allowed),
     body,

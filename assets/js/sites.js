@@ -1,7 +1,7 @@
 // Where each part of Forge lives. Every link between the parts goes through siteUrl(), and a page opened on the
 // wrong address moves to the right one (so old links, like the ones the bots post in Discord, keep working).
 //   forgedashboard.org         the home page (what Forge is) and your account
-//   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", server dashboards, Owner panel
+//   bots.forgedashboard.org    the Discord bots: features, "what can Forge replace?", My servers, server dashboards, Owner panel
 //   games.forgedashboard.org   the Forge Games Dashboard for players (/games)
 //   sync.forgedashboard.org    Forge Sync: its page, your files and projects, share links
 const SUBDOMAINS_LIVE = { bots: true, games: true, sync: true };
@@ -23,7 +23,7 @@ export function hostKind() {
 
 /**
  * A link to one part of Forge, with an optional #/ page:
- *   siteUrl('bots')                the bots landing page        siteUrl('bots', '#/servers')
+ *   siteUrl('bots')                all about the bots           siteUrl('bots', '#/servers')
  *   siteUrl('games')               the Forge Games Dashboard    siteUrl('games', '#/<serverId>/wallet')
  *   siteUrl('sync')                the Forge Sync page          siteUrl('sync', '#/files')
  *   siteUrl('main')                the home page                siteUrl('main', '#/account')
@@ -37,8 +37,6 @@ export function siteUrl(kind, hash = '') {
   const live = kind === 'main' ? true : SUBDOMAINS_LIVE[kind];
   if ((!onForge() && !testReal()) || !live || here) {
     if (games) return '/games' + (hash || '');
-    // Sharing one address with the home page, "your bots" is #/discord (#/home opens the home page there).
-    if (kind === 'bots' && !here && hash === '#/home') hash = '#/discord';
     if (hash) return (here ? '' : '/') + hash;
     return here ? '#/' : { main: '/#/', bots: '/#/bots', sync: '/#/sync' }[kind];
   }

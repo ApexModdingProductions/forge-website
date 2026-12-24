@@ -1,8 +1,8 @@
-// Forge AI section of the website: #/ai (server list) and #/ai/g/<serverId>/<page>.
+// Forge AI section of the website: #/ai/g/<serverId>/<page>.
 // Same frame as every Forge bot (botkit.js); only the menu is Forge AI's own.
 import { aiBot, state } from '../api.js';
 import { h, clear, loading, errorBox } from '../ui.js';
-import { serverPicker, botShell, markCurrent, botInfo } from '../botkit.js';
+import { botShell, markCurrent } from '../botkit.js';
 
 // Laid out like Forge's menu (Server / … / Staff, same page names for the same kind of setting).
 // module = file in ./pages (when it differs from the id).
@@ -27,24 +27,6 @@ const ALIASES = { behavior: 'settings', actions: 'features', staff: 'moderation'
 let shellGuild = null;
 let shellEls = null;
 
-function renderServers(app, helpers) {
-  shellGuild = null;
-  state.aiGuildId = null;
-  state.meta = null;
-  return serverPicker(app, 'ai', helpers, {
-    intro: 'Choose a server. You see the servers where you can set up Forge AI (you need Manage Server there).',
-    load: async () => {
-      const [guilds, info] = await Promise.all([aiBot('me.guilds', { guildId: null }), botInfo('ai')]);
-      return { guilds, info };
-    },
-    before: info => (info && !info.models.length
-      ? h('div.notice.warn', h('strong', 'No AI model is connected. '), 'Add NVIDIA_API_KEY or ANTHROPIC_API_KEY to the Forge AI .env and restart it.')
-      : null),
-    canOpen: g => g.canManage,
-    describe: g => `${g.memberCount} members · ${g.enabled ? 'AI on' : 'AI off'}${g.notMember ? ' · you\'re not a member' : ''}`
-  });
-}
-
 function buildShell(app, helpers) {
   shellEls = botShell(app, 'ai', helpers, {
     guild: state.meta.guild,
@@ -61,7 +43,7 @@ async function renderGuild(app, guildId, page, helpers) {
     try {
       state.meta = await aiBot('guild.meta');
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/ai' }, '← Back to servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a', { href: '#/servers' }, '← Back to servers')), errorBox(err)));
       return;
     }
     buildShell(app, helpers);
@@ -88,6 +70,5 @@ async function renderGuild(app, guildId, page, helpers) {
 
 export async function render(app, { parts, ...helpers }) {
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(app, parts[1], parts[2] || 'overview', helpers);
-  shellGuild = null;
-  return renderServers(app, helpers);
+  location.replace('#/servers'); // one server list for all the bots
 }

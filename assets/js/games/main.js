@@ -1,8 +1,8 @@
-// Forge Games staff controls in the Forge Discord dashboard: #/games and #/games/g/<serverId>/<page>.
+// Forge Games staff controls in the Forge Discord dashboard: #/games/g/<serverId>/<page>.
 // Players use the separate Forge Games Dashboard at /games (games/app.js).
 import { gamesBot, state } from '../api.js';
 import { h, clear, loading, errorBox, icon } from '../ui.js';
-import { serverPicker, botShell, markCurrent, botInfo } from '../botkit.js';
+import { botShell, markCurrent } from '../botkit.js';
 import { G, money } from './kit.js';
 import { siteUrl } from '../sites.js';
 
@@ -26,21 +26,6 @@ const ALIASES = { hosting: 'giveaways', shopedit: 'items' };
 let shellGuild = null;
 let shellEls = null;
 
-function renderServers(app, helpers) {
-  shellGuild = null;
-  state.gamesGuildId = null;
-  return serverPicker(app, 'games', helpers, {
-    intro: 'Staff controls for Forge Games. Looking for your wallet and the games? Open the Forge Games Dashboard.',
-    before: () => h('a.btn.primary', { href: siteUrl('games'), style: { marginBottom: '16px' } }, icon('game'), 'Open the Forge Games Dashboard'),
-    load: async () => {
-      const [guilds, info] = await Promise.all([gamesBot('me.guilds', { guildId: null }), botInfo('games')]);
-      return { guilds, info };
-    },
-    canOpen: g => g.level >= 2,
-    describe: g => (!g.enabled ? 'Games are off here' : 'Manage')
-  });
-}
-
 const level = () => G.home?.me?.access?.level || 0;
 const visible = () => PAGES.filter(p => level() >= p.level);
 
@@ -54,7 +39,7 @@ async function renderGuild(app, guildId, page, helpers) {
     try {
       G.home = await gamesBot('player.home');
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/games' }, '← Back to servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a', { href: '#/servers' }, '← Back to servers')), errorBox(err)));
       return;
     }
     if (level() < 2) {
@@ -72,8 +57,7 @@ async function renderGuild(app, guildId, page, helpers) {
       href: id => `#/games/g/${guildId}/${id}`,
       access: G.home.me.access.levelName,
       sideExtra: h('a.g-mini.single', { href: siteUrl('games', `#/${guildId}/wallet`), title: 'The player side' }, icon('game'), h('span', 'Forge Games Dashboard')),
-      notices,
-      otherBots: level() >= 3
+      notices
     });
     shellGuild = guildId;
   }
@@ -99,5 +83,5 @@ async function renderGuild(app, guildId, page, helpers) {
 
 export async function render(app, { parts, ...helpers }) {
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(app, parts[1], parts[2] || 'overview', helpers);
-  return renderServers(app, helpers);
+  location.replace('#/servers'); // one server list for all the bots
 }

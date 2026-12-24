@@ -82,7 +82,7 @@ const avatarOf = (u, size) => (u.avatar
 /** Where to land after switching or signing out: this address's own home. */
 function homeHere() {
   if (/^\/games/.test(location.pathname)) return '/games#/';
-  return { sync: '/#/files', bots: '/#/home' }[hostKind()] || '/#/';
+  return hostKind() === 'sync' ? '/#/files' : '/#/';
 }
 /** After a switch or sign-out: reload on this address's home, so nothing from the other account stays on screen. */
 function reloadHome() {

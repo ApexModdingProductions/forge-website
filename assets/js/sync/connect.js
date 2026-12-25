@@ -46,7 +46,7 @@ export async function devPage(body, status) {
       const r = await filesApi('tokenlist');
       clear(tokensBox, r.tokens.length
         ? h('div.table-wrap.stack', h('table', h('tbody', r.tokens.map(t => h('tr',
-          h('td', h('strong', t.label), h('div.small.muted', `Made ${fmtDate(t.created)}`)),
+          h('td', h('strong', t.computer ? `${t.label} on ${t.computer}` : t.label), h('div.small.muted', `Made ${fmtDate(t.created)}`)),
           h('td.small.muted', t.lastUsed ? `Last used ${fmtDate(t.lastUsed)}${t.lastIp ? ' from ' + t.lastIp : ''}` : 'Never used'),
           h('td', h('button.btn.sm.danger', { type: 'button', onclick: async () => {
             if (!await confirmDialog('Revoke this token?', `"${t.label}" stops working right away. Computers using it will need a new token.`, 'Revoke')) return;

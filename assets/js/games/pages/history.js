@@ -1,5 +1,5 @@
 // History: every coin in and out of your wallet (the same money log staff see, just yours).
-import { h, clear, loading, errorBox } from '../../ui.js';
+import { h, clear, loading, errorBox, when } from '../../ui.js';
 import { gamesBot } from '../../api.js';
 import { money, personChip } from '../kit.js';
 
@@ -11,12 +11,12 @@ export const TYPE = {
 };
 
 export function rowsTable(rows, people, { showUser = false } = {}) {
-  return h('div.table-wrap', h('table',
+  return h('div.table-wrap.stack', h('table',
     h('thead', h('tr', h('th', 'When'), showUser ? h('th', 'Who') : null, h('th', 'What'), h('th', { style: { textAlign: 'right' } }, 'Amount'), h('th', 'Details'))),
     h('tbody', rows.map(r => h('tr',
-      h('td.small.muted', new Date(r.at).toLocaleString()),
+      h('td.small.muted', when(r.at)),
       showUser ? h('td', personChip(people[r.userId])) : null,
-      h('td', TYPE[r.type] || r.type, r.game ? h('span.small.muted', ` · ${r.game}`) : null),
+      h('td', TYPE[r.type] || r.type, r.game ? h('div.small.muted', r.game) : null),
       h(`td.num${r.amount > 0 && !['deposit', 'withdraw'].includes(r.type) ? '.pos' : r.amount < 0 ? '.neg' : ''}`, { style: { textAlign: 'right' } }, r.amount > 0 && !['deposit', 'withdraw'].includes(r.type) ? '+' : '', money(r.amount)),
       h('td.small', r.otherId ? personChip(people[r.otherId]) : null, r.by && r.by !== r.userId ? [' by ', personChip(people[r.by])] : null, r.note ? h('span.muted', ` ${r.note}`) : null))))));
 }

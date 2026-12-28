@@ -25,7 +25,15 @@ export function h(tag, props = {}, ...children) {
     else el.setAttribute(k, v === true ? '' : v);
   }
   append(el, children);
+  if (el.tagName === 'TABLE') labelCells(el);
   return el;
+}
+/** Tells every cell the title of its column: phones show a table as cards, without the row of titles. */
+function labelCells(table) {
+  const titles = [...(table.tHead?.rows[0]?.cells || [])].map((c) => c.textContent.trim());
+  for (const body of table.tBodies) for (const row of body.rows) {
+    if (row.cells.length === titles.length) [...row.cells].forEach((c, i) => { if (i && titles[i]) c.dataset.label = titles[i]; });
+  }
 }
 
 function append(el, children) {
@@ -74,6 +82,8 @@ const ICONS = {
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
+  shovel: 'M20 4l-9 9M17 3l4 4M9 11l4 4-3 4c-2 2-5 2-7 1-1-2-1-5 1-7z',
+  pickaxe: 'M5 5c6-2 12 1 14 6M19 5c2 6-1 12-6 14M15 9L4 20',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   roles: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M22 20a6 6 0 0 0-4-5.6',
@@ -100,6 +110,19 @@ const ICONS = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   x: 'M6 6l12 12M18 6L6 18',
   sync: 'M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4',
+  chevron: 'M9 6l6 6-6 6',
+  caret: 'M6 9l6 6 6-6',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  warn: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+  voice: 'M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+  medal: 'M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM9 9.8L6 3h4l2 4 2-4h4l-3 6.8',
+  dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+  wallet: 'M4 7a2 2 0 0 1 2-2h12v3M4 7v11a1 1 0 0 0 1 1h15V8H5a1 1 0 0 1-1-1zM16 13.5h.01',
+  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  fish: 'M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2zM7.5 11h.01',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
+  mask: 'M4 6c5 2 11 2 16 0 0 8-2 13-8 14C6 19 4 14 4 6zM8 11h2M14 11h2M9.5 15.5h5',
   people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6 6 0 0 1 3.5 6'
 };
 
@@ -118,10 +141,24 @@ export function icon(name) {
   return svg;
 }
 
+/** The round × on a chip or picture. The label says what it removes. */
+export function removeButton(label, onclick, cls = '') {
+  return h(`button${cls}`, { type: 'button', 'aria-label': label, title: label, onclick }, icon('x'));
+}
+
 // ---------- feedback ----------
+/** Messages sit above everything, open dialogs included. */
+function raiseToasts(box) {
+  if (!box.showPopover) return;
+  box.popover = 'manual';
+  try { box.hidePopover(); } catch {}
+  try { box.showPopover(); } catch {}
+}
 export function toast(text, kind = 'ok') {
-  const el = h(`div.toast${kind === 'error' ? '.error' : ''}`, { role: kind === 'error' ? 'alert' : 'status' }, text);
-  document.getElementById('toasts').append(el);
+  const el = h(`div.toast${kind === 'error' ? '.error' : ''}`, { role: kind === 'error' ? 'alert' : 'status' }, icon(kind === 'error' ? 'warn' : 'check'), h('span', text));
+  const box = document.getElementById('toasts');
+  box.append(el);
+  raiseToasts(box);
   setTimeout(() => el.remove(), kind === 'error' ? 7000 : 3500);
 }
 
@@ -135,7 +172,7 @@ export function errorBox(err) {
 
 /** Run an async action on a button: disables it, toasts errors. */
 export async function busy(button, fn, okText = null) {
-  const old = button?.textContent;
+  const old = button ? [...button.childNodes] : []; // icon and words, put back afterwards
   if (button) { button.disabled = true; button.textContent = 'Working…'; }
   try {
     const out = await fn();
@@ -145,7 +182,7 @@ export async function busy(button, fn, okText = null) {
     toast(err.message || String(err), 'error');
     return undefined;
   } finally {
-    if (button) { button.disabled = false; button.textContent = old; }
+    if (button) { button.disabled = false; button.replaceChildren(...old); }
   }
 }
 
@@ -215,15 +252,16 @@ export const CHANNEL_KINDS = {
   all: [TYPE.text, TYPE.news, TYPE.voice, TYPE.stage, TYPE.category, TYPE.forum]
 };
 
-function channelPrefix(c) {
-  if (c.type === TYPE.voice || c.type === TYPE.stage) return '🔊 ';
-  if (c.type === TYPE.category) return '';
-  if (c.type === TYPE.forum || c.type === 16) return '💬 ';
-  return '# ';
+/** "#general", "Lounge (voice)", "Help (forum)": how a channel is written in lists and chips. */
+function channelLabel(c) {
+  if (c.type === TYPE.voice || c.type === TYPE.stage) return `${c.name} (voice)`;
+  if (c.type === TYPE.category) return c.name;
+  if (c.type === TYPE.forum || c.type === 16) return `${c.name} (forum)`;
+  return `#${c.name}`;
 }
 
 /** <select> of channels grouped by category. kinds = array of Discord channel types. */
-export function channelSelect(value, kinds = CHANNEL_KINDS.text, { empty = '— Not set —', onchange } = {}) {
+export function channelSelect(value, kinds = CHANNEL_KINDS.text, { empty = 'Not set', onchange } = {}) {
   const channels = state.meta?.channels || [];
   const cats = channels.filter(c => c.type === TYPE.category);
   const opts = [{ value: '', label: empty }];
@@ -232,10 +270,10 @@ export function channelSelect(value, kinds = CHANNEL_KINDS.text, { empty = '— 
   } else {
     const pick = channels.filter(c => kinds.includes(c.type) && c.type !== TYPE.category);
     const loose = pick.filter(c => !c.parentId);
-    for (const c of loose) opts.push({ value: c.id, label: channelPrefix(c) + c.name });
+    for (const c of loose) opts.push({ value: c.id, label: channelLabel(c) });
     for (const cat of cats) {
       const inCat = pick.filter(c => c.parentId === cat.id);
-      if (inCat.length) opts.push({ group: cat.name, options: inCat.map(c => ({ value: c.id, label: channelPrefix(c) + c.name })) });
+      if (inCat.length) opts.push({ group: cat.name, options: inCat.map(c => ({ value: c.id, label: channelLabel(c) })) });
     }
     if (kinds.includes(TYPE.category)) {
       opts.push({ group: 'Categories', options: cats.map(c => ({ value: c.id, label: c.name })) });
@@ -249,7 +287,7 @@ export function roleById(id) {
   return state.meta?.roles.find(r => r.id === id) || null;
 }
 
-export function roleSelect(value, { empty = '— Not set —', onchange, assignableOnly = false } = {}) {
+export function roleSelect(value, { empty = 'Not set', onchange, assignableOnly = false } = {}) {
   const roles = (state.meta?.roles || []).filter(r => !assignableOnly || r.assignable);
   const opts = [{ value: '', label: empty }, ...roles.map(r => ({ value: r.id, label: `@${r.name}${r.managed ? ' (bot role)' : ''}` }))];
   if (value && !roleById(value)) opts.push({ value, label: `Deleted role (${value})` });
@@ -269,7 +307,7 @@ export function multiRole(values = [], { onchange, assignableOnly = false, place
     clear(chips, list.length ? list.map(id => {
       const r = roleById(id);
       return h('span.chip', h('span.dot', { style: { background: roleColor(r) } }), r ? `@${r.name}` : `Deleted role`,
-        h('button', { type: 'button', 'aria-label': `Remove ${r ? r.name : id}`, onclick: () => { list = list.filter(x => x !== id); draw(); onchange?.(list); } }, '×'));
+        removeButton(`Remove ${r ? r.name : id}`, () => { list = list.filter(x => x !== id); draw(); onchange?.(list); }));
     }) : h('span.muted.small', 'None'));
     const sel = roleSelect('', { empty: placeholder, assignableOnly, onchange: v => { if (v && !list.includes(v)) { list.push(v); draw(); onchange?.(list); } } });
     wrap.replaceChildren(chips, sel);
@@ -287,8 +325,8 @@ export function multiChannel(values = [], kinds = CHANNEL_KINDS.text, { onchange
   const draw = () => {
     clear(chips, list.length ? list.map(id => {
       const c = state.meta?.channels.find(x => x.id === id);
-      return h('span.chip', c ? `${channelPrefix(c)}${c.name}` : 'Deleted channel',
-        h('button', { type: 'button', 'aria-label': `Remove ${c ? c.name : id}`, onclick: () => { list = list.filter(x => x !== id); draw(); onchange?.(list); } }, '×'));
+      return h('span.chip', c ? channelLabel(c) : 'Deleted channel',
+        removeButton(`Remove ${c ? c.name : id}`, () => { list = list.filter(x => x !== id); draw(); onchange?.(list); }));
     }) : h('span.muted.small', 'None'));
     const sel = channelSelect('', kinds, { empty: placeholder, onchange: v => { if (v && !list.includes(v)) { list.push(v); draw(); onchange?.(list); } } });
     wrap.replaceChildren(chips, sel);
@@ -312,29 +350,64 @@ export function multiText(values = [], { onchange, placeholder = 'Add…', split
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
   const draw = () => clear(chips, list.length ? list.map(v => h('span.chip', v,
-    h('button', { type: 'button', 'aria-label': `Remove ${v}`, onclick: () => { list = list.filter(x => x !== v); draw(); onchange?.(list); } }, '×'))) : h('span.muted.small', 'None'));
+    removeButton(`Remove ${v}`, () => { list = list.filter(x => x !== v); draw(); onchange?.(list); }))) : h('span.muted.small', 'None'));
   draw();
   const wrap = h('div.multi', chips, h('div.row', h('div', { style: { flex: '1' } }, input), h('button.btn', { type: 'button', onclick: add }, 'Add')));
   wrap.getValue = () => [...list];
   return wrap;
 }
 
-export function guildIcon(g, size = 48) {
-  if (g.icon) return h('img', { src: g.icon, alt: '', width: size, height: size });
-  const initials = String(g.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 3);
-  return h('div.noicon', { style: { width: `${size}px`, height: `${size}px` } }, initials);
+/** Up to two letters for someone or something without a picture. */
+const initials = (name) => (String(name || '?').trim().split(/\s+/).map(w => [...w][0]).join('').slice(0, 2) || '?').toUpperCase();
+const letters = (cls, name, size) => h(`span${cls}.noicon`, { 'aria-hidden': 'true', style: { width: `${size}px`, height: `${size}px`, fontSize: `${Math.max(10, Math.round(size * 0.36))}px` } }, initials(name));
+/** A picture with one shape and crop; letters when there is none or it does not load. */
+function picture(cls, src, name, size) {
+  if (!src) return letters(cls, name, size);
+  const img = h(`img${cls}`, { src, alt: '', width: size, height: size, loading: 'lazy', style: { width: `${size}px`, height: `${size}px` } });
+  img.addEventListener('error', () => img.replaceWith(letters(cls, name, size)), { once: true });
+  return img;
 }
+/** A server's icon: rounded square. */
+export const guildIcon = (g, size = 48) => picture('.gicon', g.icon, g.name, size);
+/** A person or bot: round. */
+export const avatar = (src, name, size = 32) => picture('.avatar', src, name, size);
 
-export function timeAgo(iso) {
-  const t = new Date(iso).getTime();
-  if (!t) return '';
-  const s = Math.round((Date.now() - t) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(t).toLocaleDateString();
+// ---------- dates, the way people say them ----------
+const DAY = 86400000;
+const toMs = (v) => (typeof v === 'number' ? v : new Date(v).getTime());
+const clockText = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const dayText = (d) => d.toLocaleDateString([], d.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+/** Whole days from today: 0 today, -1 yesterday, 1 tomorrow. */
+function dayDiff(d) {
+  const a = new Date(d); a.setHours(0, 0, 0, 0);
+  const b = new Date(); b.setHours(0, 0, 0, 0);
+  return Math.round((a - b) / DAY);
 }
+/** "just now", "5 min ago", "today at 3:15 PM", "yesterday at 3:15 PM", "Dec 3". With { day: true } only the day.
+ *  { future: true } for a time still to come; otherwise a time slightly ahead means this clock runs behind the server's. */
+export function whenText(value, { day = false, future = false } = {}) {
+  const t = toMs(value);
+  if (!t) return '';
+  const d = new Date(t); const diff = dayDiff(d);
+  const near = { '-1': 'yesterday', 0: 'today', 1: 'tomorrow' }[diff];
+  if (day) return near || dayText(d);
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60 && (s >= 0 || (!future && s > -60))) return 'just now';
+  if (s >= 0 && s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 0 && s > -3600) return `in ${Math.max(1, Math.round(-s / 60))} min`;
+  if (near) return `${near} at ${clockText(d)}`;
+  return s < 0 ? `${dayText(d)} at ${clockText(d)}` : dayText(d);
+}
+/** The exact date and time, for the small box on hover. */
+export const exactTime = (value) => { const t = toMs(value); return t ? new Date(t).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' }) : ''; };
+/** A date on the page: said like a person would, with the exact time on hover. `none` is shown when there is no date. */
+export function when(value, { day = false, none = '', future = false } = {}) {
+  const t = value ? toMs(value) : 0;
+  if (!t) return none;
+  return h('time', { datetime: new Date(t).toISOString(), title: exactTime(t) }, whenText(t, { day, future }));
+}
+/** The same as text only, for sentences. */
+export const timeAgo = (value) => whenText(value);
 
 // ---------- Discord markdown + previews ----------
 function esc(s) {
@@ -359,7 +432,7 @@ export function md(text) {
     .replace(/&lt;@!?(\d+)&gt;/g, '<span class="mention">@user</span>')
     .replace(/&lt;#(\d+)&gt;/g, (_, id) => `<span class="mention">#${esc(state.meta?.channels.find(c => c.id === id)?.name || 'channel')}</span>`)
     .replace(/&lt;@&amp;(\d+)&gt;/g, (_, id) => `<span class="mention">@${esc(roleById(id)?.name || 'role')}</span>`)
-    .replace(/&lt;t:(\d+)(?::[tTdDfFR])?&gt;/g, (_, t) => new Date(Number(t) * 1000).toLocaleString())
+    .replace(/&lt;t:(\d+)(?::[tTdDfFR])?&gt;/g, (_, t) => esc(whenText(Number(t) * 1000)))
     .replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, name, id) => `<img class="d-emoji" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'png'}?size=48" alt=":${name}:" title=":${name}:">`)
     .replace(/\{member\}/g, '<span class="mention">@NewMember</span>')
     .replace(/\{user\}/g, '<span class="mention">@Member</span>');
@@ -395,7 +468,7 @@ export function embedPreview(e) {
     (e.fields || []).length ? h('div.e-fields', e.fields.filter(f => f && (f.name || f.value)).map(f =>
       h(`div.e-field${f.inline ? '.inline' : ''}`, mdEl('div.fn', f.name || ''), mdEl('div.fv', f.value || '')))) : null,
     image ? h('img.e-image', { src: image, alt: '' }) : null,
-    footer || e.timestamp ? h('div.e-footer', [footer, e.timestamp ? new Date(e.timestamp === true ? Date.now() : e.timestamp).toLocaleString() : null].filter(Boolean).join(' • ')) : null
+    footer || e.timestamp ? h('div.e-footer', [footer, e.timestamp ? whenText(e.timestamp === true ? Date.now() : e.timestamp) : null].filter(Boolean).join(' • ')) : null
   );
   return el;
 }

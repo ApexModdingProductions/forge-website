@@ -1,5 +1,5 @@
 import { aiBot } from '../../api.js';
-import { h, add, clear, textInput, textArea, switchInput, selectInput, toast, busy, confirmDialog, icon, emptyState, timeAgo } from '../../ui.js';
+import { h, add, clear, textInput, textArea, switchInput, selectInput, toast, busy, confirmDialog, icon, emptyState, when } from '../../ui.js';
 import { loadConfig, makeForm, pageHead, card } from '../form.js';
 
 const KINDS = [{ value: 'note', label: 'Note' }, { value: 'faq', label: 'FAQ' }, { value: 'doc', label: 'Document' }];
@@ -9,7 +9,7 @@ export async function render(root) {
   const f = makeForm(config);
   let entries = kb.entries;
 
-  add(root, pageHead('Server knowledge', 'Everything your AI should know about this server. It trusts this over its general knowledge, and says so when it doesn\'t know.'));
+  add(root, pageHead('Server knowledge', 'What your AI should know about this server. It trusts this over its general knowledge.'));
 
   // ----- about the server (settings) -----
   let links = config.links.map(l => ({ ...l }));
@@ -48,13 +48,14 @@ export async function render(root) {
     const shown = entries.filter(e => (filter === 'all' || (filter === 'discord' ? e.source === 'discord' : e.kind === filter))
       && (!q || `${e.title} ${e.content} ${e.tags.join(' ')}`.toLowerCase().includes(q)))
       .sort((a, b) => (b.pinned - a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
-    if (!entries.length) return clear(listEl, emptyState('Nothing here yet', 'Add notes and FAQs your AI should know: prices, how-tos, event times, game info, anything members ask about.', h('button.btn.primary', { type: 'button', onclick: () => openEditor(null) }, icon('plus'), 'Add the first entry')));
+    if (!entries.length) return clear(listEl, emptyState('Nothing here yet', 'Add notes and FAQs your AI should know: prices, how-tos, event times, game info, anything members ask about.', h('button.btn', { type: 'button', onclick: () => openEditor(null) }, icon('plus'), 'Add entry')));
     if (!shown.length) return clear(listEl, h('p.muted', 'No entries match.'));
     clear(listEl, shown.map(e => h('div.item',
       h('div.item-head',
         h('div', { style: { minWidth: '0' } },
           h('div.item-title', e.kind === 'faq' ? `Q: ${e.title}` : e.title),
-          h('div.small.muted', [KINDS.find(k => k.value === e.kind)?.label, e.pinned ? 'always sent' : null, e.enabled === false ? 'switched off' : null, e.source === 'discord' ? `taught in Discord${e.addedBy ? ` by ${e.addedBy}` : ''}` : null, `updated ${timeAgo(e.updatedAt)}`].filter(Boolean).join(' · '))),
+          h('div.small.muted', [KINDS.find(k => k.value === e.kind)?.label, e.pinned ? 'always sent' : null, e.enabled === false ? 'switched off' : null].filter(Boolean).join(', ')),
+          h('div.small.muted', e.source === 'discord' ? `Taught in Discord${e.addedBy ? ` by ${e.addedBy}` : ''}, updated ` : 'Updated ', when(e.updatedAt))),
         h('div.row',
           switchInput(e.enabled !== false, async (on) => { try { const r = await aiBot('knowledge.save', { entry: { id: e.id, enabled: on } }); Object.assign(e, r.entry); toast(on ? 'Switched on' : 'Switched off'); drawList(); } catch (err) { toast(err.message, 'error'); } }),
           h('button.btn.sm', { type: 'button', onclick: () => openEditor(e) }, 'Edit'))),
@@ -92,7 +93,7 @@ export async function render(root) {
         close(); drawTabs(); drawList();
       });
     });
-    clear(editorHost, h('div.card.edit-card',
+    clear(editorHost, h('div.item.edit-card', { style: { marginBottom: 'var(--s4)' } },
       h('div.card-head', h('h3', entry ? 'Edit entry' : 'New entry'), h('button.btn.ghost.sm', { type: 'button', onclick: close }, 'Close')),
       h('div.form-grid',
         h('label.field', h('span.lbl', 'Type'), selectInput(KINDS, draft.kind, { onchange: e => { draft.kind = e.target.value; setLabels(); } })),
@@ -100,9 +101,10 @@ export async function render(root) {
         h('label.field.full', titleLbl, title),
         h('label.field.full', contentLbl, content, left),
         h('div.row.full',
-          h('label.row', switchInput(draft.pinned, v => { draft.pinned = v; }), h('span', 'Always send this (for very important info)')),
-          h('label.row', switchInput(draft.enabled !== false, v => { draft.enabled = v; }), h('span', 'On')))),
-      h('div.row.end', del, save)));
+          switchInput(draft.pinned, v => { draft.pinned = v; }, 'Always send'),
+          switchInput(draft.enabled !== false, v => { draft.enabled = v; }, 'On'),
+          h('span.small.muted', 'Always send is for very important info.'))),
+      h('div.row.end.mt', del, save)));
     editorHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
     title.focus();
   }
@@ -124,10 +126,10 @@ export async function render(root) {
       toast(`Imported ${r.added} FAQ${r.added === 1 ? '' : 's'}${r.errors.length ? ` (${r.errors.length} skipped)` : ''}`);
       clear(importHost); drawTabs(); drawList();
     }));
-    clear(importHost, h('div.card.edit-card',
+    clear(importHost, h('div.item.edit-card', { style: { marginBottom: 'var(--s4)' } },
       h('div.card-head', h('h3', 'Paste FAQs'), h('button.btn.ghost.sm', { type: 'button', onclick: () => clear(importHost) }, 'Close')),
       h('p.muted.small', 'One FAQ per block: "Q:" line, "A:" below it, a blank line between FAQs.'),
-      box, h('div.row.end', { style: { marginTop: '10px' } }, go)));
+      box, h('div.row.end.mt', go)));
   };
 
   drawTabs();

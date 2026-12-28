@@ -1,7 +1,7 @@
 // Wallet: cash and bank, claims, deposit/withdraw, paying a friend, AI tips switch.
-import { h, clear, icon, switchInput, toast } from '../../ui.js';
+import { h, avatar, clear, icon, switchInput, toast } from '../../ui.js';
 import { gamesBot } from '../../api.js';
-import { G, money, fmt, act, resultCard, onWallet, countdown, on } from '../kit.js';
+import { G, money, fmt, act, resultCard, onWallet, countdown, glyph, on } from '../kit.js';
 
 export async function render(out, ctx) {
   const home = G.home;
@@ -17,19 +17,20 @@ export async function render(out, ctx) {
     clear(hero,
       h('div.g-hero-main',
         h('div.g-hero-item', h('div.lbl', 'Cash'), h('div.big', money(x.cash, x.cash < 0 ? 'neg' : '')), h('div.small.muted', x.cash < 0 ? 'In debt: earnings pay it off first' : on('robEnabled') ? 'Can be robbed' : 'Your spending money')),
-        on('featBank') ? h('div.g-hero-item', h('div.lbl', 'Bank'), h('div.big', money(x.bank)), h('div.small.muted', x.bankLimit === null ? 'Safe · no limit' : `Safe · limit ${fmt(x.bankLimit)}`)) : null,
+        on('featBank') ? h('div.g-hero-item', h('div.lbl', 'Bank'), h('div.big', money(x.bank)), h('div.small.muted', x.bankLimit === null ? 'Safe, no limit' : `Safe, limit ${fmt(x.bankLimit)}`)) : null,
         h('div.g-hero-item', h('div.lbl', 'Net worth'), h('div.big', money(x.netWorth)), h('div.small.muted', x.rank ? `#${x.rank} in ${home.guild.name}` : 'Not ranked yet'))),
       !on('featLevels') ? null : h('div.g-level',
         h('div.row.between', h('strong', `Level ${lv.level}`), h('span.small.muted', `${fmt(lv.into)} / ${fmt(lv.need)} XP`)),
         h('div.g-bar', h('span', { style: { width: `${Math.min(100, (lv.into / Math.max(1, lv.need)) * 100)}%` } }))),
       h('div.g-tags',
-        x.streak ? h('span.badge.accent', `🔥 ${x.streak} day streak`) : null,
-        x.job ? h('span.badge', `${x.job.emoji} ${x.job.rank} ${x.job.name}`) : null,
-        x.jailLeft ? h('span.badge.danger', `⛓️ Jail ${countdown(x.jailLeft)}`) : null,
-        x.frozen ? h('span.badge.danger', `🧊 Frozen${x.frozenReason ? `: ${x.frozenReason}` : ''}`) : null,
-        x.luckLeft ? h('span.badge.ok', `🍀 Lucky for ${countdown(x.luckLeft)}`) : null,
-        x.boosts?.earn ? h('span.badge.ok', `💰 +${x.boosts.earn.pct}% earnings for ${countdown(x.boosts.earn.left)}`) : null,
-        x.boosts?.xp ? h('span.badge.ok', `📈 +${x.boosts.xp.pct}% XP for ${countdown(x.boosts.xp.left)}`) : null));
+        x.streak ? h('span.badge.accent', `${x.streak} day streak`) : null,
+        x.job ? h('span.badge', glyph(x.job.emoji), ` ${x.job.rank} ${x.job.name}`) : null,
+        x.jailLeft ? h('span.badge.danger', `In jail for ${countdown(x.jailLeft)}`) : null,
+        x.frozen ? h('span.badge.danger', 'Frozen') : null,
+        x.luckLeft ? h('span.badge.ok', `Lucky for ${countdown(x.luckLeft)}`) : null,
+        x.boosts?.earn ? h('span.badge.ok', `+${x.boosts.earn.pct}% earnings for ${countdown(x.boosts.earn.left)}`) : null,
+        x.boosts?.xp ? h('span.badge.ok', `+${x.boosts.xp.pct}% XP for ${countdown(x.boosts.xp.left)}`) : null),
+      x.frozen && x.frozenReason ? h('p.small.muted.mt-sm', `Why your wallet is frozen: ${x.frozenReason}`) : null);
   };
   drawHero();
   onWallet(drawHero);
@@ -45,7 +46,7 @@ export async function render(out, ctx) {
       if (!d) return;
       home.claims = d.claims;
       shownAt = Date.now();
-      show(resultCard({ tone: 'good', title: '🎁 Rewards claimed', lines: d.results.map(r => `${r.title}: {m:${r.gained}}${r.streak && r.title === 'Daily reward' ? ` · 🔥 ${r.streak} day streak` : ''}`), levelUp: d.results.map(r => r.levelUp).filter(Boolean).pop() }));
+      show(resultCard({ tone: 'good', title: 'Rewards claimed', lines: d.results.map(r => `${r.title}: {m:${r.gained}}${r.streak && r.title === 'Daily reward' ? `, ${r.streak} day streak` : ''}`), levelUp: d.results.map(r => r.levelUp).filter(Boolean).pop() }));
       drawClaims();
     });
     clear(claims,
@@ -60,7 +61,7 @@ export async function render(out, ctx) {
 
   // ----- bank -----
   const amt = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Amount, half or all', 'aria-label': 'Amount' });
-  const dep = h('button.btn.primary', { type: 'button' }, 'Deposit');
+  const dep = h('button.btn', { type: 'button' }, 'Deposit');
   const wd = h('button.btn', { type: 'button' }, 'Withdraw');
   const bankMove = async (move, b) => {
     const d = await act('player.bank', { move, amount: amt.value.trim() || 'all' }, b);
@@ -78,14 +79,14 @@ export async function render(out, ctx) {
 
   // ----- AI tips -----
   const ai = h('div.card',
-    h('div.card-head', h('h2', '✨ Forge AI tips'),
+    h('div.card-head', h('h2', 'Forge AI tips'),
       home.config.aiHelper ? switchInput(!w().aiHelperOff, async (on) => { const d = await act('player.ai', { on }); if (d) { w().aiHelperOff = d.aiHelperOff; toast(on ? 'Forge AI tips are on' : 'Forge AI tips are off'); } }) : h('span.badge', 'Off in this server')),
     h('p.muted.small', home.config.aiHelper
       ? 'Forge AI can read your wallet and games to give you tips (in blackjack, or when you ask it in Discord). It can never move your money or play for you.'
       : 'Staff can turn on the AI Game Helper in Settings.'));
 
   clear(out,
-    h('div.g-pagehead', h('h1', 'Wallet'), h('div.row', h('a.btn', { href: G.href('play') }, icon('cards'), 'Casino'), h('a.btn', { href: G.href('earn') }, icon('bolt'), 'Earn'))),
+    h('div.g-pagehead', h('h1', 'Wallet'), h('div.row', h('a.btn', { href: G.href('play') }, icon('cards'), 'Casino'), h('a.btn', { href: G.href('earn') }, icon('work'), 'Earn'))),
     hero, feedback,
     (home.claims || []).some(c => c.on) ? h('div.card', claims) : null,
     h('div.grid.grid-2', on('featBank') ? bank : null, pay),
@@ -99,7 +100,7 @@ function payCard(show) {
   const list = h('div.g-people');
   const chosen = h('div');
   const amount = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Amount', 'aria-label': 'Amount' });
-  const send = h('button.btn.primary', { type: 'button', disabled: true }, 'Send');
+  const send = h('button.btn', { type: 'button', disabled: true }, 'Send');
   let timer = null;
   q.addEventListener('input', () => {
     clearTimeout(timer);
@@ -107,12 +108,12 @@ function payCard(show) {
       if (q.value.trim().length < 2) return clear(list);
       const found = await gamesBot('player.find', { query: q.value.trim() }).catch(() => []);
       clear(list, found.filter(p => p.id !== home.me.id).map(p => h('button.g-person', { type: 'button', onclick: () => { to = p; clear(list); q.value = ''; drawChosen(); } },
-        p.avatar ? h('img', { src: p.avatar, alt: '', width: 24, height: 24 }) : null, h('span', p.name), h('span.small.muted', `@${p.username}`))));
+        avatar(p.avatar, p.name, 28), h('span', p.name), h('span.small.muted', `@${p.username}`))));
     }, 250);
   });
   const drawChosen = () => {
     send.disabled = !to;
-    clear(chosen, to ? h('div.g-person.picked', to.avatar ? h('img', { src: to.avatar, alt: '', width: 24, height: 24 }) : null, h('span', to.name), h('button.btn.ghost.sm', { type: 'button', onclick: () => { to = null; drawChosen(); } }, 'Change')) : null);
+    clear(chosen, to ? h('div.g-person.picked', avatar(to.avatar, to.name, 28), h('span', to.name), h('button.btn.ghost.sm', { type: 'button', onclick: () => { to = null; drawChosen(); } }, 'Change')) : null);
   };
   send.addEventListener('click', async () => {
     if (!to) return;
@@ -127,6 +128,6 @@ function payCard(show) {
     home.config.payEnabled ? [
       h('p.muted.small', `Sends from your cash.${home.config.payTaxPct ? ` ${home.config.payTaxPct}% tax.` : ''}`),
       q, list, chosen,
-      h('div.row', { style: { marginTop: '8px' } }, amount, send)
+      h('div.row.mt-sm', amount, send)
     ] : h('p.muted', 'Paying other players is switched off in this server.'));
 }

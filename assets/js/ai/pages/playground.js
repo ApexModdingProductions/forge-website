@@ -25,7 +25,7 @@ export async function render(root) {
       t.meta ? h('div.chat-meta', t.meta) : null);
   };
   const draw = () => {
-    clear(log, history.length ? history.map(bubble) : h('div.chat-empty.muted', 'Say hi, ask about your server, or try a question members often ask.'));
+    clear(log, history.length ? history.map(bubble) : h('p.muted', 'Say hi, ask about your server, or try a question members often ask.'));
     log.scrollTop = log.scrollHeight;
   };
 
@@ -41,9 +41,9 @@ export async function render(root) {
     send.disabled = true;
     try {
       const r = await aiBot('playground.chat', { message: text, history: history.slice(0, -1).map(({ role, text: t }) => ({ role, text: t })), draft });
-      history.push({ role: 'assistant', text: r.reply || '(no answer)', meta: [r.model, r.ms ? `${(r.ms / 1000).toFixed(1)} s` : null].filter(Boolean).join(' · ') });
+      history.push({ role: 'assistant', text: r.reply || '(no answer)', meta: [r.model, r.ms ? `${(r.ms / 1000).toFixed(1)} s` : null].filter(Boolean).join(', ') });
     } catch (err) {
-      history.push({ role: 'assistant', text: `⚠️ ${err.message}` });
+      history.push({ role: 'assistant', text: `Something went wrong: ${err.message}` });
     } finally {
       send.disabled = false;
       save();
@@ -55,11 +55,11 @@ export async function render(root) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
 
   const clearBtn = h('button.btn.ghost', { type: 'button', onclick: () => { history = []; save(); draw(); } }, 'Clear chat');
-  add(root, pageHead('Test chat', 'Talk to your AI with this server\'s real settings and knowledge. It can look at the server here, but never changes anything — ask in Discord for that.', clearBtn));
+  add(root, pageHead('Test chat', 'Talk to your AI with this server\'s real settings and knowledge. It can look at the server here, but never changes anything. Ask in Discord for that.', clearBtn));
 
   if (draft) {
-    const note = h('div.notice.warn', h('strong', 'Testing unsaved settings. '), 'Your Personality & goal changes are used here but not saved yet. ',
-      h('button.btn.sm', { type: 'button', onclick: () => { draft = null; try { sessionStorage.removeItem(`forgeai-draft-${gid}`); } catch {} note.remove(); toast('Using the saved settings again'); } }, 'Use saved settings'));
+    const note = h('div.notice.warn', h('strong', 'Testing unsaved settings. '), 'Your Personality changes are used here but not saved yet. ',
+      h('button.btn.sm', { type: 'button', onclick: () => { draft = null; try { sessionStorage.removeItem(`forgeai-draft-${gid}`); } catch {} note.remove(); toast('Using the saved settings again'); } }, 'Use saved'));
     add(root, note);
   }
 

@@ -1,7 +1,7 @@
 // Forge AI section of the website: #/ai/g/<serverId>/<page>.
 // Same frame as every Forge bot (botkit.js); only the menu is Forge AI's own.
 import { aiBot, state } from '../api.js';
-import { h, clear, loading, errorBox } from '../ui.js';
+import { h, clear, loading, errorBox, icon } from '../ui.js';
 import { botShell, markCurrent } from '../botkit.js';
 
 // Laid out like Forge's menu (Server / … / Staff, same page names for the same kind of setting).
@@ -12,13 +12,13 @@ const PAGES = [
   { id: 'roles', label: 'Staff roles', icon: 'roles', section: 'Server' },
   { id: 'features', label: 'Features', icon: 'toggle', section: 'Server', module: 'actions' },
   { id: 'profile', label: 'Bot profile', icon: 'image', section: 'Server' },
-  { id: 'automations', label: 'Automations', icon: 'toggle', section: 'Server' },
-  { id: 'personality', label: 'Personality & goal', icon: 'bot', section: 'Assistant' },
+  { id: 'automations', label: 'Automations', icon: 'bolt', section: 'Server' },
+  { id: 'personality', label: 'Personality', icon: 'bot', section: 'Assistant' },
   { id: 'knowledge', label: 'Server knowledge', icon: 'form', section: 'Assistant' },
   { id: 'tickets', label: 'Tickets', icon: 'ticket', section: 'Assistant' },
   { id: 'moderation', label: 'Moderation', icon: 'gavel', section: 'Staff' },
   { id: 'records', label: 'Records', icon: 'logs', section: 'Staff', module: 'activity' },
-  { id: 'audit', label: 'Audit log', icon: 'logs', section: 'Staff' },
+  { id: 'audit', label: 'Audit log', icon: 'search', section: 'Staff' },
   { id: 'playground', label: 'Test chat', icon: 'terminal', section: 'Staff' }
 ];
 // Old links keep working.
@@ -43,7 +43,7 @@ async function renderGuild(app, guildId, page, helpers) {
     try {
       state.meta = await aiBot('guild.meta');
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/servers' }, '← Back to servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a.btn.ghost', { href: '#/servers' }, icon('back'), 'All servers')), errorBox(err)));
       return;
     }
     buildShell(app, helpers);

@@ -11,7 +11,7 @@ export async function render(root) {
   bot('profile.get').then((p) => {
     let profile = p;
     const nick = textInput(p.server.nickname || '', { placeholder: p.username, maxlength: 32, 'aria-label': 'Nickname' });
-    const saveNick = h('button.btn.primary', { type: 'button' }, 'Save nickname');
+    const saveNick = h('button.btn', { type: 'button' }, 'Save nickname');
     const resetNick = h('button.btn.ghost', { type: 'button' }, 'Reset');
     const doNick = (value) => busy(value === '' ? resetNick : saveNick, async () => {
       try {
@@ -61,19 +61,19 @@ export async function render(root) {
       for (const k of Object.keys(pending)) delete pending[k];
       for (const el of styleCard.querySelectorAll('.changed')) el.classList.remove('changed');
       saveStyle.disabled = true;
-      toast('Style saved. Use "Apply the style to existing channels" below to rename them.');
+      toast('Style saved. Use "Rename channels" below to change the ones you have.');
     } catch (err) { toast(err.message, 'error'); }
   }));
   const styleCard = stylePicker({ meta: state.meta, settings, mark });
-  add(styleCard, h('div.row.end', { style: { marginTop: '12px' } }, saveStyle));
+  add(styleCard, h('div.row.end.mt', saveStyle));
 
   add(root,
     h('div.page-head', h('div', h('h1', 'Bot profile'), h('p', 'How Forge looks in this server: picture, banner, nickname and channel name style, plus backups.'))),
     profileCard,
     styleCard,
     h('div.card',
-      h('h2', 'Apply the style to existing channels'),
-      h('p.muted.small', 'Renames your current channels and categories to the saved style. Turn on "preview" first to see the new names without changing anything.'),
+      h('h2', 'Rename channels'),
+      h('p.muted.small', 'Renames the channels and categories you already have to the saved style. Turn on "Preview" first to see the new names without changing anything.'),
       actionForm('style', { filter: p => p.sub === 'apply', hideChannel: true })),
     h('div.card',
       h('h2', 'Backups'),

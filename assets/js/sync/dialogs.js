@@ -1,9 +1,9 @@
 // The popups on the files page: space, sharing a folder or a file, and older versions.
 import { filesApi } from '../api.js';
-import { clear, confirmDialog, errorBox, h, icon, loading, selectInput, switchInput, toast } from '../ui.js';
-import { fmtDate, gbText } from './shared.js';
+import { clear, confirmDialog, errorBox, h, icon, loading, selectInput, switchInput, toast, when, whenText } from '../ui.js';
+import { gbText } from './shared.js';
 
-const STATUS_TEXT = { pending: 'Waiting for the owner', approved: 'Approved', denied: 'Not approved', cancelled: 'Cancelled' };
+const STATUS_TEXT = { pending: 'Waiting for the owner', approved: 'Approved', denied: 'Not approved', cancelled: 'Canceled' };
 
 export async function spaceDialog() {
   let info;
@@ -16,11 +16,11 @@ export async function spaceDialog() {
     const gb = h('input', { type: 'number', min: Math.floor(info.quotaMB / 1024) + 1, max: Math.floor(info.maxMB / 1024), step: 1, value: Math.floor(info.quotaMB / 1024) + 5, 'aria-label': 'Total space you need in GB' });
     const reason = h('textarea', { rows: 3, maxlength: 500, placeholder: 'What do you need the space for?', 'aria-label': 'Reason' });
     const send = h('button.btn.primary', { type: 'submit' }, 'Send request');
-    const history = info.requests.length ? h('div.stack', { style: { marginTop: '12px', gap: '6px' } },
+    const history = info.requests.length ? h('div.stack', { class: 'mt' },
       h('strong.small', 'Your requests'),
       ...info.requests.map(r => h('div.small',
         h('span.badge' + (r.status === 'approved' ? '.ok' : r.status === 'pending' ? '.accent' : ''), STATUS_TEXT[r.status] || r.status), ' ',
-        `${gbText(r.requestedMB)} asked on ${new Date(r.created).toLocaleDateString()}`,
+        `${gbText(r.requestedMB)} asked `, when(r.created, { day: true }),
         r.status === 'approved' && r.grantedMB ? `, you got ${gbText(r.grantedMB)}` : '',
         r.note ? h('div.muted', `Owner's note: ${r.note}`) : null))) : null;
     clear(dlg,
@@ -28,9 +28,9 @@ export async function spaceDialog() {
       h('p.muted', `You have ${gbText(info.quotaMB)} now. The owner sees your request with your Discord name and ID, and can give you more.`),
       pending
         ? h('div.notice', `Your request for ${gbText(pending.requestedMB)} is waiting for the owner.`,
-            h('div.row', { style: { marginTop: '8px' } }, h('button.btn.sm.danger', { type: 'button', onclick: async (e) => {
+            h('div.row', { class: 'mt-sm' }, h('button.btn.sm.danger', { type: 'button', onclick: async (e) => {
               e.currentTarget.disabled = true;
-              try { info = await filesApi('reqcancel'); toast('Request cancelled'); draw(); } catch (err) { toast(err.message, 'error'); e.currentTarget.disabled = false; }
+              try { info = await filesApi('reqcancel'); toast('Request canceled'); draw(); } catch (err) { toast(err.message, 'error'); e.currentTarget.disabled = false; }
             } }, 'Cancel request')))
         : h('form', { onsubmit: async (e) => {
             e.preventDefault();
@@ -41,7 +41,7 @@ export async function spaceDialog() {
           h('label.field', h('span.lbl', 'Why'), reason),
           h('div.row.end', send)),
       history,
-      h('div.row.end', { style: { marginTop: '12px' } }, h('button.btn', { type: 'button', onclick: close }, 'Close')));
+      h('div.row.end', { class: 'mt' }, h('button.btn', { type: 'button', onclick: close }, 'Close')));
   }
   draw();
   document.body.append(dlg);
@@ -87,7 +87,7 @@ export async function shareDialog(share, dirPath, status) {
       editable ? switchInput(Boolean(f?.link?.public), (on) => save(on ? { link: true, public: true } : { link: false }, on ? 'Public link made. Copy it below.' : 'Public link turned off'), 'Anyone with the link can open it') : null,
       f?.link?.public ? h('div.row.nowrap', h('input', { type: 'text', readOnly: true, value: linkUrl, 'aria-label': 'Public link', onfocus: (e) => e.target.select() }),
         h('button.btn', { type: 'button', onclick: () => copyText(linkUrl, 'Link') }, 'Copy link')) : null,
-      h('h3', 'Private: share with a passcode'),
+      h('h3', 'With a passcode'),
       h('p.small.muted', 'Give someone the link and a passcode you choose. They type it in and can open everything in this folder, including its subfolders. No Discord needed.'),
       editable ? switchInput(passOn || Boolean(f?.link), (on) => {
         if (on) { passOn = true; draw(); return; }
@@ -106,16 +106,16 @@ export async function shareDialog(share, dirPath, status) {
           save(f?.link ? { linkPass: code } : { link: true, linkPass: code }, f?.link ? 'Passcode changed. The old one stopped working.' : 'Shared. Send them the link and the passcode.');
         } }, f?.link ? 'Change passcode' : 'Share with passcode')) : null,
         f?.link ? h('p.small.muted', 'Passcodes are stored scrambled, so the current one can not be shown again. Changing it works straight away: the old one stops working and people already in are signed out. Copy the link and send the passcode yourself.') : null) : null,
-      h('h3', 'Private: share with specific people'),
+      h('h3', 'With people'),
       f && f.people.length ? h('div.table-wrap.stack', h('table', h('tbody', f.people.map(p => h('tr',
         h('td', p.label || '', h('div.small.muted.fs-path', p.id)),
         h('td', editable ? h('button.btn.sm.danger', { type: 'button', 'aria-label': `Remove ${p.label || p.id}`, onclick: () => save({ people: f.people.filter(x => x.id !== p.id) }, 'Removed') }, icon('trash')) : null)))))) : h('p.small.muted', 'Nobody yet.'),
-      editable ? h('div.row.nowrap', idBox, nameBox, h('button.btn.primary', { type: 'button', onclick: () => {
+      editable ? h('div.row.nowrap', idBox, nameBox, h('button.btn', { type: 'button', onclick: () => {
         if (!idBox.value.trim()) return;
         save({ people: [...(f?.people || []), { id: idBox.value.trim(), label: nameBox.value.trim() }] }, 'Added');
       } }, 'Add')) : null,
       h('p.small.muted', 'Type their Forge ID (on their Account page) or Discord ID (Developer Mode on, right-click them, Copy User ID). They sign in and the folder shows up under "Shared with you".'),
-      h('div.row.end', { style: { marginTop: '16px' } },
+      h('div.row.end.mt-lg',
         f && editable ? h('button.btn.danger', { type: 'button', onclick: async () => {
           if (!await confirmDialog('Stop sharing this folder?', 'Nobody will be able to open it through sharing any more. The files stay where they are.', 'Stop sharing')) return;
           try { await filesApi('shareoff', { share: share.id, path: dirPath }); toast('Stopped sharing'); dlg.close(); } catch (err) { toast(err.message, 'error'); }
@@ -147,7 +147,7 @@ export async function fileShareDialog(share, filePath) {
     const url = L ? `${location.origin}/#/s/${L.token}` : '';
     const passBox = h('input', { type: 'text', autocomplete: 'off', placeholder: L?.hasPass ? 'Type a new passcode' : 'Type your own passcode', maxlength: 100, 'aria-label': 'Passcode' });
     const maxBox = h('input', { type: 'number', min: 0, max: 100000, value: L?.maxDownloads || 0, 'aria-label': 'Download limit' });
-    const exp = L?.expires ? `Expires ${new Date(L.expires).toLocaleString()}` : 'Never expires';
+    const exp = L?.expires ? `Expires ${whenText(L.expires, { future: true })}` : 'Never expires';
     clear(body,
       h('h2', `Share "${name}"`),
       h('p.small.muted', 'Anyone with the link can download just this one file. Add a passcode so only people you tell can open it.'),
@@ -163,17 +163,17 @@ export async function fileShareDialog(share, filePath) {
           h('button.btn.sm', { type: 'button', onclick: () => copy(shown, 'Passcode') }, 'Copy'),
           h('div.small.muted', 'Shown only now. Write it down or copy it, it can not be looked up later (you can always make a new one).')) : null,
         h('p.small.muted', L.hasPass ? 'This link needs a passcode.' : 'No passcode: anyone who has the link can download it.'),
-        h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { if (!passBox.value.trim()) return toast('Type a passcode first (4 characters or more)', 'error'); shown = null; save({ pass: passBox.value }, 'Passcode set'); } }, 'Set my passcode')),
-        h('div.row', h('button.btn.primary', { type: 'button', onclick: () => save({ generate: true }, 'New passcode made') }, icon('key'), 'Generate a passcode'),
+        h('div.row.nowrap', passBox, h('button.btn', { type: 'button', onclick: () => { if (!passBox.value.trim()) return toast('Type a passcode first (4 characters or more)', 'error'); shown = null; save({ pass: passBox.value }, 'Passcode set'); } }, 'Set')),
+        h('div.row', h('button.btn', { type: 'button', onclick: () => save({ generate: true }, 'New passcode made') }, icon('key'), 'Generate'),
           L.hasPass ? h('button.btn', { type: 'button', onclick: () => { shown = null; save({ pass: '' }, 'Passcode removed'); } }, 'Remove passcode') : null),
-        h('div.row', h('button.btn', { type: 'button', onclick: () => save({ maxDownloads: 1, reset: true }, 'One-time link: it stops working after one download') }, icon('download'), 'Make it a one-time download'),
-          L.maxDownloads === 1 ? h('span.badge.accent', L.downloads ? 'Used' : 'One-time') : null),
         h('h3', 'Limits'),
+        h('div.row', h('button.btn', { type: 'button', onclick: () => save({ maxDownloads: 1, reset: true }, 'One-time link: it stops working after one download') }, icon('download'), 'One download only'),
+          L.maxDownloads === 1 ? h('span.badge.accent', L.downloads ? 'Used' : 'One-time') : null),
         h('label.field', h('span.lbl', `Expiry (${exp})`), selectInput([
           { value: '', label: 'Keep as it is' }, { value: '0', label: 'Never expires' }, { value: '1', label: 'In 1 hour' }, { value: '24', label: 'In 1 day' }, { value: '168', label: 'In 7 days' }, { value: '720', label: 'In 30 days' }
         ], '', { onchange: (e) => { if (e.target.value !== '') save({ hours: Number(e.target.value) }, 'Expiry saved'); } })),
         h('label.field', h('span.lbl', `Download limit (0 = unlimited, used ${L.downloads})`), h('div.row.nowrap', maxBox, h('button.btn', { type: 'button', onclick: () => save({ maxDownloads: Number(maxBox.value) || 0 }, 'Limit saved') }, 'Save')))) : null,
-      h('div.row.end', { style: { marginTop: '16px' } }, h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
+      h('div.row.end.mt-lg', h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')));
   }
 }
 
@@ -199,8 +199,8 @@ export async function historyDialog(share, filePath, name, refresh, relock) {
       const sha = x.sha ? h('button.fs-sha', { type: 'button', title: `SHA-256 ${x.sha} (click to copy)`, onclick: async () => { try { await navigator.clipboard.writeText(x.sha); toast('SHA-256 copied'); } catch { toast(x.sha); } } }, x.sha.slice(0, 10)) : h('span.small.muted', 'no hash');
       return h('div.fs-ver' + (x.current ? '.current' : ''),
         h('div.row.between',
-          h('div', h('strong', `v${x.n}`), x.current ? h('span.badge.ok', { style: { marginLeft: '8px' } }, 'current') : null, !x.kept ? h('span.badge.warn', { style: { marginLeft: '8px' } }, 'cleaned up') : null),
-          h('span.small.muted', `${fmtS(x.size)} · ${fmtDate(x.at)}${x.by ? ' · ' + x.by : ''}`)),
+          h('div', h('strong', `v${x.n}`), x.current ? [' ', h('span.badge.ok', 'Current')] : null, !x.kept ? [' ', h('span.badge.warn', 'Cleaned up')] : null),
+          h('span.small.muted', `${fmtS(x.size)}, `, when(x.at), x.by ? ` by ${x.by}` : null)),
         h('div.row.nowrap', note, sha),
         h('div.row.fs-vact',
           x.kept ? h('a.btn.sm', { href: dl(x.n) }, icon('download'), 'Download') : null,

@@ -13,9 +13,9 @@ const PAGES = [
   { id: 'money', label: 'Money tools', icon: 'coins', section: 'Staff', level: 2 },
   { id: 'log', label: 'Money log', icon: 'logs', section: 'Staff', level: 2 },
   { id: 'features', label: 'Features', icon: 'toggle', section: 'Server', level: 3 },
-  { id: 'bank', label: 'Bank & money', icon: 'shield', section: 'Server', level: 3 },
+  { id: 'bank', label: 'Bank & money', icon: 'wallet', section: 'Server', level: 3 },
   { id: 'items', label: 'Items', icon: 'cart', section: 'Server', level: 3 },
-  { id: 'jobs', label: 'Jobs', icon: 'bolt', section: 'Server', level: 3 },
+  { id: 'jobs', label: 'Jobs', icon: 'work', section: 'Server', level: 3 },
   { id: 'settings', label: 'More settings', icon: 'settings', section: 'Server', level: 3, module: 'more' },
   { id: 'roles', label: 'Staff roles', icon: 'roles', section: 'Server', level: 3 }
 ];
@@ -39,11 +39,11 @@ async function renderGuild(app, guildId, page, helpers) {
     try {
       G.home = await gamesBot('player.home');
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/servers' }, '← Back to servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a.btn.ghost', { href: '#/servers' }, icon('back'), 'Your servers')), errorBox(err)));
       return;
     }
     if (level() < 2) {
-      clear(app, h('main.center-page', h('div.card.empty', h('h3', 'These are staff controls'), h('p', 'Your wallet and the games are on the Forge Games Dashboard.'), h('a.btn.primary', { href: siteUrl('games', `#/${guildId}/wallet`) }, 'Open the Forge Games Dashboard'))));
+      clear(app, h('main.center-page', h('div.card.empty', h('h3', 'These are staff controls'), h('p', 'Your wallet and the games are on the Forge Games Dashboard.'), h('a.btn.primary', { href: siteUrl('games', `#/${guildId}/wallet`) }, 'Open dashboard'))));
       return;
     }
     // The shared channel and role pickers read state.meta.

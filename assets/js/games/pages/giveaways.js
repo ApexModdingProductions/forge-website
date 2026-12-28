@@ -1,7 +1,7 @@
 // Giveaways for players: enter or leave right here (the same entry as the button in Discord).
-import { h, clear, loading, errorBox, toast } from '../../ui.js';
+import { h, clear, loading, errorBox, toast, when } from '../../ui.js';
 import { gamesBot } from '../../api.js';
-import { G, act, personChip, countdown } from '../kit.js';
+import { G, act, personChip, countdown, ic } from '../kit.js';
 
 export async function render(out) {
   const body = h('div', loading());
@@ -17,7 +17,7 @@ export async function render(out) {
   };
   const card = (g, people) => {
     const running = g.status === 'running';
-    const btn = running ? h(`button.btn${g.mine ? '' : '.primary'}`, { type: 'button' }, g.mine ? 'Leave' : 'Enter') : null;
+    const btn = running ? h('button.btn', { type: 'button' }, g.mine ? 'Leave' : 'Enter') : null;
     btn?.addEventListener('click', async () => {
       const r = await act('giveaways.enter', { id: g.id, leave: Boolean(g.mine) }, btn);
       if (r) { toast(r.text.replace(/\*\*/g, '')); load(); }
@@ -25,9 +25,10 @@ export async function render(out) {
     const req = g.requirements || {};
     const rules = [req.minLevel ? `Level ${req.minLevel}+` : null, req.boostersOnly ? 'Boosters only' : null, req.roles?.length ? 'Needs a role' : null, req.minAccountDays ? `Account ${req.minAccountDays}+ days` : null, req.minServerDays ? `In server ${req.minServerDays}+ days` : null].filter(Boolean);
     return h(`div.g-gw${running ? '.live' : ''}`,
-      h('div.g-gw-prize', '🎉 ', g.prize),
+      h('div.g-gw-prize', ic('gift', 20), ' ', g.prize),
       g.description ? h('p.small', g.description) : null,
-      h('div.small.muted', running ? `Ends in ${countdown(g.endsAt - Date.now())}` : g.status === 'cancelled' ? 'Cancelled' : `Ended ${new Date(g.endedAt || g.endsAt).toLocaleDateString()}`, ` · ${g.winners} winner${g.winners > 1 ? 's' : ''} · ${g.people} entered`),
+      h('div.small.muted', running ? `Ends in ${countdown(g.endsAt - Date.now())}` : g.status === 'cancelled' ? 'Canceled' : ['Ended ', when(g.endedAt || g.endsAt)]),
+      h('div.small.muted', `${g.winners} winner${g.winners > 1 ? 's' : ''}, ${g.people} entered`),
       rules.length ? h('div.g-tags', rules.map(r => h('span.badge', r))) : null,
       !running && g.winnerIds.length ? h('div.row', h('span.small', 'Won by'), g.winnerIds.map(id => personChip(people[id]))) : null,
       h('div.row.between', h('span.small.muted', 'Hosted by ', personChip(people[g.hostId])), g.mine ? h('span.badge.ok', `You're in (${g.mine} ${g.mine === 1 ? 'entry' : 'entries'})`) : null, btn));

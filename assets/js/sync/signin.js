@@ -16,13 +16,13 @@ export function signIn(body, status, done, sync = false) {
     blocks.push(h('div.card.passcode', h('h2', `Link ${what} to use ${sync ? 'Forge Sync' : 'Forge Files'}`),
       h('p', `Your own storage, teams and the Forge Sync app need both Discord and Google linked to your Forge account. You have ${status.needsDiscord ? 'Google' : 'Discord'}; link ${what} and you're set. It takes a few seconds.`),
       h('p.muted', 'You can still open and download anything someone shares with you by link or passcode.'),
-      h('a.btn.primary', { href: '#/account' }, `Link ${what} on your Account page`)));
+      h('a.btn.primary', { href: '#/account' }, `Link ${what}`)));
   } else if (status.blocked) {
-    blocks.push(h('div.card.passcode', h('h2', 'Your account is suspended'), h('p', 'You can not use Forge Sync or the Forge server while it is suspended.'), h('a.btn', { href: '#/account' }, 'See why on your Account page')));
+    blocks.push(h('div.card.passcode', h('h2', 'Your account is suspended'), h('p', 'You can not use Forge Sync or the Forge server while it is suspended.'), h('a.btn', { href: '#/account' }, 'See why')));
   } else if (status.canCreate) {
     blocks.push(createCard(status, done));
   } else if (status.user) {
-    blocks.push(h('div.card.passcode', h('h2', 'You are not on the list'),
+    blocks.push(h('div.card.passcode', h('h2', 'No access yet'),
       h('p', `You are signed in as ${status.user.name}, but the owner has not given this account file access.`),
       h('p.muted', `Send the owner your Forge ID (${status.user.id}) and ask to be added.${status.passcode ? ' Or use a temporary passcode below.' : ''}`)));
   } else if (!sync) {
@@ -40,9 +40,8 @@ export function signIn(body, status, done, sync = false) {
 function filesIntro(status, buttons) {
   const feat = (ic, title, text) => h('div.fi-feat', h('span.fi-ic', icon(ic)), h('b', title), h('p', text));
   return h('section.files-intro',
-    h('div.fi-eyebrow', 'FORGE FILES'),
-    h('h1', 'Your files, online. Nothing to install.'),
-    h('p.fi-lead', 'Upload, open and share files right in your browser, on your PC or your phone. Made for developers, creators and anyone who just needs a place for their files.'),
+    h('h1', 'Your files, online'),
+    h('p.fi-lead', 'Upload, open and share files in your browser, on your PC or your phone. Nothing to install.'),
     buttons,
     h('p.small.muted', `${status.publicQuotaMB ? `${fmtSize(status.publicQuotaMB * 1048576)} free. ` : ''}Your Forge account needs both Discord and Google: sign in with one, then link the other.`),
     h('div.fi-feats',
@@ -79,7 +78,7 @@ export function createCard(status, done) {
   const btn = h('button.btn.primary.big', { type: 'button', onclick: async () => {
     btn.disabled = true;
     try { await filesApi('create'); toast('Your storage is ready'); done(); } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
-  } }, icon('plus'), 'Create my storage');
+  } }, icon('plus'), 'Create storage');
   return h('div.card.passcode', h('h2', 'Get your own storage'),
     h('p', `Signed in as ${status.user ? status.user.name : 'you'}. Create your private folder with ${gbs} space. Only you can see what you put in it.`),
     status.unlimited ? null : h('p.small.muted', 'Need more later? Ask from inside your folder.'),

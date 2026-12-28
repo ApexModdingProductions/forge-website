@@ -21,7 +21,7 @@ export const FALLBACK = { free: { name: 'Free', seats: 5, storageGB: 5 }, storag
 export async function renderSales(app, ctx) {
   ++visit.token;
   document.title = 'Forge Sync · Live project sync for game and video teams';
-  const userBox = h('div.row', { style: { gap: '8px', alignItems: 'center' } });
+  const userBox = h('div.row');
   const priceBox = h('div', loading());
   const devBox = h('div');
   const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -31,27 +31,27 @@ export async function renderSales(app, ctx) {
 
   clear(app, h('main.sales-page',
     h('header.sp-nav',
-      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge Sync')),
-      h('nav.sp-links', h('a', { href: '#/files' }, 'Online files'), h('a', { href: '#why', onclick: jump('why') }, 'Why Forge'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
+      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 34, height: 34 }), 'Forge Sync')),
+      h('nav.sp-links', h('a', { href: '#/files' }, 'Files'), h('a', { href: '#video', onclick: jump('video') }, 'Video'), h('a', { href: '#features', onclick: jump('features') }, 'Features'),
         h('a', { href: '#pricing', onclick: jump('pricing') }, 'Pricing'), h('a', { href: '#faq', onclick: jump('faq') }, 'FAQ')),
       ownerButton(), discordButton(), userBox),
 
-    h('section.sp-hero',
-      h('div.sl-eyebrow', 'FORGE SYNC FOR WINDOWS'),
-      h('h1', 'Your whole team on the same version of the project. Always.'),
-      h('p.sp-lead', 'Forge Sync keeps a project folder identical on every teammate\'s PC, whether it is a game, a film edit or a motion graphics job. Someone saves, and a second later it is on everyone else\'s machine. No zip files in Discord, no "which one is the latest?", no overwriting a day of someone\'s work.'),
-      h('p.sp-for-who', 'For game developers, modders, video editors, filmmakers, motion designers and animators.'),
-      h('div.sl-cta',
-        h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download free'),
-        h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See pricing')),
-      h('p.small.muted', 'Free for you and 2 teammates. Windows 10 and 11. About 4 MB, and it keeps itself up to date.'),
-      h('p.small', 'Just want online storage, with nothing to install? ', h('a', { href: '#/files' }, 'Use Forge Files in your browser'), '.')),
+    h('section.sp-hero.with-shot',
+      h('div',
+        h('h1', 'One project, every PC'),
+        h('p.sp-lead', 'Forge Sync keeps a project folder the same on every teammate\'s PC. Someone saves, and a second later everyone else has it.'),
+        h('p.sp-for-who', 'For game developers, modders, video editors, motion designers and animators.'),
+        h('div.sl-cta',
+          h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download free'),
+          h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See pricing')),
+        h('p.small.muted', 'Free for you and 5 teammates. Windows 10 and 11.'),
+        h('p.small', 'Just want online storage, with nothing to install? ', h('a', { href: '#/files' }, 'Use Forge Files'), '.')),
+      h('img.sp-shot', { src: '/assets/shot-sync.webp', alt: 'Forge Sync showing the files of a game project, all synced', width: 1200, height: 760 })),
 
     h('section.sp-section#why',
       h('div.sp-why',
         h('div',
-          h('div.sl-eyebrow', 'WHY FORGE'),
-          h('h2', 'Made for projects that general cloud drives choke on'),
+          h('h2', 'Built for huge projects'),
           h('p', 'Forge comes out of game modding, where a project is a few thousand files, half of them huge binaries, and the "team" is a handful of people spread across time zones who talk on Discord. Regular cloud drives were never built for that. They sync slowly, they create "conflicted copy" files you find a week later, and two people can open the same model and both save over each other.'),
           h('p', 'Video teams run into the same wall, only heavier. There is one project file that only one editor should touch at a time, gigabytes of footage, and caches and previews that should never leave the PC that made them.'),
           h('p', 'So we built the tool we wanted ourselves. It is fast, it understands big files, and it lets one person edit a file at a time when that matters. It also never quietly throws anyone\'s work away. If two people really did change the same file, both versions are kept, side by side, with names on them.')),
@@ -59,8 +59,7 @@ export async function renderSales(app, ctx) {
           ['Changes land on teammates\' PCs in about a second', 'Big binary files handled properly, with Git LFS on GitHub', 'File locks, so two people never edit the same model or timeline', 'Video caches, previews and auto-saves left out for you', 'Nothing is ever silently overwritten', 'Your team signs in with Discord and Google', 'Your files stay in your GitHub or on the Forge server: your choice'].map((t) => h('li', icon('bolt'), t))))),
 
     h('section.sp-section#features',
-      h('div.sl-eyebrow', 'FEATURES'),
-      h('h2', 'Everything a small studio needs. Nothing it doesn\'t.'),
+      h('h2', 'What it does'),
       h('div.sp-feats',
         feat('bolt', 'Live sync', 'Turn on Live sync and every save goes up straight away. Teammates get it on their PC without pressing anything.'),
         feat('roles', 'Teams in one click', 'Invite people by Forge ID, Discord ID or email address as owner, developer or viewer. They accept inside the app.'),
@@ -71,8 +70,7 @@ export async function renderSales(app, ctx) {
         feat('bot', 'AI Fusion', 'Your team\'s own AI tools in one shared chat. Ask for something and it goes to whichever AI fits the job, working in your project.'))),
 
     h('section.sp-section#video',
-      h('div.sl-eyebrow', 'FOR VIDEO, FILM AND ANIMATION'),
-      h('h2', 'Not just for game developers'),
+      h('h2', 'Made for video too'),
       h('p.sp-sub', 'Editors, colorists, motion designers and animators have the same problem game teams do: one project, many people, huge files. Turn on the add-on for your tool and Forge Sync knows which files to share, which to lock and which to leave alone.'),
       h('div.sp-feats',
         feat('lock', 'One editor per timeline', 'Premiere, After Effects, Resolve and Vegas project files cannot be merged. Lock the project while you work on it and everyone else sees it is yours, so nobody cuts over a colleague\'s edit.'),
@@ -83,21 +81,18 @@ export async function renderSales(app, ctx) {
         feat('film', 'Your tools, found for you', 'Forge finds your Premiere Pro, After Effects, DaVinci Resolve, Vegas Pro and Blender projects on your PC. Share one and it syncs live.'))),
 
     h('section.sp-section#how',
-      h('div.sl-eyebrow', 'GETTING STARTED'),
-      h('h2', 'Up and running in about five minutes'),
+      h('h2', 'Get started'),
       h('div.sp-steps',
         step(1, 'Download and sign in', 'Install the app and sign in. Forge Sync needs Discord and Google linked to your Forge account. Connect GitHub too if you want your projects in your own repositories.'),
         step(2, 'Make your team', 'Name your team and invite people by Forge ID, Discord ID or email address. Add a project folder and everyone on the team gets it.'),
         step(3, 'Pick a plan when you need it', 'Start free. When your team grows, choose a plan below. It switches on for your team by itself a few seconds after you pay. There are no license keys to copy and paste.'))),
 
     h('section.sp-section#pricing',
-      h('div.sl-eyebrow', 'PRICING'),
-      h('h2', 'Pay for storage, not for people.'),
+      h('h2', 'Pay for storage, not people'),
       h('p.sp-sub', 'Every plan is per team and gives your team its own storage on the Forge server. Bring the whole crew: a seat is one person besides you, and every plan has plenty. Payments go through Stripe, so Forge never sees your card.'),
       priceBox),
 
     h('section.sp-section#faq',
-      h('div.sl-eyebrow', 'QUESTIONS'),
       h('h2', 'Good to know'),
       h('div.sp-faqs',
         faq('Is there really a free plan?', 'Yes. Five teammates and 5 GB of team storage on the Forge server, with every sync feature and no time limit. Google Drive projects start at Starter. GitHub projects do too, except while GitHub is free for everyone (the pricing above says when it is).'),
@@ -115,9 +110,9 @@ export async function renderSales(app, ctx) {
         faq('Is it Windows only?', 'The app is for Windows 10 and 11. There is also a command-line tool for Mac and Linux.'))),
 
     h('section.sp-final',
-      h('h2', 'Give your team one project, not ten copies of it.'),
-      h('div.sl-cta', h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download Forge Sync'),
-        h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'Choose a plan'))),
+      h('h2', 'Get your team in sync'),
+      h('div.sl-cta', h('a.btn.primary.big', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'),
+        h('a.btn.big', { href: '#pricing', onclick: jump('pricing') }, 'See plans'))),
 
     devBox,
     ctx.legalLinks ? ctx.legalLinks() : null));
@@ -127,8 +122,8 @@ export async function renderSales(app, ctx) {
   try { status = await filesApi('status'); } catch {}
   const user = status && status.user;
   const ready = Boolean(user && status.unlocked && status.via === 'discord'); // signed in and set up: can buy here
-  if (user) clear(userBox, accountMenu(state.user || user), h('a.btn.primary.sm', { href: '#/files' }, icon('folder'), 'Your files'));
-  else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.primary.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
+  if (user) clear(userBox, accountMenu(state.user || user));
+  else clear(userBox, h('a.btn.ghost.sm', { href: SIGN_IN() }, 'Sign in'), h('a.btn.sm', { href: '/downloads/ForgeSyncSetup.exe', onclick: downloadSync }, icon('download'), 'Download'));
   let c = FALLBACK;
   try { c = (await filesApi('plancatalog')).catalog || FALLBACK; } catch {}
   const mineBox = h('div#myplan.sp-mine');
@@ -155,9 +150,8 @@ function publicPrices(c, user, ready, toMine) {
   const box = h('div');
   const promo = c.promo || {};
   const card = (o) => h('div.sp-plan' + (o.best ? '.best' : ''),
-    o.best ? h('div.sp-badge', 'Most popular') : null,
-    h('h3', o.name), h('div.sp-price', o.price, o.per ? h('span', o.per) : null), o.note2 ? h('div.sp-price-sub', o.note2) : null, o.note ? h('div.sp-price-note', o.note) : null, h('p.sp-for', o.for),
-    h('ul', o.lines.map((l) => h('li', icon('bolt'), l))), cta(o.button || 'Get ' + o.name, o.best));
+    h('h3', o.name, o.best ? [' ', h('span.badge', 'Popular')] : null), h('div.sp-price', o.price, o.per ? h('span', o.per) : null), o.note2 ? h('div.sp-price-sub', o.note2) : null, o.note ? h('div.sp-price-note', o.note) : null, h('p.sp-for', o.for),
+    h('ul', o.lines.map((l) => h('li', icon('check'), h('span', l)))), cta(o.button || 'Get ' + o.name, o.best));
   const t = Object.fromEntries(c.tiers.map((x) => [x.id, x]));
   let yearly = false;
   const price = (x) => yearly ? { price: money(x.year), per: '/yr', note2: money(Math.round((x.year / 12) * 100) / 100) + ' a month, billed yearly' } : { price: money(x.month), per: '/mo' };
@@ -175,8 +169,8 @@ function publicPrices(c, user, ready, toMine) {
       card({ name: t.starter.name, ...price(t.starter), note: trialNote('starter'), for: 'Small teams that sync with GitHub, Google Drive or the Forge server.', lines: [`${t.starter.storageGB} GB team storage`, `${t.starter.seats} seats`, 'GitHub and Google Drive projects', `AI Fusion add-on: ${money(c.fusion.month)}/mo`], button: promo.everyone && promo.everyone.tier === 'starter' ? 'Start free' : trialNote('starter') ? 'Start free trial' : 'Get Starter' }),
       card({ name: t.pro.name, ...price(t.pro), note: trialNote('pro'), for: 'Most teams: modding groups, studios and video crews of 20 to 50.', lines: [`${t.pro.storageGB} GB team storage`, `${t.pro.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'], best: true }),
       card({ name: t.studio.name, ...price(t.studio), note: trialNote('studio'), for: 'Big groups and heavy footage.', lines: [`${t.studio.storageGB} GB team storage`, `${t.studio.seats} seats`, 'GitHub and Google Drive projects', 'AI Fusion included'] })),
-    h('h3.sp-sub', { style: { margin: '28px 0 6px' } }, 'Your own space: backups and your own folders'),
-    h('p.muted', { style: { margin: '0 0 12px' } }, `Everyone gets ${(c.personal || FALLBACK.personal).freeGB} GB of their own on the Forge server, free. It holds your Forge Sync backups and your own folders, and it is separate from your team's storage. Need more? Pick a personal plan. Same rule as every plan: $1 a month per 10 GB.`),
+    h('h3.group-title', 'Your own space'),
+    h('p.sp-sub', `Everyone gets ${(c.personal || FALLBACK.personal).freeGB} GB of their own on the Forge server, free. It holds your Forge Sync backups and your own folders, and it is separate from your team's storage. Need more? Pick a personal plan. Same rule as every plan: $1 a month per 10 GB.`),
     h('div.sp-plans',
       card({ name: 'Free', price: '$0', per: '', for: 'Backing up your own work.', lines: [`${(c.personal || FALLBACK.personal).freeGB} GB of your own`, 'Back up any folder from the app', 'Share files and folders from the website'], button: user ? 'Your space' : 'Start free' }),
       (c.personal || FALLBACK.personal).plans.map((x) => card({ name: x.name, ...price(x), for: x.gb >= 500 ? 'Big asset libraries and footage.' : x.gb >= 200 ? 'Whole game projects and their history.' : 'A few projects, kept safe.', lines: [`${x.gb} GB of your own`, 'Backups to the Forge server or GitHub', 'Older versions of every file kept'], button: 'Get ' + x.name }))),

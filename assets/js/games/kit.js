@@ -1,6 +1,6 @@
 // Shared bits for the Forge Games pages: money formatting, result cards, playing cards, live wallet.
 import { gamesBot } from '../api.js';
-import { h, clear, toast } from '../ui.js';
+import { h, avatar, emojiNode, icon, toast } from '../ui.js';
 import { siteUrl } from '../sites.js';
 
 export const G = {
@@ -18,12 +18,27 @@ export const on = (key) => G.home?.config?.features?.[key] !== false;
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
 export { fmt };
 
-/** "🪙 1,234" (the server's own currency symbol). Custom Discord emojis show as their name. */
-function sym() {
-  const e = G.home?.config?.currencyEmoji || '🪙';
-  const m = /^<a?:(\w+):\d+>$/.exec(e);
-  return m ? '◉' : e;
+/** An icon from the shared set at a fixed size, for places without their own size rule. */
+export function ic(name, size = 18) {
+  const s = icon(name);
+  s.setAttribute('width', size);
+  s.setAttribute('height', size);
+  s.style.verticalAlign = '-0.2em';
+  return s;
 }
+
+/** A server's emoji (item, job, currency): custom Discord emojis as their picture, normal ones as they are. */
+export function glyph(e) {
+  const s = String(e || '');
+  if (/^<a?:\w+:\d+>$/.test(s)) return emojiNode(s);
+  return s.startsWith('<') ? '🎁' : s;
+}
+
+/** "Level 5!" after a level up. */
+export const levelUp = (n) => (n ? h('div.g-levelup', ic('up'), ` Level ${n}!`) : null);
+
+/** "🪙 1,234" (the server's own currency symbol). */
+const sym = () => glyph(G.home?.config?.currencyEmoji || '🪙');
 export function money(n, cls = '') {
   return h(`span.money${cls ? '.' + cls : ''}`, h('span.sym', sym()), fmt(n));
 }
@@ -54,7 +69,7 @@ export function resultCard(r, people) {
   return h(`div.g-result${tone ? '.' + tone : ''}`, { role: 'status' },
     r.title ? h('div.g-result-title', rich(r.title)) : null,
     (r.lines || []).filter(Boolean).map(l => h('div', rich(l, people))),
-    r.levelUp ? h('div.g-levelup', `⬆️ Level ${r.levelUp}!`) : null);
+    levelUp(r.levelUp));
 }
 
 /** Playing card. */
@@ -88,7 +103,7 @@ export async function act(action, body = {}, button = null) {
   }
 }
 
-/** Bet input with quick buttons (½, 2x, max). */
+/** Bet input with quick buttons (half, double, min, max). */
 export function betInput(start = 100) {
   const input = h('input.bet-input', { type: 'text', inputmode: 'numeric', value: String(start), 'aria-label': 'Bet', autocomplete: 'off' });
   const cash = () => Math.max(0, G.home?.wallet?.cash || 0);
@@ -104,7 +119,7 @@ export function betInput(start = 100) {
   const quick = (label, fn) => h('button.btn.sm', { type: 'button', onclick: () => { const v = read(); set(fn(Number.isFinite(v) ? v : 0)); } }, label);
   const el = h('div.bet-box',
     h('label.bet-label', h('span.sym', sym()), input),
-    h('div.row', quick('½', v => v / 2), quick('2x', v => v * 2), quick('Min', () => G.home?.config?.minBet || 1), quick('Max', () => maxBet())));
+    h('div.row', quick('Half', v => v / 2), quick('Double', v => v * 2), quick('Min', () => G.home?.config?.minBet || 1), quick('Max', () => maxBet())));
   el.read = read;
   el.input = input;
   return el;
@@ -122,5 +137,5 @@ export function countdown(ms) {
 
 export function personChip(p) {
   if (!p) return h('span.muted', 'Unknown');
-  return h('span.person', p.avatar ? h('img', { src: p.avatar, alt: '', width: 22, height: 22 }) : null, p.name);
+  return h('span.person', avatar(p.avatar, p.name, 28), h('span', p.name));
 }

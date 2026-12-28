@@ -2,12 +2,12 @@
 import { h } from '../../ui.js';
 
 export const MODES = [
-  { value: 'read', label: 'Read only (browse and download)' },
-  { value: 'write', label: 'Upload allowed (also new folders)' },
+  { value: 'read', label: 'View only (browse and download)' },
+  { value: 'write', label: 'Can upload (also new folders)' },
   { value: 'full', label: 'Full access (also rename and delete)' }
 ];
 
-export const MODE_NAME = { read: 'Read only', write: 'Upload allowed', full: 'Full access' };
+export const MODE_NAME = { read: 'View only', write: 'Can upload', full: 'Full access' };
 
 // Who can open a space (Uploads, or a folder or drive you share).
 export const WHO = [
@@ -25,6 +25,9 @@ export const whoIs = (x) => h('div',
   x.username && x.username !== x.name ? h('span.small.muted', ` @${x.username}`) : null,
   h('div.small.muted.fs-path', `ID ${x.userId || x.id}`));
 
+/** A name on the left, its controls on the right. */
+export const formRow = (label, ...controls) => h('div.form-row', h('span', label), h('div.row', ...controls));
+
 /** Used of limit, as a bar. */
 export function spaceBar(usedBytes, quotaMB) {
   const used = mb(usedBytes || 0);
@@ -41,5 +44,5 @@ export function peoplePicker(members, selected, onChange) {
   if (!members.length) return h('p.small.muted', 'Add people to your list first (People card on the Forge Sync tab).');
   return h('div.people-pick', members.map(m => h('label.opt-row',
     h('input', { type: 'checkbox', checked: chosen.has(m.id), onchange: (e) => { if (e.target.checked) chosen.add(m.id); else chosen.delete(m.id); onChange([...chosen]); } }),
-    h('span', m.label || m.name || m.id, m.trusted ? h('span.badge.accent', { style: { marginLeft: '6px' } }, 'Manager') : null))));
+    h('span', m.label || m.name || m.id, ' ', m.trusted ? h('span.badge.accent', 'Manager') : null))));
 }

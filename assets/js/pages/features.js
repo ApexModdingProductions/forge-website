@@ -7,14 +7,14 @@ export async function render(root) {
   const { categories, list } = state.meta.features;
 
   add(root, h('div.page-head', h('div', h('h1', 'Features'),
-    h('p', 'Turn automatic features on or off for this server. Changes apply straight away.'))));
+    h('p', 'Turn automatic features on or off for this server. Changes apply right away.'))));
 
   for (const cat of categories) {
     const items = list.filter(f => f.category === cat.key);
     add(root, h('div.card',
       h('h2', cat.name),
       items.map(f => h('div.setting',
-        h('div', h('div.name', f.name), h('div.desc', f.description, f.logChannel && !settings[f.logChannel] ? ' — no log channel set yet' : '')),
+        h('div', h('div.name', f.name), h('div.desc', f.description), f.logChannel && !settings[f.logChannel] ? h('div.desc', 'No log channel set yet.') : null),
         h('div', { style: { justifySelf: 'end' } }, switchInput(f.defaultOff ? off[f.key] === true : off[f.key] !== false, async (on) => {
           try {
             const now = await bot('features.set', { key: f.key, enabled: on });

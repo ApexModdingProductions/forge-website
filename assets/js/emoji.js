@@ -9,6 +9,7 @@
 //   data-emoji="unicode"  insert, standard emoji only (places Discord shows
 //                         custom-emoji codes as plain text, e.g. button labels)
 import { state } from './api.js';
+import { icon } from './ui.js';
 
 let data = null;          // { categories, emoji: [[cat, char, name, tags, skins?], ...] }
 let loading = null;
@@ -44,16 +45,37 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
-function smileyIcon() {
+/** A line icon in the site's style (same 24 grid and stroke as icon() in ui.js). */
+function lineIcon(...paths) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.8'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('aria-hidden', 'true');
-  for (const d of ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 14.5c.9 1.3 2.2 2 3.5 2s2.6-.7 3.5-2', 'M9 9.5h.01', 'M15 9.5h.01']) {
+  svg.setAttribute('stroke-width', '1.8'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+  for (const d of paths) {
     const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.append(p);
   }
   return svg;
 }
+
+const smileyIcon = () => lineIcon('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 14.5c.9 1.3 2.2 2 3.5 2s2.6-.7 3.5-2', 'M9 9.5h.01', 'M15 9.5h.01');
+
+// The category buttons on the left of the picker.
+const NAV_ICON = {
+  recent: () => icon('clock'),
+  people: smileyIcon,
+  nature: () => lineIcon('M5 19C4 10 10 4 20 4c0 10-6 16-15 15z', 'M5 19l8-8'),
+  food: () => lineIcon('M4 10a8 5 0 0 1 16 0z', 'M4 14h16', 'M5 18h14'),
+  activities: () => lineIcon('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 3v18', 'M3 12h18'),
+  travel: () => lineIcon('M4 16v-4l2-5h12l2 5v4z', 'M4 12h16', 'M7 16v2', 'M17 16v2'),
+  objects: () => icon('bulb'),
+  symbols: () => lineIcon('M12 20s-8-5-8-11a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z'),
+  flags: () => lineIcon('M6 21V4', 'M6 5h12l-3 4 3 4H6')
+};
+const navIcon = (id) => {
+  const svg = NAV_ICON[id]?.();
+  if (svg) { svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); }
+  return svg;
+};
 
 const customUrl = (e) => `https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? 'gif' : 'png'}?size=48`;
 
@@ -103,7 +125,7 @@ async function openPicker(anchor, input) {
   const mode = input.dataset.emoji || 'insert';
   const allowCustom = mode !== 'unicode';
 
-  const search = el('input', { type: 'search', class: 'ep-search', placeholder: 'Find the perfect emoji', 'aria-label': 'Search emoji' });
+  const search = el('input', { type: 'search', class: 'ep-search', placeholder: 'Search emoji', 'aria-label': 'Search emoji' });
   const skinBtn = el('button', { type: 'button', class: 'ep-skin', 'aria-label': 'Skin tone', title: 'Skin tone' });
   const nav = el('div', { class: 'ep-nav', role: 'tablist', 'aria-label': 'Emoji categories' });
   const grid = el('div', { class: 'ep-grid', tabindex: '-1' });
@@ -208,16 +230,15 @@ async function openPicker(anchor, input) {
     drawNav(Boolean(q));
   }
 
-  const NAV_GLYPH = { recent: '🕘', people: '😀', nature: '🌿', food: '🍔', activities: '⚽', travel: '🚗', objects: '💡', symbols: '❤️', flags: '🏁' };
   function drawNav(searching) {
     nav.replaceChildren();
     if (searching) return;
     for (const s of sectionEls) {
       const id = s.dataset.sec;
       const label = s.querySelector('h4').textContent;
-      let glyph = NAV_GLYPH[id];
+      let glyph = navIcon(id);
       if (id === 'custom') {
-        glyph = state.meta?.guild?.icon ? el('img', { src: state.meta.guild.icon, alt: '', width: 22, height: 22, class: 'ep-guild' }) : label.slice(0, 1);
+        glyph = state.meta?.guild?.icon ? el('img', { src: state.meta.guild.icon, alt: '', width: 22, height: 22, class: 'gicon' }) : label.slice(0, 1);
       }
       nav.append(el('button', { type: 'button', class: 'ep-cat', role: 'tab', 'aria-label': label, title: label, onclick: () => { grid.scrollTop = s.offsetTop - grid.offsetTop; } }, glyph));
     }
@@ -251,8 +272,8 @@ function place(panel, anchor) {
   const w = panel.offsetWidth, hgt = panel.offsetHeight;
   let left = Math.min(r.right - w, window.innerWidth - w - 8);
   left = Math.max(8, left);
-  let top = r.bottom + 6;
-  if (top + hgt > window.innerHeight - 8) top = Math.max(8, r.top - hgt - 6);
+  let top = r.bottom + 8;
+  if (top + hgt > window.innerHeight - 8) top = Math.max(8, r.top - hgt - 8);
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
 }

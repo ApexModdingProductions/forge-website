@@ -1,7 +1,7 @@
 // Public application form: anyone in the server can fill it out after logging in with Discord.
 import { bot, logout } from '../api.js';
 import { markEmoji } from '../emoji.js';
-import { h, add, clear, loading, errorBox, guildIcon, icon, toast } from '../ui.js';
+import { h, add, clear, loading, errorBox, guildIcon, icon, toast, removeButton } from '../ui.js';
 
 const MAX_IMAGES = 10;
 
@@ -87,8 +87,8 @@ export async function render(root, { guildId, appId, user, legalLinks }) {
       body = h('div',
         h('div.nda-text', { tabindex: 0, 'aria-label': `${q.question} (full text)` }, q.ndaText || ''),
         h('label.opt-row.nda-agree', box, h('span', q.consentText || 'I have read and agree to this agreement.')),
-        h('label.field', { style: { marginTop: '10px' } }, h('span.lbl', 'Full legal name (your signature)'), name),
-        h('p.small.muted', { style: { margin: '6px 0 0' } }, 'Forge saves this exact text, your typed name, your Discord account, the time, your IP address and browser with your signature, and DMs you a signed copy.',
+        h('label.field.mt', h('span.lbl', 'Full legal name (your signature)'), name),
+        h('p.small.muted.mt-sm', 'Forge saves this exact text, your typed name, your Discord account, the time, your IP address and browser with your signature, and DMs you a signed copy.',
           q.required ? null : ' This one is optional: leave it blank to skip.'));
       return h('section.card.q-block', { id: `q-${q.id}` }, label, body, err);
     }
@@ -97,7 +97,7 @@ export async function render(root, { guildId, appId, user, legalLinks }) {
       const detailWrap = h('div', { hidden: true });
       const detail = markEmoji(h('textarea', { rows: 3, maxlength: 4000, placeholder: 'Tell us more…', 'aria-label': q.explainPrompt || 'Tell us more' }));
       detail.addEventListener('input', () => { answers[q.id].detail = detail.value; });
-      add(detailWrap, h('label.field', { style: { marginTop: '10px' } }, h('span.lbl', q.explainPrompt || 'Please tell us more.'), detail));
+      add(detailWrap, h('label.field.mt', h('span.lbl', q.explainPrompt || 'Please tell us more.'), detail));
       const pick = (v) => {
         answers[q.id].value = v;
         const asks = q.explain === 'always' || (q.explain === 'yes' && v === 'Yes') || (q.explain === 'no' && v === 'No');
@@ -145,7 +145,7 @@ export async function render(root, { guildId, appId, user, legalLinks }) {
     const addBtn = h('button.btn.sm', { type: 'button', onclick: () => fileInput.click() }, icon('plus'), 'Add image');
     const draw = () => clear(thumbs, images[q.id].map((img, i) => h('div.thumb',
       h('img', { src: img.url, alt: `Image ${i + 1}` }),
-      h('button', { type: 'button', 'aria-label': `Remove image ${i + 1}`, onclick: () => { URL.revokeObjectURL(img.url); images[q.id].splice(i, 1); draw(); } }, '×'))));
+      removeButton(`Remove image ${i + 1}`, () => { URL.revokeObjectURL(img.url); images[q.id].splice(i, 1); draw(); }))));
     fileInput.addEventListener('change', async () => {
       for (const file of [...fileInput.files]) {
         if (images[q.id].length >= (q.maxFiles || 3)) { toast(`This question takes up to ${q.maxFiles || 3} image${(q.maxFiles || 3) === 1 ? '' : 's'}`, 'error'); break; }
@@ -212,12 +212,12 @@ export async function render(root, { guildId, appId, user, legalLinks }) {
 
   clear(page,
     h('div.apply-head',
-      guildIcon(guild, 56),
-      h('div', h('div.muted.small', guild.name), h('h1', app.name))),
+      guildIcon(guild, 48),
+      h('div', h('h1', app.name), h('div.muted', guild.name))),
     app.description ? h('p.lead', app.description) : null,
-    h('div.notice.small', `Logged in as ${user.name}. `,
-      h('button.linkish', { type: 'button', onclick: async () => { try { await logout(); } catch {} location.reload(); } }, 'Not you? Log out'),
-      ' · ', h('a', { href: '#/' }, 'Home')),
+    h('div.notice.small', `Logged in as ${user.name}. Not you? `,
+      h('button.linkish', { type: 'button', onclick: async () => { try { await logout(); } catch {} location.reload(); } }, 'Log out'),
+      ' or go to the ', h('a', { href: '#/' }, 'home page'), '.'),
     form,
     legalLinks());
 }
@@ -236,7 +236,7 @@ async function prepareImage(file) {
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
   }
-  if (blob.size > 8 * 1024 * 1024) throw new Error(`${file.name} is still over 8 MB — try a smaller image`);
+  if (blob.size > 8 * 1024 * 1024) throw new Error(`${file.name} is still over 8 MB. Try a smaller image.`);
   const data = await new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).split(',')[1]);

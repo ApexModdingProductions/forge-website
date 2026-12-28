@@ -1,13 +1,11 @@
 // Connecting the app, and access tokens for scripts.
 import { addGoogle, isGoogleAccount } from '../account.js';
 import { filesApi } from '../api.js';
-import { clear, confirmDialog, errorBox, h, icon, toast } from '../ui.js';
-import { fmtDate } from './shared.js';
+import { avatar, clear, confirmDialog, errorBox, h, icon, toast, when } from '../ui.js';
 
 // ---------- sign in the Forge Sync app (the app opened this page with a code) ----------
 export async function connectPage(body, code) {
   let info;
-  // always centered on the page, like every other sign-in card (div.passcode-wrap)
   const page = (...kids) => clear(body, h('div.passcode-wrap', h('div.card.passcode', ...kids)));
   try { info = await filesApi('applinkinfo', { code }); } catch (e) { page(h('h2', 'Sign in to Forge Sync'), errorBox(e)); return; }
   const other = async () => {
@@ -20,16 +18,16 @@ export async function connectPage(body, code) {
     catch (e) { ok.disabled = false; toast(e.message, 'error'); }
   } }, 'Sign in to Forge Sync');
   page(h('h2', 'Sign in to Forge Sync'),
-    // who is signing in: a small profile box, centered
-    h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', textAlign: 'left' } },
-      info.user.avatar ? h('img', { src: info.user.avatar, alt: '', width: 44, height: 44, style: { borderRadius: '50%', flex: '0 0 auto' } }) : h('span.fs-icon', icon('user')),
-      h('div', { style: { minWidth: '0' } }, h('strong', { style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, info.user.name),
+    // who is signing in
+    h('div.acct-me',
+      avatar(info.user.avatar, info.user.name, 48),
+      h('div', h('strong', info.user.name),
         h('div.small.muted', isGoogleAccount(info.user.id) ? 'Google account' : 'Discord account'))),
-    h('p', { style: { margin: '4px 0 0' } }, 'Check that the Forge Sync app shows this code:'),
-    h('div', { style: { fontSize: '26px', fontWeight: '700', letterSpacing: '3px', fontFamily: 'ui-monospace, monospace' } }, code),
-    h('p.small.muted', { style: { margin: '0' } }, 'Only press Sign in if you just pressed Sign in in your own Forge Sync app. Never do this for a link someone sent you.'),
+    h('p', 'Check that the Forge Sync app shows this code:'),
+    h('div.link-code', code),
+    h('p.small.muted', 'Only press Sign in if you just pressed Sign in in your own Forge Sync app. Never do this for a link someone sent you.'),
     ok,
-    addGoogle(h('div.row', { style: { gap: '8px', flexWrap: 'wrap', justifyContent: 'center' } }, h('button.btn', { type: 'button', onclick: other }, 'Use a different Discord account')), '/#/files/connect/' + code, { big: false, label: 'Use a Google account' }));
+    addGoogle(h('div.row', h('button.btn.sm', { type: 'button', onclick: other }, 'Other Discord')), '/#/files/connect/' + code, { big: false, label: 'Use Google' }));
 }
 
 // ---------- developers: Forge Sync app + access tokens ----------
@@ -46,8 +44,8 @@ export async function devPage(body, status) {
       const r = await filesApi('tokenlist');
       clear(tokensBox, r.tokens.length
         ? h('div.table-wrap.stack', h('table', h('tbody', r.tokens.map(t => h('tr',
-          h('td', h('strong', t.computer ? `${t.label} on ${t.computer}` : t.label), h('div.small.muted', `Made ${fmtDate(t.created)}`)),
-          h('td.small.muted', t.lastUsed ? `Last used ${fmtDate(t.lastUsed)}${t.lastIp ? ' from ' + t.lastIp : ''}` : 'Never used'),
+          h('td', h('strong', t.computer ? `${t.label} on ${t.computer}` : t.label), h('div.small.muted', 'Made ', when(t.created))),
+          h('td.small.muted', t.lastUsed ? ['Last used ', when(t.lastUsed), t.lastIp ? ` from ${t.lastIp}` : null] : 'Never used'),
           h('td', h('button.btn.sm.danger', { type: 'button', onclick: async () => {
             if (!await confirmDialog('Revoke this token?', `"${t.label}" stops working right away. Computers using it will need a new token.`, 'Revoke')) return;
             try { await filesApi('tokenrevoke', { id: t.id }); toast('Revoked'); loadTokens(); } catch (err) { toast(err.message, 'error'); }
@@ -56,7 +54,7 @@ export async function devPage(body, status) {
     } catch (err) { clear(tokensBox, errorBox(err)); }
   }
 
-  const make = h('button.btn.primary', { type: 'button', onclick: async () => {
+  const make = h('button.btn', { type: 'button', onclick: async () => {
     make.disabled = true;
     try {
       const r = await filesApi('tokencreate', { label: label.value });
@@ -64,18 +62,18 @@ export async function devPage(body, status) {
       const cmd = `forge login ${server} ${r.token}`;
       clear(created, h('div.notice', h('strong', 'Your new token (shown once): '), h('code.big-code', r.token),
         h('p.small.muted', 'Copy it now. It works like a password for everything you can access here. Run this on your computer:'),
-        code(cmd), h('button.btn.sm', { type: 'button', onclick: () => copy(cmd) }, 'Copy login command')));
+        code(cmd), h('button.btn.sm', { type: 'button', onclick: () => copy(cmd) }, 'Copy')));
       loadTokens();
     } catch (err) { toast(err.message, 'error'); }
     make.disabled = false;
   } }, icon('key'), 'Create token');
 
-  clear(body, h('section.sp-section.sp-dev', h('div.sl-eyebrow', 'FOR DEVELOPERS'), h('h2', 'Command line and access tokens'),
+  clear(body, h('section.sp-section.sp-dev', h('h2', 'Command line'),
     h('p.sp-sub', 'The app is all most people need. If you want to script things or sync from Mac or Linux, make a token here and use the forge command-line tool.'),
     h('div.card', h('h2', 'Make an access token'),
       h('p.muted', 'A token lets the app act as you, with only the access you already have. You can revoke it any time.'),
       h('div.row.nowrap', label, make), created,
-      h('h3', { style: { marginTop: '14px' } }, 'Your tokens'), tokensBox),
+      h('h3.mt-lg', 'Your tokens'), tokensBox),
     h('div.card', h('h2', 'Use the command line'),
       h('div.row', h('a.btn.sm', { href: '/downloads/forge.exe', download: 'forge.exe' }, icon('terminal'), 'forge.exe (Windows)'), h('a.btn.sm', { href: '/downloads/forge.js', download: 'forge.js' }, icon('download'), 'forge.js (Mac / Linux)')),
       code(`forge login ${server} <token>

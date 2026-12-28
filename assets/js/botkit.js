@@ -1,7 +1,7 @@
 // One layout for every Forge bot on the website: the same top bar, bot switch and sidebar.
 // Forge, Forge AI and Forge Games only differ in their own menu and their own extras.
 import { bot, aiBot, gamesBot, state, site } from './api.js';
-import { h, add, clear, icon, guildIcon } from './ui.js';
+import { h, add, clear, icon, guildIcon, avatar } from './ui.js';
 import { discordButton, withHomeUp } from './account.js';
 import { hostKind, siteUrl } from './sites.js';
 
@@ -87,7 +87,7 @@ export function topnav(helpers) {
   // The logo goes to this address's own home; the small button above it goes to the Forge home page.
   const home = hostKind() === 'main' ? siteUrl('main') : siteUrl('bots');
   return h('header.topnav',
-    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }), 'Forge')),
+    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 34, height: 34 }), 'Forge')),
     h('nav.product-switch', { 'aria-label': 'Bots homepage' }, h('a.ps-home', { href: siteUrl('bots') }, icon('home'), h('span', 'Bots home'))),
     h('div.row.topnav-links', ownerButton('#/owner'), support, helpers.userBadge()));
 }
@@ -111,13 +111,13 @@ export function botShell(app, key, helpers, opts) {
   }
   const side = h('aside.side',
     h('div.side-brand',
-      withHomeUp(h('a.side-brand-link', { href: siteUrl('bots'), title: 'Bots home' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 28, height: 28 }), h('span', b.name)))),
-    h('div.side-head', guildIcon(g, 36), h('div', { style: { minWidth: '0' } }, h('div.gname', g.name), h('a', { href: '#/servers' }, 'Switch server'))),
+      withHomeUp(h('a.side-brand-link', { href: siteUrl('bots'), title: 'Bots home' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 28, height: 28 }), h('span', b.name)))),
+    h('div.side-head', guildIcon(g, 40), h('div.grow', h('div.gname', g.name), h('a', { href: '#/servers' }, 'Switch server'))),
     opts.sideExtra || null,
     opts.access ? h('div.access-line', 'Your access: ', h('strong', opts.access)) : null,
     nav,
     h('div.nav.nav-tail', h('a', { href: '/docs', target: '_blank', rel: 'noopener' }, icon('form'), 'Docs')),
-    h('div.side-foot', h('img', { src: state.user.avatar, alt: '' }), h('div.who', state.user.name),
+    h('div.side-foot', avatar(state.user.avatar, state.user.name, 28), h('div.who', state.user.name),
       h('button.btn.ghost.icon-btn', { type: 'button', title: 'Log out', 'aria-label': 'Log out', onclick: helpers.doLogout }, icon('logout'))));
   const content = h('div.content');
   const shell = h(`div.shell.bot-${key}`);
@@ -129,7 +129,7 @@ export function botShell(app, key, helpers, opts) {
     h('div.ab-left',
       h('button.btn.ghost.icon-btn.ab-menu', { type: 'button', 'aria-label': 'Open menu', onclick: () => toggle(true) }, icon('menu')),
       h('nav.ab-trail', { 'aria-label': 'You are here' },
-        h('span.ab-guild', g.name), h('span.ab-sep', { 'aria-hidden': 'true' }, '›'), h('span.ab-page'))),
+        h('span.ab-guild', g.name), h('span.ab-sep', icon('chevron')), h('span.ab-page'))),
     productSwitch(key, g.id),
     h('div.ab-right', ownerButton(b.owner)));
   nav.addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });

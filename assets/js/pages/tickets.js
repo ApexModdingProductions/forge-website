@@ -2,7 +2,7 @@ import { bot, state } from '../api.js';
 import { canDo } from '../access.js';
 import {
   h, add, clear, field, textInput, textArea, selectInput, switchInput, channelSelect, multiRole,
-  CHANNEL_KINDS, busy, toast, confirmDialog, messagePreview, emptyState, timeAgo, icon, loading, errorBox, emojiNode
+  CHANNEL_KINDS, busy, toast, confirmDialog, messagePreview, emptyState, when, removeButton, icon, loading, errorBox, emojiNode
 } from '../ui.js';
 import { runQuick, renderResult } from '../cmdform.js';
 import { actionForm } from '../actions.js';
@@ -54,6 +54,7 @@ const TEMPLATES = {
 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const emojiText = (e) => (e && !e.startsWith('<') ? `${e} ` : '');
 
 // The server's button library, shared by every panel.
@@ -68,7 +69,7 @@ export async function render(root) {
     { id: 'panels', label: 'Panels', draw: drawPanels, cap: 'community' },
     { id: 'buttons', label: 'Buttons', draw: drawLibrary, cap: 'community' },
     { id: 'open', label: 'Open tickets', draw: drawOpen, cap: 'tickets' },
-    { id: 'defaults', label: 'Defaults & built-in panel', draw: drawDefaults, cap: 'settings' }
+    { id: 'defaults', label: 'Defaults', draw: drawDefaults, cap: 'settings' }
   ].filter(t => canDo(t.cap));
   const select = async (id, arg) => {
     for (const b of tabsEl.children) b.setAttribute('aria-selected', String(b.dataset.id === id));
@@ -94,7 +95,7 @@ function buttonRow(b, { active, onSelect, extra = [], meta }) {
         h('span.brow-meta', meta))),
     extra);
 }
-const qCount = (b) => ((b.questions || []).length ? `${b.questions.length} question${b.questions.length === 1 ? '' : 's'}` : 'No form');
+const qCount = (b) => ((b.questions || []).length ? count(b.questions.length, 'question') : 'No form');
 
 // ---------- button editor (saves to the library) ----------
 /**
@@ -137,14 +138,14 @@ function buttonEditor(source, opts = {}) {
     status.className = 'small muted';
     Object.assign(b, r.button);
     await loadLibrary();
-    toast(r.refreshed ? `Button saved — updated ${r.refreshed} posted panel(s) in Discord` : 'Button saved');
+    toast(r.refreshed ? `Button saved. Updated ${count(r.refreshed, 'posted panel')} in Discord` : 'Button saved');
     opts.onSaved?.(r.button);
     return r.button;
   }
   saveBtn.addEventListener('click', () => busy(saveBtn, save));
   delBtn.addEventListener('click', async () => {
     const n = (byId(b.id)?.usedIn || []).length;
-    if (!await confirmDialog(`Delete "${b.label}"?`, n ? `It is on ${n} panel(s) and will be removed from them (posted panels update in Discord). Open tickets are not affected.` : 'Open tickets are not affected.', 'Delete')) return;
+    if (!await confirmDialog(`Delete "${b.label}"?`, n ? `It is on ${count(n, 'panel')} and comes off ${n === 1 ? 'it' : 'them'}. Posted panels update in Discord. Open tickets are not affected.` : 'Open tickets are not affected.', 'Delete')) return;
     await busy(delBtn, async () => {
       await bot('buttons.delete', { buttonId: b.id });
       await loadLibrary();
@@ -155,7 +156,7 @@ function buttonEditor(source, opts = {}) {
 
   function questionsTab() {
     return h('div.stack',
-      h('p.muted.small', { style: { margin: 0 } }, 'Members fill in this form before the ticket opens (up to 5 questions). Answers and images are posted at the top of the ticket.'),
+      h('p.muted.small', { style: { margin: '0' } }, 'Members fill in this form before the ticket opens (up to 5 questions). Answers and images are posted at the top of the ticket.'),
       questionsEditor(b.questions, { kind: 'ticket', title: () => b.label, onChange: changed }));
   }
 
@@ -182,20 +183,20 @@ function buttonEditor(source, opts = {}) {
     } else if (tab === 'ticket') {
       content = h('div.form-grid',
         field('Channel name', bind('prefix', textInput(b.prefix || 'ticket', { maxlength: 40, emoji: false })), `Tickets are named like ${b.prefix || 'ticket'}-12`),
-        field('Category', channelSelect(b.categoryId, CHANNEL_KINDS.category, { empty: '— Default ticket category —', onchange: v => { b.categoryId = v; changed(); } })),
+        field('Category', channelSelect(b.categoryId, CHANNEL_KINDS.category, { empty: 'Default ticket category', onchange: v => { b.categoryId = v; changed(); } })),
         field('Open tickets allowed per member', h('input', { type: 'number', min: 1, max: 10, value: b.maxOpen || 1, oninput: e => { b.maxOpen = Number(e.target.value) || 1; changed(); } })),
         h('div.full.choice-box',
-          switchInput(b.private === true, v => { b.private = v; changed(); draw(); }, 'Confidential (for staff reports)'),
-          h('p.small.muted', { style: { margin: '6px 0 0' } }, b.private
+          switchInput(b.private === true, v => { b.private = v; changed(); draw(); }, 'Confidential'),
+          h('p.small.muted.mt-sm', b.private
             ? 'Only the reporter, the server owner and the roles below can see and close these tickets. Other staff are not added, and the transcript is sent to the server owner instead of the transcript channel.'
             : 'Turn on for reports about staff: the normal ticket staff won\'t be able to see them.')),
         h('div.field.full', h('span.lbl', b.private ? 'Roles that handle these reports' : 'Support roles'), multiRole(b.roleIds, { onchange: v => { b.roleIds = v; changed(); draw(); } }),
           h('span.hint', b.private
             ? (b.roleIds.length ? 'Only these roles (and the server owner) see these tickets and get pinged.' : 'No roles picked: only the server owner will see these reports. Add a community manager role here, for example.')
-            : 'Who can see and close these tickets. Empty = the Ticket roles from the Staff roles page.')),
-        h('div.full', switchInput(b.pingRoles !== false, v => { b.pingRoles = v; changed(); }, 'Ping the support roles when a ticket opens')),
+            : 'Who can see and close these tickets. Leave empty to use the Ticket roles from the Staff roles page.')),
+        h('div.full', switchInput(b.pingRoles !== false, v => { b.pingRoles = v; changed(); }, 'Ping support roles'), h('div.small.muted', 'They get a ping when a ticket opens.')),
         field('Welcome message', bind('welcome', textArea(b.welcome, { rows: 3, maxlength: 4000, placeholder: 'Welcome {user}! A member of staff will help you shortly.' })),
-          '{user} = the member, {number} = ticket number, {type} = this button\'s text.', 'full'));
+          '{user} is the member, {number} is the ticket number, and {type} is this button\'s text.', 'full'));
     } else {
       content = questionsTab();
     }
@@ -238,16 +239,16 @@ async function drawLibrary(body, selectId = null) {
   const editHost = h('div');
 
   const drawList = () => clear(listCard,
-    h('div.card-head', h('div', h('h2', 'Your buttons'), h('p.muted.small', { style: { margin: 0 } }, `${lib.length} button(s) · pick one to edit`))),
+    h('div.card-head', h('div', h('h2', 'Your buttons'), h('p.muted.small', { style: { margin: 0 } }, `${count(lib.length, 'button')}. Pick one to edit.`))),
     lib.length ? h('div.blist', lib.map(b => buttonRow(b, {
       active: b.id === sel,
-      meta: `${qCount(b)} · ${b.usedIn.length ? `on ${b.usedIn.map(p => p.name).join(', ')}` : 'not on a panel yet'}`,
+      meta: `${qCount(b)}. ${b.usedIn.length ? `On ${b.usedIn.map(p => p.name).join(', ')}.` : 'Not on a panel yet.'}`,
       onSelect: async () => { if (b.id === sel || !await confirmLeave(editor)) return; sel = b.id; drawList(); drawEditor(true); }
     }))) : h('p.muted', 'No buttons yet. Make your first one below.'),
     h('div.add-type',
       h('button.btn.primary', { type: 'button', onclick: e => newOne(e.currentTarget, 'blank') }, icon('plus'), 'New button'),
-      h('span.muted.small', 'or a ready-made one:'),
-      ['support', 'report', 'appeal', 'staff'].map(k => h('button.btn.sm', { type: 'button', onclick: e => newOne(e.currentTarget, k) }, TEMPLATES[k].emoji, ' ', TEMPLATES[k].label))));
+      h('span.muted.small', 'Or start from:'),
+      ['support', 'report', 'appeal', 'staff'].map(k => h('button.btn.sm', { type: 'button', onclick: e => newOne(e.currentTarget, k) }, TEMPLATES[k].label))));
 
   const drawEditor = (scroll = false) => {
     const b = byId(sel);
@@ -268,7 +269,7 @@ async function drawLibrary(body, selectId = null) {
       sel = b.id;
       drawList(); drawEditor(true);
       editor?.querySelector('input')?.focus({ preventScroll: true });
-      toast('Button created — now add it to a panel');
+      toast('Button created. Now add it to a panel.');
     });
   }
 
@@ -282,12 +283,12 @@ async function drawPanels(body) {
   const channelName = (id) => state.meta.channels.find(c => c.id === id)?.name;
   const newBtn = () => h('button.btn.primary', { type: 'button', onclick: () => openEditor(body, null) }, icon('plus'), 'New panel');
   clear(body,
-    h('div.row.between', { style: { marginBottom: '12px' } }, h('span.muted', `${panels.length} panel(s)`), newBtn()),
+    panels.length ? h('div.row.between', { style: { marginBottom: 'var(--s4)' } }, h('span.muted', count(panels.length, 'panel')), newBtn()) : null,
     panels.length ? panels.map(p => h('div.item',
       h('div.item-head',
         h('div', h('div.item-title', p.name),
-          h('div.small.muted', `${p.buttons.length} ${p.style === 'select' ? 'dropdown option(s)' : 'button(s)'} · `,
-            p.channelId ? `posted in #${channelName(p.channelId) || 'deleted channel'}` : 'not posted yet')),
+          h('div.small.muted', `${count(p.buttons.length, p.style === 'select' ? 'dropdown option' : 'button')}. `,
+            p.channelId ? `Posted in #${channelName(p.channelId) || 'deleted channel'}.` : 'Not posted yet.')),
         h('div.row',
           h('button.btn.sm', { type: 'button', onclick: () => openEditor(body, p) }, 'Edit'))))) :
       h('div.card', emptyState('No ticket panels yet', 'A panel is a message with buttons members click to open a private ticket.', newBtn()))
@@ -325,9 +326,9 @@ function openEditor(body, existing) {
         buttons: draft.style === 'buttons' ? btns.map(b => ({ label: b.label || 'Open Ticket', emoji: b.emoji, style: b.style })) : [],
         select: draft.style === 'select' ? (draft.placeholder || 'Choose an option') : null
       }),
-      !btns.length ? h('p.small.muted', { style: { marginTop: '8px' } }, 'No buttons on this panel yet.') : null,
+      !btns.length ? h('p.small.muted.mt-sm', 'No buttons on this panel yet.') : null,
       draft.style === 'select' && btns.length ? h('div.opt-list', btns.map(b => h('div.opt', emojiNode(b.emoji), b.label,
-        b.description ? h('span.muted.small', ` — ${b.description}`) : null))) : null);
+        b.description ? h('div.muted.small', b.description) : null))) : null);
   }
 
   // ----- panel message -----
@@ -337,7 +338,7 @@ function openEditor(body, existing) {
       h('h2', 'Panel message'),
       h('p.muted.small', 'The message members see in Discord.'),
       h('div.form-grid',
-        field('Panel name (only staff see this)', bind(draft, 'name', textInput(draft.name, { maxlength: 60 }))),
+        field('Panel name', bind(draft, 'name', textInput(draft.name, { maxlength: 60 })), 'Only staff see this.'),
         field('Members pick with', selectInput([{ value: 'buttons', label: 'Buttons' }, { value: 'select', label: 'Dropdown menu' }], draft.style,
           { onchange: e => { draft.style = e.target.value; mark(); drawPanelCard(); drawList(); drawPreview(); } })),
         draft.style === 'select' ? field('Dropdown placeholder', bind(draft, 'placeholder', textInput(draft.placeholder, { maxlength: 150, emoji: 'unicode' })), null, 'full') : null,
@@ -372,13 +373,13 @@ function openEditor(body, existing) {
           h('span.swatch', { style: { background: SWATCH[b.style || 'Primary'] } }),
           h('span.brow-text',
             h('span.brow-label', emojiNode(b.emoji), b.label || '(no text yet)'),
-            h('span.brow-meta', `${qCount(b)} · ${b.prefix || 'ticket'}-#`))),
+            h('span.brow-meta', `${qCount(b)}. Named ${b.prefix || 'ticket'}-1, ${b.prefix || 'ticket'}-2 and so on.`))),
         h('button.btn.sm', { type: 'button', onclick: () => openButtons(id) }, 'Edit'),
         h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': `Move ${b.label} up`, disabled: i === 0, onclick: () => move(-1) }, icon('up')),
         h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': `Move ${b.label} down`, disabled: i === draft.buttonIds.length - 1, onclick: () => move(1) }, icon('down')),
-        h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': `Take ${b.label} off this panel`, title: 'Take off this panel (stays in Buttons)', onclick: () => {
+        removeButton(`Take ${b.label} off this panel (it stays in Buttons)`, () => {
           draft.buttonIds.splice(i, 1); mark(); drawList(); drawPreview();
-        } }, icon('trash')));
+        }, '.btn.ghost.icon-btn'));
     });
     const available = lib.filter(b => !draft.buttonIds.includes(b.id));
     const full = draft.buttonIds.length >= 25;
@@ -390,18 +391,18 @@ function openEditor(body, existing) {
     clear(listCard,
       h('div.card-head',
         h('div', h('h2', `${draft.style === 'select' ? 'Options' : 'Buttons'} on this panel`),
-          h('p.muted.small', { style: { margin: 0 } }, `${draft.buttonIds.length} of 25 · add, reorder or remove`))),
-      rows.length ? h('div.blist', rows) : h('p.muted', 'No buttons on this panel yet — add one below.'),
+          h('p.muted.small', { style: { margin: 0 } }, `${draft.buttonIds.length} of 25. Add, reorder or remove.`))),
+      rows.length ? h('div.blist', rows) : h('p.muted', 'No buttons on this panel yet. Add one below.'),
       full ? h('p.small.muted', 'This panel has the maximum of 25.') : h('div.add-type',
         h('div', { style: { flex: '1 1 240px' } }, addExisting),
-        h('button.btn', { type: 'button', onclick: () => openButtons(null) }, icon('plus'), 'Make a new button')),
-      h('p.small.muted', { style: { margin: '10px 0 0' } }, 'To change what a button says or asks, use Edit (or the Buttons tab). Changes show on every panel that uses it.'));
+        h('button.btn', { type: 'button', onclick: () => openButtons(null) }, icon('plus'), 'New button')),
+      h('p.small.muted.mt', 'To change what a button says or asks, use Edit (or the Buttons tab). Changes show on every panel that uses it.'));
   }
 
   // ----- actions -----
-  const postChannel = channelSelect(existing?.channelId || '', CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
+  const postChannel = channelSelect(existing?.channelId || '', CHANNEL_KINDS.text, { empty: 'Choose a channel' });
   const saveBtn = h('button.btn', { type: 'button' }, 'Save');
-  const postBtn = h('button.btn.primary', { type: 'button' }, existing?.messageId ? 'Save & update in Discord' : 'Save & post');
+  const postBtn = h('button.btn.primary', { type: 'button' }, existing?.messageId ? 'Save and update' : 'Save and post');
   const delBtn = existing ? h('button.btn.danger.sm', { type: 'button' }, 'Delete panel') : null;
 
   const doSave = async () => {
@@ -418,7 +419,7 @@ function openEditor(body, existing) {
     await doSave();
     const r = await bot('panels.post', { panelId, channelId: postChannel.value });
     toast(r.updated ? 'Panel updated in Discord' : 'Panel posted in Discord');
-    postBtn.textContent = 'Save & update in Discord';
+    postBtn.textContent = 'Save and update';
   }));
   delBtn?.addEventListener('click', async () => {
     if (!await confirmDialog('Delete this panel?', 'The panel message is removed from Discord too. Your buttons stay in Buttons, and open tickets stay open.', 'Delete')) return;
@@ -432,17 +433,17 @@ function openEditor(body, existing) {
 
   drawPanelCard(); drawList(); drawPreview();
   clear(body,
-    h('div.row', { style: { marginBottom: '12px' } }, h('button.btn.ghost', { type: 'button', onclick: back }, icon('back'), 'All panels')),
+    h('div.row', { style: { marginBottom: 'var(--s4)' } }, h('button.btn.ghost', { type: 'button', onclick: back }, icon('back'), 'All panels')),
     h('div.split.editor',
       h('div.editor-main', panelCard, listCard),
       h('div.sticky.editor-side',
         h('div.card', h('h3', 'Preview'), preview,
-          h('p.small.muted', { style: { marginTop: '10px', marginBottom: 0 } }, 'Roughly how it looks in Discord.')),
+          h('p.small.muted.mt', 'Roughly how it looks in Discord.')),
         h('div.card',
           h('h3', 'Post'),
-          field('Channel', postChannel, existing?.messageId ? 'Same channel = the existing message is updated in place.' : null),
-          h('div.row', { style: { marginTop: '12px' } }, saveBtn, postBtn),
-          delBtn ? h('div', { style: { marginTop: '16px' } }, delBtn) : null)))
+          field('Channel', postChannel, existing?.messageId ? 'If you keep this channel, the message in Discord is updated in place.' : null),
+          h('div.row.mt', saveBtn, postBtn),
+          delBtn ? h('div.mt-lg', delBtn) : null)))
   );
 }
 
@@ -451,12 +452,12 @@ async function drawOpen(body) {
   const tickets = await bot('tickets.list');
   // Staff open a ticket with a member (same as /ticket open)
   const openCard = h('div.card',
-    h('h2', 'Open a ticket with a member'),
-    h('p.muted.small', 'Makes a private ticket channel with them and your ticket staff, and DMs them a link to it.'),
+    h('h2', 'New ticket'),
+    h('p.muted.small', 'Opens a private ticket channel with a member and your ticket staff, and DMs the member a link to it.'),
     actionForm('ticket', { filter: p => p.sub === 'open', hideChannel: true }));
   if (!tickets.length) { clear(body, openCard, h('div.card', emptyState('No open tickets', 'New tickets show up here.'))); return; }
   const me = state.user?.id;
-  clear(body, openCard, h('div.card', h('h2', 'Open tickets'), h('div.table-wrap', h('table',
+  clear(body, openCard, h('div.card', h('h2', 'Open tickets'), h('div.table-wrap.stack', h('table',
     h('thead', h('tr', h('th', '#'), h('th', 'Type'), h('th', 'Opened by'), h('th', 'Claimed by'), h('th', 'Opened'), h('th', 'Channel'), h('th', ''))),
     h('tbody', tickets.map(t => {
       const claimCell = h('td');
@@ -481,10 +482,10 @@ async function drawOpen(body) {
       });
       return h('tr',
         h('td', t.ticketNum),
-        h('td', h('span.badge.accent', t.type)),
+        h('td', t.type),
         h('td', t.openerTag, t.topic ? h('div.small.muted', t.topic) : null),
         claimCell,
-        h('td.muted', timeAgo(t.openedAt)),
+        h('td.muted', when(t.openedAt, { none: 'Unknown' })),
         h('td', t.channelName ? `#${t.channelName}` : h('span.muted', 'missing')),
         h('td', h('div.row', claimBtn, close)));
     }))))));
@@ -498,9 +499,9 @@ async function drawDefaults(body) {
   const save = h('button.btn.primary', { type: 'button' }, 'Save');
   save.addEventListener('click', () => busy(save, () => bot('config.set', { changes: { 'ticket-category': cat.value || null, 'ticket-log-channel': log.value || null } }), 'Saved'));
 
-  const postCh = channelSelect('', CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
+  const postCh = channelSelect('', CHANNEL_KINDS.text, { empty: 'Choose a channel' });
   const out = h('div');
-  const post = h('button.btn', { type: 'button' }, 'Post built-in panel');
+  const post = h('button.btn', { type: 'button' }, 'Post panel');
   post.addEventListener('click', () => busy(post, async () => {
     if (!postCh.value) throw new Error('Choose a channel');
     renderResult(out, await runQuick('panel', { sub: 'ticket', channelId: postCh.value }));
@@ -513,7 +514,7 @@ async function drawDefaults(body) {
       h('div.form-grid',
         field('Default ticket category', cat),
         field('Ticket logs channel', log, 'Each closed ticket is posted here: who was helped, who claimed and helped, and the transcript.')),
-      h('div.row.end', { style: { marginTop: '12px' } }, save)),
+      h('div.row.end.mt', save)),
     h('div.card',
       h('h2', 'Built-in panel'),
       h('p.muted.small', 'Forge\'s original panel: Support, Report a Bug and a confidential Report Staff button (server owner only).'),

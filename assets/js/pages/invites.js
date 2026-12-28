@@ -6,7 +6,7 @@ const only = (...subs) => p => subs.includes(p.sub);
 
 export async function render(root) {
   add(root,
-    h('div.page-head', h('div', h('h1', 'Invites'), h('p', 'Who invited whom, with regular, left, fake and bonus invites, reward roles and join messages. Same as /invite. Members can check their own with /invites.'))),
+    h('div.page-head', h('div', h('h1', 'Invites'), h('p', 'Who invited whom, reward roles and join messages. Same as /invite. Members can check their own with /invites.'))),
     h('div.card',
       h('h2', 'Look up'),
       actionTabs([
@@ -19,10 +19,10 @@ export async function render(root) {
       h('h2', 'Set up'),
       actionTabs([
         { label: 'Leaderboard', command: 'invite', filter: only('setup') },
-        { label: 'Join / leave messages', command: 'invite', filter: only('messages'), hideChannel: true },
+        { label: 'Join and leave', command: 'invite', filter: only('messages'), hideChannel: true },
         { label: 'Reward roles', command: 'invite', filter: only('reward-add', 'reward-remove', 'rewards'), hideChannel: true },
         { label: 'Fake accounts', command: 'invite', filter: only('settings'), hideChannel: true }
-      ], { intro: 'Join messages can use {user} {inviter} {inviter.name} {invites} {invites.left} {invites.fake} {code} {server}.' })),
+      ], { intro: 'Join and leave messages can use {user} {inviter} {inviter.name} {invites} {invites.left} {invites.fake} {code} {server}.' })),
     h('div.card',
       h('h2', 'Adjust'),
       actionTabs([

@@ -1,9 +1,8 @@
 // Items (Senior+): build your own items by picking what they DO (effects), and change or hide built-in ones.
-import { h, clear, field, textInput, selectInput, roleSelect, switchInput, toast, confirmDialog } from '../../ui.js';
+import { h, clear, field, icon, textInput, selectInput, roleSelect, switchInput, toast, confirmDialog } from '../../ui.js';
 import { gamesBot } from '../../api.js';
-import { money, act } from '../kit.js';
+import { money, act, glyph } from '../kit.js';
 
-const emoji = (e) => (String(e || '').startsWith('<') ? '🎁' : e);
 const WHEN = { use: 'When used', passive: 'Works by itself' };
 
 export async function render(out) {
@@ -24,10 +23,10 @@ export async function render(out) {
       h('div.g-items', data.builtIn.map(it => itemCard(it, () => editBuiltIn(it))))));
 
   const itemCard = (it, onEdit) => h(`div.g-item${it.enabled ? '' : '.off'}`,
-    h('div.g-item-emoji', emoji(it.emoji)),
-    h('div.g-item-body', h('strong', it.name, it.enabled ? null : h('span.badge', ' Hidden'), it.overridden ? h('span.badge.accent', ' Changed') : null),
+    h('div.g-item-emoji', glyph(it.emoji)),
+    h('div.g-item-body', h('strong', it.name, it.enabled ? null : [' ', h('span.badge', 'Hidden')], it.overridden ? [' ', h('span.badge.accent', 'Changed')] : null),
       h('div.small.muted', it.does || it.description || (it.kind === 'collectible' ? 'Found by players' : 'No effects')),
-      h('div.small', it.price ? money(it.price) : h('span.muted', 'Not sold'), it.sell ? h('span.muted', ` · sells for ${it.sell.toLocaleString()}`) : null)),
+      h('div.small', it.price ? money(it.price) : h('span.muted', 'Not sold'), it.sell ? h('span.muted', `, sells for ${it.sell.toLocaleString()}`) : null)),
     h('div.g-item-buy', h('button.btn.sm', { type: 'button', onclick: onEdit }, 'Edit')));
 
   // ---------- effects editor ----------
@@ -47,7 +46,7 @@ export async function render(out) {
             if (p.type === 'role') return field(p.label, roleSelect(v, { assignableOnly: true, empty: 'Pick a role', onchange: x => setp(x || '') }));
             if (p.type === 'items') {
               const chosen = new Set(v || []);
-              return h('div.field.full', h('span.lbl', p.label), h('div.g-pickitems', allItems().filter(x => x.id !== e._self).map(x => h('label.g-pick', h('input', { type: 'checkbox', checked: chosen.has(x.id), onchange: ev => { if (ev.target.checked) chosen.add(x.id); else chosen.delete(x.id); setp([...chosen]); } }), `${emoji(x.emoji)} ${x.name}`))));
+              return h('div.field.full', h('span.lbl', p.label), h('div.g-pickitems', allItems().filter(x => x.id !== e._self).map(x => h('label.g-pick', h('input', { type: 'checkbox', checked: chosen.has(x.id), onchange: ev => { if (ev.target.checked) chosen.add(x.id); else chosen.delete(x.id); setp([...chosen]); } }), glyph(x.emoji), ' ', x.name))));
             }
             return null;
           });
@@ -56,7 +55,7 @@ export async function render(out) {
               h('button.btn.ghost.sm', { type: 'button', onclick: () => { list.splice(i, 1); onchange(list); draw(); } }, 'Remove')),
             params.length ? h('div.form-grid', params) : null);
         }),
-        list.length < 6 ? h('button.btn.sm', { type: 'button', onclick: () => { list.push({ type: 'coins' }); onchange(list); draw(); } }, '+ Add an effect') : null);
+        list.length < 6 ? h('button.btn.sm', { type: 'button', onclick: () => { list.push({ type: 'coins' }); onchange(list); draw(); } }, icon('plus'), 'Add effect') : null);
     };
     draw();
     return box;
@@ -100,7 +99,7 @@ export async function render(out) {
       h('h3', 'What it does'),
       h('p.muted.small', '"When used" effects happen when the player uses it (/use, or the Use button). "Works by itself" effects protect the player while they own it.'),
       effectsEditor(f.effects, (l) => { f.effects = l; }),
-      h('div.row', { style: { marginTop: '14px' } }, save, del)));
+      h('div.row.mt-lg', save, del)));
     editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -128,7 +127,7 @@ export async function render(out) {
         it.kind === 'collectible' ? null : switchInput(f.enabled !== false, v => { f.enabled = v; }, 'Show it in the shop'),
         fixed ? null : switchInput(f.consumable !== false, v => { f.consumable = v; }, 'Used up when it does its thing')),
       fixed ? null : [h('h3', 'What it does'), effectsEditor(f.effects, (l) => { f.effects = l; })],
-      h('div.row', { style: { marginTop: '14px' } }, save, it.overridden ? reset : null)));
+      h('div.row.mt-lg', save, it.overridden ? reset : null)));
     editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 

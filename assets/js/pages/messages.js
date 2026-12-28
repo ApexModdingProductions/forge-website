@@ -11,7 +11,7 @@ const MAX_BUTTONS = 20;
 const blankEmbed = () => ({ title: '', description: '', color: '#E5432E', author: '', authorIcon: '', url: '', image: '', thumbnail: '', footer: '', footerIcon: '', timestamp: false, fields: [] });
 const blankMessage = () => ({ content: '', embeds: [blankEmbed()], buttons: [], roleSelect: null, identity: { name: '', avatar: '' } });
 const hasEmbed = (e) => Boolean(e.title || e.description || e.image || e.thumbnail || e.footer || e.author || e.fields.some(f => f.name && f.value));
-const STYLE_OPTS = ['Primary', 'Secondary', 'Success', 'Danger'].map(v => ({ value: v, label: { Primary: 'Blurple', Secondary: 'Grey', Success: 'Green', Danger: 'Red' }[v] }));
+const STYLE_OPTS = ['Primary', 'Secondary', 'Success', 'Danger'].map(v => ({ value: v, label: { Primary: 'Blue', Secondary: 'Gray', Success: 'Green', Danger: 'Red' }[v] }));
 
 export async function render(root) {
   let msg = blankMessage();
@@ -31,10 +31,10 @@ export async function render(root) {
   const bind = (obj, key) => (e) => { obj[key] = e.target.value; draw(); };
 
   // ---------- embeds ----------
-  const tabs = h('div.row', { style: { flexWrap: 'wrap', gap: '6px' } });
+  const tabs = h('div.row', { role: 'group', 'aria-label': 'Embeds', style: { gap: 'var(--s2)' } });
   const editorHost = h('div');
   const drawTabs = () => {
-    clear(tabs, msg.embeds.map((e, i) => h(`button.btn.sm${i === current ? '.primary' : ''}`, { type: 'button', onclick: () => { current = i; drawTabs(); drawEditor(); } }, `Embed ${i + 1}`)),
+    clear(tabs, msg.embeds.map((e, i) => h(`button.btn.sm${i === current ? '' : '.ghost'}`, { type: 'button', 'aria-pressed': String(i === current), onclick: () => { current = i; drawTabs(); drawEditor(); } }, `Embed ${i + 1}`)),
       msg.embeds.length < MAX_EMBEDS ? h('button.btn.sm', { type: 'button', onclick: () => { msg.embeds.push(blankEmbed()); current = msg.embeds.length - 1; drawTabs(); drawEditor(); draw(); } }, icon('plus'), 'Add embed') : null,
       msg.embeds.length > 1 ? h('button.btn.sm.danger', { type: 'button', onclick: () => { msg.embeds.splice(current, 1); current = Math.max(0, current - 1); drawTabs(); drawEditor(); draw(); } }, `Remove embed ${current + 1}`) : null);
   };
@@ -79,7 +79,7 @@ export async function render(root) {
   const buttonsHost = h('div.stack');
   function drawButtons() {
     const rows = msg.buttons.map((b, i) => {
-      const typeSel = selectInput([{ value: 'link', label: 'Link' }, { value: 'role', label: 'Self-role (click to get / remove)' }], b.type, {
+      const typeSel = selectInput([{ value: 'link', label: 'Link' }, { value: 'role', label: 'Self-role' }], b.type, {
         onchange: e => { b.type = e.target.value; drawButtons(); draw(); }
       });
       return h('div.item',
@@ -90,7 +90,7 @@ export async function render(root) {
           field('Emoji', textInput(b.emoji, { maxlength: 64, placeholder: '🎮 or <:name:id>', oninput: bind(b, 'emoji') })),
           b.type === 'link'
             ? field('Link', textInput(b.url, { placeholder: 'https://…', oninput: bind(b, 'url') }), null, 'full')
-            : [field('Role', roleSelect(b.roleId, { empty: '— Choose a role —', assignableOnly: true, onchange: v => { b.roleId = v || ''; draw(); } })),
+            : [field('Role', roleSelect(b.roleId, { empty: 'Choose a role', assignableOnly: true, onchange: v => { b.roleId = v || ''; draw(); } })),
               field('Color', selectInput(STYLE_OPTS, b.style || 'Secondary', { onchange: e => { b.style = e.target.value; draw(); } }))]));
     });
     const sel = msg.roleSelect;
@@ -102,14 +102,14 @@ export async function render(root) {
           field('At least', textInput(String(sel.min ?? 0), { type: 'number', min: 0, max: 25, oninput: e => { sel.min = Number(e.target.value) || 0; } })),
           field('At most', textInput(String(sel.max ?? sel.options.length), { type: 'number', min: 1, max: 25, oninput: e => { sel.max = Number(e.target.value) || 1; } }))),
         sel.options.map((o, i) => h('div.form-grid',
-          field(`Role ${i + 1}`, roleSelect(o.roleId, { empty: '— Choose a role —', assignableOnly: true, onchange: v => { o.roleId = v || ''; } })),
+          field(`Role ${i + 1}`, roleSelect(o.roleId, { empty: 'Choose a role', assignableOnly: true, onchange: v => { o.roleId = v || ''; } })),
           field('Label (optional)', textInput(o.label, { maxlength: 100, oninput: bind(o, 'label') })),
           field('Emoji', textInput(o.emoji, { maxlength: 64, oninput: bind(o, 'emoji') })),
           h('div.row.end', { style: { alignSelf: 'end' } }, h('button.btn.sm', { type: 'button', onclick: () => { sel.options.splice(i, 1); drawButtons(); } }, 'Remove')))),
-        sel.options.length < 25 ? h('button.btn.sm', { type: 'button', onclick: () => { sel.options.push({ roleId: '', label: '', emoji: '', description: '' }); drawButtons(); } }, icon('plus'), 'Add role to dropdown') : null)
+        sel.options.length < 25 ? h('button.btn.sm', { type: 'button', onclick: () => { sel.options.push({ roleId: '', label: '', emoji: '', description: '' }); drawButtons(); } }, icon('plus'), 'Add role') : null)
       : null;
     clear(buttonsHost, rows, selBox,
-      h('div.row', { style: { gap: '6px', flexWrap: 'wrap' } },
+      h('div.row',
         msg.buttons.length < MAX_BUTTONS ? h('button.btn.sm', { type: 'button', onclick: () => { msg.buttons.push({ type: 'link', label: '', emoji: '', url: '', roleId: '', style: 'Secondary' }); drawButtons(); draw(); } }, icon('plus'), 'Add button') : null,
         !msg.roleSelect ? h('button.btn.sm', { type: 'button', onclick: () => { msg.roleSelect = { placeholder: 'Pick your roles', min: 0, max: 25, options: [{ roleId: '', label: '', emoji: '', description: '' }] }; drawButtons(); draw(); } }, icon('plus'), 'Add role dropdown') : null));
   }
@@ -119,7 +119,7 @@ export async function render(root) {
   const idAvatar = textInput('', { placeholder: 'https://… (picture for the custom name)', oninput: e => { msg.identity.avatar = e.target.value; } });
 
   // ---------- send / load / templates ----------
-  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
+  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: 'Choose a channel' });
   const editNote = h('div');
   const send = h('button.btn.primary', { type: 'button' }, 'Send');
   const payload = () => ({
@@ -131,7 +131,7 @@ export async function render(root) {
   });
   const drawEditNote = () => {
     send.textContent = editing ? 'Save changes' : 'Send';
-    clear(editNote, editing ? h('div.notice', 'Editing a posted message. ', h('button.btn.sm', { type: 'button', onclick: () => { editing = null; drawEditNote(); } }, 'Send as a new message instead')) : null);
+    clear(editNote, editing ? h('div.notice', h('p', 'You are editing a posted message. Saving changes that message.'), h('button.btn.sm', { type: 'button', title: 'Leave the posted message as it is and send this as a new one', onclick: () => { editing = null; drawEditNote(); } }, 'Send as new')) : null);
   };
   send.addEventListener('click', () => busy(send, async () => {
     if (!ch.value) throw new Error('Choose a channel');
@@ -140,7 +140,7 @@ export async function render(root) {
     return r;
   }));
 
-  const loadLink = textInput('', { placeholder: 'Paste a message link (right-click → Copy Message Link)' });
+  const loadLink = textInput('', { placeholder: 'Paste a message link' });
   const loadBtn = h('button.btn', { type: 'button' }, 'Load');
   const fill = (data) => {
     msg = {
@@ -167,10 +167,10 @@ export async function render(root) {
 
   const tplHost = h('div.stack');
   const tplName = textInput('', { maxlength: 50, placeholder: 'Template name, like rules' });
-  const saveTpl = h('button.btn', { type: 'button' }, 'Save as template');
+  const saveTpl = h('button.btn', { type: 'button' }, 'Save template');
   const drawTemplates = (list) => clear(tplHost, list.length ? list.map(t => h('div.row.between',
     h('span', h('strong', t.name), t.identity?.name ? h('span.muted.small', ` as ${t.identity.name}`) : null),
-    h('div.row', { style: { gap: '6px' } },
+    h('div.row', { style: { gap: 'var(--s2)' } },
       h('button.btn.sm', { type: 'button', onclick: () => { fill(t); editing = null; drawEditNote(); tplName.value = t.name; toast(`Loaded "${t.name}"`); } }, 'Load'),
       h('button.btn.sm.danger', { type: 'button', onclick: async () => {
         if (!await confirmDialog('Delete template?', `"${t.name}" will be deleted.`, 'Delete')) return;
@@ -187,18 +187,18 @@ export async function render(root) {
   contentBox.addEventListener('input', e => { msg.content = e.target.value; draw(); });
 
   add(root,
-    h('div.page-head', h('div', h('h1', 'Send message'), h('p', `Build embeds with buttons, self-role buttons and a role dropdown, post them as Forge or with a custom name and picture, edit them later, and save templates. Up to ${MAX_EMBEDS} embeds on one message. In Discord: /embed.`))),
+    h('div.page-head', h('div', h('h1', 'Send message'), h('p', 'Build a message with embeds, buttons and self-roles, and post it as Forge or under another name. Same as /embed.'))),
     h('div.split',
       h('div',
-        h('div.card', h('h2', 'Edit a posted message'), h('div.row', { style: { gap: '6px' } }, loadLink, loadBtn), h('p.hint', 'Works for anything Forge posted (also with a custom name). Other messages load as a copy.')),
+        h('div.card', h('h2', 'Edit a posted message'), h('div.row', loadLink, loadBtn), h('p.muted.small.mt-sm', 'In Discord, right-click a message and pick Copy Message Link. Works for anything Forge posted, also with a custom name. Other messages load as a copy.')),
         h('div.card', field('Text above the embeds', contentBox, 'Pings only work for people who could ping that role themselves.')),
-        h('div.card', h('h2', 'Embeds'), tabs, h('div.divider'), editorHost),
+        h('div.card', h('h2', 'Embeds'), h('p.muted.small', `Up to ${MAX_EMBEDS} on one message.`), tabs, h('div.divider'), editorHost),
         h('div.card', h('h2', 'Buttons and role dropdown'), h('p.muted.small', 'Self-role buttons give or take the role when clicked. Roles with staff powers (Administrator, Manage Server, Ban, …) can\'t be self-roles.'), buttonsHost),
-        h('div.card', h('h2', 'Post as'), h('div.form-grid', field('Custom name', idName), field('Custom picture', idAvatar)), h('p.hint', 'With a custom name Forge posts through a webhook (needs Manage Webhooks).'))),
+        h('div.card', h('h2', 'Post as'), h('div.form-grid', field('Custom name', idName), field('Custom picture', idAvatar)), h('p.muted.small.mt-sm', 'With a custom name Forge posts through a webhook, which needs the Manage Webhooks permission.'))),
       h('div.sticky',
         h('div.card', h('h3', 'Preview'), preview),
         h('div.card', h('div.stack', field('Channel', ch), editNote, h('div', send))),
-        h('div.card', h('h3', 'Templates'), h('div.row', { style: { gap: '6px' } }, tplName, saveTpl), h('div.divider'), tplHost)))
+        h('div.card', h('h3', 'Templates'), h('div.row', tplName, saveTpl), h('div.divider'), tplHost)))
   );
   drawTabs();
   drawEditor();

@@ -2,16 +2,18 @@
 // runs it through the bot, and shows the bot's reply like Discord would.
 import { bot, state } from './api.js';
 import { markEmoji } from './emoji.js';
-import { h, add, clear, field, selectInput, channelSelect, roleSelect, CHANNEL_KINDS, messagePreview, toast, errorBox, loading } from './ui.js';
+import { h, add, clear, field, selectInput, channelSelect, roleSelect, CHANNEL_KINDS, messagePreview, toast, errorBox, loading, avatar } from './ui.js';
 
 const T = { SUB: 1, GROUP: 2, STRING: 3, INTEGER: 4, BOOLEAN: 5, USER: 6, CHANNEL: 7, ROLE: 8, MENTIONABLE: 9, NUMBER: 10, ATTACHMENT: 11 };
 
 const pretty = (s) => String(s).replace(/[-_]/g, ' ');
+/** The same with a capital first letter, for labels. */
+const label1 = (s) => { const t = pretty(s); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** Member search box. Value = user ID. */
 function memberInput(value = '', onchange) {
   const input = h('input', { type: 'text', value, placeholder: 'Search a member by name, or paste a user ID', autocomplete: 'off' });
-  const list = h('div.pick-list', { style: { marginTop: '6px' } });
+  const list = h('div.pick-list.mt-sm');
   let timer;
   let picked = value;
   input.addEventListener('input', () => {
@@ -26,8 +28,8 @@ function memberInput(value = '', onchange) {
         clear(list, found.slice(0, 6).map(m => h('button.pick', {
           type: 'button',
           onclick: () => { picked = m.id; input.value = m.id; onchange?.(m.id); clear(list, h('div.small.muted', `Selected: ${m.name} (@${m.tag})`)); }
-        }, h('img', { src: m.avatar, alt: '', width: 28, height: 28, style: { borderRadius: '50%' } }),
-          h('span.grow', h('strong', m.name), ' ', h('span.muted.small', `@${m.tag}${m.bot ? ' · bot' : ''}`)))));
+        }, avatar(m.avatar, m.name, 28),
+          h('span.grow', h('strong', m.name), ' ', h('span.muted.small', `@${m.tag}`), m.bot ? [' ', h('span.badge', 'Bot')] : null))));
         if (!found.length) clear(list, h('div.small.muted', 'No members found'));
       } catch (err) { clear(list, h('div.small.muted', err.message)); }
     }, 300);
@@ -38,7 +40,7 @@ function memberInput(value = '', onchange) {
 }
 
 function optionInput(cmd, path, opt, getAll) {
-  const label = `${pretty(opt.name)}${opt.required ? ' *' : ''}`;
+  const label = `${label1(opt.name)}${opt.required ? ' *' : ''}`;
   const hint = opt.description;
   let input;
   let get;
@@ -47,7 +49,7 @@ function optionInput(cmd, path, opt, getAll) {
     case T.INTEGER:
     case T.NUMBER:
       if (opt.choices?.length) {
-        input = selectInput([{ value: '', label: opt.required ? '— Choose —' : '— None —' }, ...opt.choices.map(c => ({ value: c.value, label: c.name }))], '');
+        input = selectInput([{ value: '', label: opt.required ? 'Choose one' : 'None' }, ...opt.choices.map(c => ({ value: c.value, label: c.name }))], '');
         get = () => input.value;
       } else if (opt.type === T.STRING) {
         const long = /reason|text|message|description|content|notes|template/.test(opt.name);
@@ -80,7 +82,7 @@ function optionInput(cmd, path, opt, getAll) {
       }
       break;
     case T.BOOLEAN:
-      input = selectInput([{ value: '', label: '— Not set —' }, { value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }], '');
+      input = selectInput([{ value: '', label: 'Not set' }, { value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }], '');
       get = () => (input.value === '' ? '' : input.value === 'true');
       break;
     case T.USER:
@@ -89,12 +91,12 @@ function optionInput(cmd, path, opt, getAll) {
       break;
     case T.CHANNEL: {
       const kinds = opt.channel_types?.length ? opt.channel_types : CHANNEL_KINDS.all;
-      input = channelSelect('', kinds, { empty: '— Choose a channel —' });
+      input = channelSelect('', kinds, { empty: 'Choose a channel' });
       get = () => input.value;
       break;
     }
     case T.ROLE:
-      input = roleSelect('', { empty: '— Choose a role —' });
+      input = roleSelect('', { empty: 'Choose a role' });
       get = () => input.value;
       break;
     case T.MENTIONABLE:
@@ -131,16 +133,16 @@ export function renderResult(target, result) {
   if (result.error) parts.push(h('div.notice.danger', h('strong', 'Error: '), result.error));
   for (const r of result.replies || []) {
     parts.push(messagePreview({ content: r.content, embeds: r.embeds, components: r.components }));
-    if (r.files?.length) parts.push(h('div.small.muted', `Attached file(s): ${r.files.join(', ')} — files are sent in Discord only.`));
+    if (r.files?.length) parts.push(h('div.small.muted', `Attached: ${r.files.join(', ')}. Files are sent in Discord only.`));
   }
-  if (!parts.length) parts.push(h('div.notice', 'Done. The command finished without a written reply — check Discord for the result.'));
+  if (!parts.length) parts.push(h('div.notice', 'Done. The command finished without a written reply. Check Discord for the result.'));
   clear(target, parts);
 }
 
 /**
  * The full form for one command. opts: { fixedSub, presets, defaultChannel, compact }
  */
-export function commandForm(cmd, { fixedPath = null, defaultChannel = null, title = null, filter = null, hideChannel = false, presetUser = null } = {}) {
+export function commandForm(cmd, { fixedPath = null, defaultChannel = null, title = null, filter = null, hideChannel = false, presetUser = null, primary = false } = {}) {
   const wrap = h('div.stack');
   const result = h('div');
   const opts = cmd.options || [];
@@ -150,8 +152,8 @@ export function commandForm(cmd, { fixedPath = null, defaultChannel = null, titl
   const paths = [];
   if (hasSubs) {
     for (const o of opts) {
-      if (o.type === T.SUB) paths.push({ group: null, sub: o.name, label: pretty(o.name), desc: o.description, options: o.options || [] });
-      if (o.type === T.GROUP) for (const s of o.options || []) paths.push({ group: o.name, sub: s.name, label: `${pretty(o.name)} › ${pretty(s.name)}`, desc: s.description, options: s.options || [] });
+      if (o.type === T.SUB) paths.push({ group: null, sub: o.name, label: label1(o.name), desc: o.description, options: o.options || [] });
+      if (o.type === T.GROUP) for (const s of o.options || []) paths.push({ group: o.name, sub: s.name, label: `${label1(o.name)}: ${pretty(s.name)}`, desc: s.description, options: s.options || [] });
     }
   } else {
     paths.push({ group: null, sub: null, label: cmd.name, desc: cmd.description, options: opts });
@@ -160,14 +162,14 @@ export function commandForm(cmd, { fixedPath = null, defaultChannel = null, titl
     const kept = paths.filter(filter);
     paths.length = 0;
     paths.push(...kept);
-    // Inside a group, label actions by the subcommand only ("add", not "auto › add").
-    for (const p of paths) if (p.group && kept.every(k => k.group === p.group)) p.label = pretty(p.sub);
+    // Inside a group, label actions by the subcommand only ("Add", not "Auto: add").
+    for (const p of paths) if (p.group && kept.every(k => k.group === p.group)) p.label = label1(p.sub);
   }
 
   let current = fixedPath ? paths.find(p => p.group === fixedPath.group && p.sub === fixedPath.sub) || paths[0] : paths[0];
   const formArea = h('div.stack');
   let inputs = [];
-  const channelPick = channelSelect(defaultChannel || '', CHANNEL_KINDS.text, { empty: '— Default channel —' });
+  const channelPick = channelSelect(defaultChannel || '', CHANNEL_KINDS.text, { empty: 'Default channel' });
 
   const collect = () => {
     const out = {};
@@ -195,11 +197,11 @@ export function commandForm(cmd, { fixedPath = null, defaultChannel = null, titl
   }
   drawForm();
 
-  const run = h('button.btn.primary', { type: 'button' }, 'Run');
+  const run = h(primary ? 'button.btn.primary' : 'button.btn', { type: 'button' }, 'Run');
   run.addEventListener('click', async () => {
     const options = collect();
     const missing = current.options.filter(o => o.required && (options[o.name] === undefined));
-    if (missing.length) { toast(`Fill in: ${missing.map(m => pretty(m.name)).join(', ')}`, 'error'); return; }
+    if (missing.length) { toast(`Fill in: ${missing.map(m => label1(m.name)).join(', ')}`, 'error'); return; }
     run.disabled = true;
     clear(result, loading('Running on the bot…'));
     try {

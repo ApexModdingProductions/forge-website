@@ -13,11 +13,11 @@ export async function render(root) {
   const reset = h('button.btn.ghost', { type: 'button', onclick: async () => {
     if (!await confirmDialog('Reset these settings?', 'Everything on this page goes back to the defaults.', 'Reset')) return;
     try { await aiBot('config.reset', { section: 'tickets' }); toast('Reset to defaults'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (err) { toast(err.message, 'error'); }
-  } }, 'Reset to defaults');
-  add(root, pageHead('Tickets', 'Forge AI greets new tickets, answers from your server knowledge, and asks for anything staff will need.', reset));
+  } }, 'Reset');
+  add(root, pageHead('Tickets', 'Forge AI greets new tickets, answers what it knows, and asks for what staff will need.', reset));
 
   add(root, linked
-    ? h('div.notice.ok', h('strong', 'Linked with Forge. '), 'Forge tells Forge AI the moment a ticket opens, so nothing to set up here. Confidential tickets (staff reports, private buttons) are never shared. ', h('a', { href: `#/g/${m.guild.id}/tickets` }, 'Forge tickets →'))
+    ? h('div.notice.ok', h('strong', 'Linked with Forge. '), 'Forge tells Forge AI the moment a ticket opens, so nothing to set up here. Confidential tickets (staff reports, private buttons) are never shared. ', h('a', { href: `#/g/${m.guild.id}/tickets` }, 'Forge tickets'))
     : h('div.notice', h('strong', 'Working on its own. '), 'Pick the categories your ticket bot opens tickets in. If Forge joins this server, its tickets are found automatically.'));
 
   add(root, card('Ticket help', null,

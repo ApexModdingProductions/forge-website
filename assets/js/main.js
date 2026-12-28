@@ -1,5 +1,5 @@
 import { getSession, bot, state, loadMeta } from './api.js';
-import { renderAccount, renderSignIn, accountMenu, signOut } from './account.js';
+import { renderAccount, renderSignIn, accountMenu, discordMark, signOut } from './account.js';
 import { h, clear, icon, loading, errorBox, toast } from './ui.js';
 import { BOTS, BOT_ORDER, botShell, markCurrent } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
@@ -46,22 +46,6 @@ export function go(path) {
   location.hash = `#/${path}`;
 }
 
-// Discord's logo mark, drawn inline (no external image).
-function discordMark(size = 22) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(NS, 'path');
-  p.setAttribute('fill', 'currentColor');
-  p.setAttribute('d', 'M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.8-13.7zM8.3 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z');
-  svg.appendChild(p);
-  return svg;
-}
-
-
 // ---------- the places: Discord bots, Forge Sync, Forge Files, Forge Games Dashboard ----------
 function hubCards() {
   const chips = (list) => h('div.hub-chips', list.map(t => h('span.hub-chip', t)));
@@ -72,21 +56,21 @@ function hubCards() {
         h('h2', 'Discord bots'),
         h('p', 'Forge, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
         chips(BOT_ORDER.map(k => BOTS[k].name)),
-        h('span.hub-go', 'See the bots →')),
+        h('span.hub-go', 'See the bots', icon('chevron'))),
       h('a.hub-card', { href: siteUrl('sync'), 'data-product': 'files' },
         h('span.hub-ic', icon('sync')),
         h('h2', 'Forge Sync'),
         h('p', 'The app that keeps a project folder the same on every teammate\'s PC, live.'),
         chips(['Live sync', 'Teams', 'GitHub or Forge server', 'Game engines']),
-        h('span.hub-go', 'Open Forge Sync →'))),
+        h('span.hub-go', 'Open', icon('chevron')))),
     h('a.hub-card.wide', { href: siteUrl('sync', '#/files'), 'data-product': 'files' },
       h('span.hub-ic', icon('folder')),
       h('div.grow', h('h2', 'Forge Files'), h('p', 'Online storage in your browser: upload your files, open them anywhere and share them with a link. No app needed.')),
-      h('span.hub-go', 'Open →')),
+      h('span.hub-go', 'Open', icon('chevron'))),
     h('a.hub-card.wide', { href: siteUrl('games'), 'data-product': 'games-play' },
       h('span.hub-ic', icon('cards')),
       h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.')),
-      h('span.hub-go', 'Play →')));
+      h('span.hub-go', 'Play', icon('chevron'))));
 }
 
 // ---------- signed out: sign in to open the page you asked for ----------
@@ -100,13 +84,13 @@ function renderLanding(query) {
     // bots.forgedashboard.org: the bot dashboards need Discord, so only the Discord button.
     clear(app, h('main.landing',
       h('div.landing-box',
-        h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
+        h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
         h('h1', 'Forge bots'),
         h('p', 'Sign in to set up Forge, Forge AI and Forge Games on your servers.'),
         msg ? h('div.notice.warn', msg) : null,
         // The bots are Discord bots: sign in with Discord only.
         h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')),
-        h('p.small', h('a', { href: '#/bots' }, 'What the bots do'), ' · ', h('a', { href: '#/replace' }, 'Which of your bots can Forge replace?')),
+        h('p.row', h('a', { href: '#/bots' }, 'What the bots do'), h('a', { href: '#/replace' }, 'Replace your other bots')),
         h('div.points.small',
           h('div', 'Forge only reads who you are (your Discord name and picture), never your password or messages.'),
           h('div', 'You can manage a server if you have the right staff role or Manage Server there.')),
@@ -115,7 +99,7 @@ function renderLanding(query) {
   }
   clear(app, h('main.landing',
     h('div.landing-box.wide',
-      h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge Development Team logo', width: 160, height: 160 }),
+      h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
       h('h1', 'Forge'),
       h('p', 'Sign in with Discord to use Forge: the Forge Discord bots and Forge Sync. Forge Sync also needs Google, which you link on your Account page.'),
       msg ? h('div.notice.warn', msg) : null,
@@ -136,7 +120,7 @@ const helpers = () => ({ userBadge, legalLinks, doLogout });
 
 function legalLinks() {
   return h('nav.legal-links', { 'aria-label': 'About Forge' },
-    h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy Policy'), h('a', { href: '/terms' }, 'Terms of Service'));
+    h('a', { href: '/docs' }, 'Docs'), h('a', { href: '/privacy' }, 'Privacy'), h('a', { href: '/terms' }, 'Terms'));
 }
 
 // Your picture, top right: your account, switching accounts, adding one, signing out (account.js).
@@ -178,7 +162,7 @@ async function renderGuild(guildId, page) {
     try {
       await loadMeta(true);
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/servers' }, '← Back to servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a.btn.ghost.sm', { href: '#/servers' }, icon('back'), 'My servers')), errorBox(err)));
       return;
     }
     buildShell();

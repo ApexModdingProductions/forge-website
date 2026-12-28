@@ -27,9 +27,9 @@ export async function render(app, ctx) {
   const side = sidebar(ctx.parts);
   clear(app, h('main.fs-shell',
     h('header.fs-top',
-      h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => side.classList.toggle('open') }, icon('menu')),
+      h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', onclick: (e) => e.currentTarget.setAttribute('aria-expanded', String(side.classList.toggle('open'))) }, icon('menu')),
       // The logo goes to this part's home; the small button above it goes to the Forge home page.
-      withHomeUp(h('a.brand', { href: sync ? '#/sync' : '#/files', title: `${name} home` }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), name)),
+      withHomeUp(h('a.brand', { href: sync ? '#/sync' : '#/files', title: `${name} home` }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), name)),
       h('div.fs-top-right', ownerButton(), discordButton(), lockBtn, who)),
     h('div.fs-body', side,
       h('div.fs-main', body, ctx.legalLinks()))));
@@ -66,14 +66,15 @@ export async function render(app, ctx) {
 function shareList(body, status, again) {
   clear(body,
     status.canCreate ? h('div.passcode-wrap', createCard(status, again)) : null,
-    status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, status.needsDiscord ? 'link Discord on your Account page' : 'link Google on your Account page'), ' (Forge Sync needs both).') : null,
-    h('div.page-head', h('div', h('h1', status.user ? `Welcome back, ${status.user.name}` : 'Shared folders'), h('p', 'Your files and the folders shared with you. Open one to upload, download or share.')),
+    status.needsGoogle ? h('div.notice', 'You can open the folders shared with you. To get your own storage, teams and the Forge Sync app, ', h('a', { href: '#/account' }, status.needsDiscord ? 'link Discord' : 'link Google'), ' (Forge Sync needs both).') : null,
+    h('div.page-head', h('div', h('h1', status.user ? 'Your files' : 'Shared folders'), h('p', 'Your folders, and folders shared with you.')),
       status.home ? h('a.btn.primary', { href: '#/files/home' }, icon('upload'), 'Upload files') : null),
-    h('h2.fs-h2', 'Folders'),
     h('div.servers.fs-grid', status.shares.map(s => h('a.server', { href: `#/files/${encodeURIComponent(s.id)}` },
       h('span.fs-icon', icon(s.scoped || s.home || s.members ? 'folder' : s.builtin ? 'upload' : 'drive')),
-      h('div', { style: { minWidth: '0' } }, h('div.sname', s.name), h('div.small.muted', s.home ? 'Your own folders: create, manage and share them · Full access' : s.members ? 'Owner view of every manager\'s own folders · Full access' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''} · ${MODE_LABEL[s.mode]}` : s.builtin ? `Drop box · ${MODE_LABEL[s.mode]}` : MODE_LABEL[s.mode]))))),
-    status.via === 'discord' ? h('p.small.muted', { style: { marginTop: '26px' } }, 'Working on a project with a team? ', h('a', { href: '#/sync' }, 'Forge Sync'), ' keeps a folder on everyone\'s PC the same, live.') : null);
+      h('div.grow', h('div.sname', s.name),
+        h('div.small.muted', s.home ? 'Your own folders' : s.members ? 'Every manager\'s own folders' : s.scoped ? `Shared with you${s.from ? ' by ' + s.from : ''}` : s.builtin ? 'Drop box' : 'Folder'),
+        h('div.small.muted', MODE_LABEL[s.mode]))))),
+    status.via === 'discord' ? h('p.small.muted.mt-lg', 'Working on a project with a team? ', h('a', { href: '#/sync' }, 'Forge Sync'), ' keeps a folder on everyone\'s PC the same, live.') : null);
 }
 
 // ---------- the sidebar (like Dropbox or Google Drive): your files, the Forge Sync app, the rest of Forge ----------
@@ -89,11 +90,11 @@ function sidebar(parts) {
       item('account', '#/account', 'people', 'Your account', true)),
     h('div.fs-side-label', 'Forge Sync app'),
     h('nav.fs-navs', { 'aria-label': 'Forge Sync' },
-      item('about', '#/sync', 'sync', 'Forge Sync home'),
-      item('projects', '#/files/projects', 'drive', 'Projects and backups', true),
-      item('dev', '#/files/dev', 'terminal', 'Command line and tokens', true),
-      item('plans', '#/sync/pricing', 'star', 'Plans and pricing'),
-      item('app', '/downloads/ForgeSyncSetup.exe', 'download', 'Download the app', false, { onclick: downloadSync, title: 'Download the Forge Sync app for Windows' })),
+      item('about', '#/sync', 'sync', 'About'),
+      item('projects', '#/files/projects', 'drive', 'Projects', true),
+      item('dev', '#/files/dev', 'terminal', 'Command line', true),
+      item('plans', '#/sync/pricing', 'star', 'Pricing'),
+      item('app', '/downloads/ForgeSyncSetup.exe', 'download', 'Get the app', false, { onclick: downloadSync, title: 'Download the Forge Sync app for Windows' })),
     h('div.fs-side-label', 'More from Forge'),
     h('nav.fs-navs',
       item('forge', siteUrl('main'), 'home', 'Forge home'),
@@ -107,7 +108,7 @@ async function storageMeter(box) {
     const u = await filesApi('usage');
     if (!u) return;
     if (!u.quotaMB) { // Forge staff: no limit
-      clear(box, h('div.small', h('b', 'Your storage')), h('div.small.muted', `${fmtSize(u.usedBytes || 0)} used · no limit`));
+      clear(box, h('div.small', h('b', 'Your storage')), h('div.small.muted', `${fmtSize(u.usedBytes || 0)} used, no limit`));
       box.hidden = false;
       return;
     }

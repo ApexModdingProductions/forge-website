@@ -11,9 +11,9 @@ import { KNOWN_BOTS, matchBots } from './replaces.js';
 // The checker page, on the bots site once its address is live.
 const REPLACE_URL = () => siteUrl('bots', '#/replace');
 // My servers: pick a server and set up its bots (signed out: sign in first).
-const serversButton = (cls = '') => (state.user
-  ? h(`a.btn.primary${cls}`, { href: siteUrl('bots', '#/servers') }, discordMark(18), 'My servers')
-  : h(`a.btn.primary${cls}`, { href: login('/#/servers') }, icon('user'), 'Sign in to get started'));
+const serversButton = (cls = '', red = '.primary') => (state.user
+  ? h(`a.btn${red}${cls}`, { href: siteUrl('bots', '#/servers') }, discordMark(18), 'My servers')
+  : h(`a.btn${red}${cls}`, { href: login('/#/servers') }, icon('user'), 'Get started'));
 // Sign in (Discord; the Forge Sync sign-in also offers Google), then back to `next`.
 const login = (next) => `#/signin?next=${encodeURIComponent(next)}`;
 const jump = (id) => (e) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -24,12 +24,12 @@ function topBar(brand, links, home = siteUrl('main')) {
   const u = state.user;
   const onBots = hostKind() === 'bots';
   return h('header.sp-nav',
-    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), brand)),
+    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), brand)),
     h('nav.sp-links', links),
     ownerButton(),
     discordButton(),
     ...(u ? [onBots ? h('a.btn.sm.my-servers-link', { href: '#/servers' }, 'My servers') : null, accountMenu(u)]
-      : [h('a.btn.sm.primary', { href: login(onBots ? '/#/servers' : '/#/') }, 'Sign in')]));
+      : [h('a.btn.sm', { href: login(onBots ? '/#/servers' : '/#/') }, 'Sign in')]));
 }
 
 // ---------- forgedashboard.org: what Forge is ----------
@@ -41,26 +41,26 @@ export function renderWelcome(app, { query, legalLinks }) {
   const product = ({ id, ic, tone, name, tag, text, points, href, cta, more, wide }) => h('article.wl-product' + (wide ? '.wide' : ''), { 'data-tone': tone, id },
     h('div.wl-product-head', h('span.wl-ic', ic), h('div', h('h3', name), h('div.wl-tag', tag))),
     h('p', text), checks(points),
-    h('div.wl-actions', h('a.btn.primary', { href }, cta), more || null));
+    h('div.wl-actions', h('a.btn', { href }, cta), more || null));
   clear(app, h('main.sales-page.wl',
     topBar('Forge', [
       h('a', { href: siteUrl('bots') }, 'Discord bots'), h('a', { href: siteUrl('sync', '#/files') }, 'Files'),
       h('a', { href: siteUrl('sync') }, 'Forge Sync'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')]),
-    msg ? h('div.notice.warn', { style: { marginTop: '16px' } }, msg) : null,
+    msg ? h('div.notice.warn.mt', msg) : null,
     u ? h('div.wl-back', h('span', 'Welcome back, ', h('b', u.name), '.'),
       h('a', { href: siteUrl('bots', '#/servers') }, 'My servers'), h('a', { href: siteUrl('sync', '#/files') }, 'Your files'), h('a', { href: siteUrl('games') }, 'Play')) : null,
 
-    h('section.sp-hero.wl-hero',
-      h('div.sl-eyebrow', 'FORGE DEVELOPMENT TEAM'),
-      h('h1', 'Run your community. Ship your projects.'),
-      h('p.sp-lead', 'Forge makes the tools we wanted for our own community: Discord bots that handle the busywork of a server, live file sync for game and video teams, and a games dashboard your members actually come back to.'),
-      h('div.wl-cta',
-        h('a.btn.primary.big', { href: '#products', onclick: jump('products') }, 'See what we offer'),
-        h('a.btn.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots')),
-      h('p.small.muted', 'Free to start. Sign in with Discord. Forge Sync also needs Google linked.')),
+    h('section.sp-hero.wl-hero.with-shot',
+      h('div',
+        h('h1', 'Run your community'),
+        h('p.sp-lead', 'Discord bots for the busywork, a place for your files, live sync for your team, and games your members come back to.'),
+        h('div.wl-cta',
+          h('a.btn.primary.big', { href: '#products', onclick: jump('products') }, 'See everything'),
+          h('a.btn.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots')),
+        h('p.small.muted', 'Free to start. Sign in with Discord.')),
+      h('img.sp-mark', { src: '/assets/forge-logo.webp', alt: '', width: 288, height: 288 })),
 
     h('section.sp-section#products',
-      h('div.sl-eyebrow', 'WHAT ARE YOU HERE FOR?'),
       h('h2', 'Pick what you need'),
       h('p.sp-sub', 'Each one works on its own. Use one, or all of them.'),
       h('div.wl-products',
@@ -69,26 +69,26 @@ export function renderWelcome(app, { query, legalLinks }) {
           points: ['Forge: moderation, auto-mod, anti-nuke, tickets, applications, logs, welcome cards and 30 more tools',
             'Forge AI: an AI that knows your server, answers members and builds channels and roles for you',
             'Forge Games: economy, casino games, levels, shop and giveaways'],
-          href: siteUrl('bots'), cta: 'Explore the bots', more: h('a.btn', { href: REPLACE_URL() }, icon('search'), 'What can it replace?') }),
+          href: siteUrl('bots'), cta: 'See the bots', more: h('a.btn', { href: REPLACE_URL() }, 'What it replaces') }),
         product({ id: 'files', tone: 'files', ic: icon('folder'), name: 'Forge Files', tag: 'For developers and creators',
           text: 'Online storage in your browser. Upload your files, open them anywhere and share them with a link. No app needed.',
           points: ['Drag and drop files or whole folders, on your PC or phone', 'Share with a link or with people, with a passcode if you want', 'Older versions kept, so nothing is lost when you upload again'],
-          href: siteUrl('sync', '#/files'), cta: u ? 'Open your files' : 'Use Forge Files' }),
+          href: siteUrl('sync', '#/files'), cta: u ? 'Open files' : 'Try it' }),
         product({ id: 'sync', tone: 'sync', ic: icon('sync'), name: 'Forge Sync', tag: 'For game, mod and video teams',
           text: 'A folder on your PC that stays identical on every teammate\'s PC. Save, and it is on their machine a second later.',
           points: ['Live sync with file locks, so two people never overwrite each other', 'Your own GitHub, Google Drive or the Forge server', 'Made for Enfusion, Unreal, Unity, Godot, Premiere and more', 'Encrypted backups of any folder'],
-          href: siteUrl('sync'), cta: 'Explore Forge Sync' }),
-        product({ id: 'games', tone: 'games', ic: icon('cards'), name: 'Forge Games', tag: 'For members of servers with Forge Games',
+          href: siteUrl('sync'), cta: 'See Forge Sync' }),
+        product({ id: 'games', tone: 'games', ic: icon('cards'), name: 'Forge Games', tag: 'For members',
           text: 'Your wallet, the games and the shop for every server you play in, right in your browser.',
           points: ['Blackjack, slots, roulette, dice and more', 'Shop, items and jobs', 'Leaderboards and giveaways'],
           href: siteUrl('games'), cta: 'Play now', wide: true }))),
 
     h('section.sp-section',
       h('div.wl-why',
-        h('div', h('div.sl-eyebrow', 'WHY FORGE'), h('h2', 'Built by a community, for communities'),
+        h('div', h('h2', 'Built by a community'),
           h('p', 'Forge started in game modding: big Discord servers, teams spread across time zones, and projects made of thousands of huge files. We kept stitching together a dozen bots and a shared drive that never quite worked. So we built our own, and made it good enough to share.'),
           h('p', 'Everything is set up from one website with one sign-in. No paid tiers on the bots\' core features, no ads, and your files and data are never sold or used to train AI.')),
-        h('ul.sp-checks', ['One sign-in for everything', 'Set up from the website, not with commands', 'Your data stays yours', 'Made and run by people who use it every day']
+        h('ul.sp-checks', ['One sign-in for everything', 'Set up on the website, not with commands', 'Your data stays yours', 'Made by people who use it every day']
           .map((t) => h('li', icon('check'), h('span', t)))))),
 
     h('section.sp-final',
@@ -133,7 +133,7 @@ export function renderBotsLanding(app, { legalLinks }) {
   document.title = 'Forge Discord bots · Forge, Forge AI and Forge Games';
   const botSection = (key) => {
     const b = BOTS[key]; const p = BOT_PAGES[key];
-    const invite = h('a.btn.primary', { target: '_blank', rel: 'noopener', hidden: true }, discordMark(16), 'Add to Discord');
+    const invite = h('a.btn', { target: '_blank', rel: 'noopener', hidden: true }, discordMark(16), 'Add to Discord');
     botInfo(key).then((info) => { const url = inviteFor(info); if (url) { invite.href = url; invite.hidden = false; } });
     return h('section.sp-section.wl-bot', { id: key },
       h('div.wl-bot-head', h('span.wl-ic', icon(b.icon)), h('div', h('h2', b.name), h('p.wl-tag', p.tag)), h('div.wl-actions', invite)),
@@ -141,29 +141,29 @@ export function renderBotsLanding(app, { legalLinks }) {
   };
   clear(app, h('main.sales-page.wl',
     topBar('Forge bots', [
-      h('a', { href: REPLACE_URL() }, 'What can Forge replace?'), h('a', { href: siteUrl('games') }, 'Forge Games Dashboard'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
-    h('section.sp-hero.wl-hero',
-      h('div.sl-eyebrow', 'FORGE DISCORD BOTS'),
-      h('h1', 'Three bots. Everything your server needs.'),
-      h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
-      h('div.wl-cta',
-        serversButton('.big'),
-        h('a.btn.big', { href: REPLACE_URL() }, icon('search'), 'What can Forge replace?'))),
+      h('a', { href: REPLACE_URL() }, 'Replace a bot'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
+    h('section.sp-hero.wl-hero.with-shot',
+      h('div',
+        h('h1', 'Bots for your server'),
+        h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
+        h('div.wl-cta',
+          serversButton('.big'),
+          h('a.btn.big', { href: REPLACE_URL() }, 'What they replace'))),
+      h('img.sp-shot', { src: '/assets/shot-bots.webp', alt: 'The Forge dashboard with the members, tickets and recent moderation cases of a server', width: 1200, height: 760 })),
     BOT_ORDER.map(botSection),
     h('section.sp-section.wl-replace#replace',
-      h('div.sl-eyebrow', 'BOT CLEAN-UP'),
-      h('h2', 'Which of your bots can Forge replace?'),
+      h('h2', 'Replace your other bots'),
       h('p.sp-sub', 'List the bots in your server and see which ones Forge can replace, which Forge bots you need, and which to keep.'),
-      h('div.wl-cta', h('a.btn.primary.big', { href: REPLACE_URL() }, icon('search'), 'Check your bots'))),
+      h('div.wl-cta', h('a.btn.big', { href: REPLACE_URL() }, 'Check your bots'))),
     h('section.sp-final',
-      h('h2', 'Set it up in a few minutes'),
-      h('div.wl-cta', serversButton('.big'), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
+      h('h2', 'Set up in minutes'),
+      h('div.wl-cta', serversButton('.big', ''), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
     legalLinks()));
 }
 
 // ---------- What can Forge replace? (its own page: #/replace, linked from the bots and welcome pages) ----------
 export function renderReplace(app, { legalLinks }) {
-  document.title = 'Which of your bots can Forge replace? · Forge';
+  document.title = 'Replace your other bots · Forge';
   const result = h('div.wl-results');
   const input = h('textarea.wl-input', { rows: 4, placeholder: 'MEE6, Dyno, Ticket Tool, Carl-bot…', 'aria-label': 'The bots in your server', spellcheck: false });
   // Can replace: Forge does what people use that bot for (all of it, or everything but a few extras).
@@ -200,23 +200,22 @@ export function renderReplace(app, { legalLinks }) {
 
   clear(app, h('main.sales-page.wl',
     topBar('Forge bots', [
-      h('a', { href: siteUrl('bots') }, 'The bots'), h('a', { href: siteUrl('games') }, 'Forge Games Dashboard'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
+      h('a', { href: siteUrl('bots') }, 'The bots'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
     h('section.sp-section.wl-replace#replace',
-      h('div.sl-eyebrow', 'BOT CLEAN-UP'),
-      h('h1', 'Which of your bots can Forge replace?'),
+      h('h1', 'Replace your other bots'),
       h('p.sp-sub', 'List the bots in your server, or click the ones you have. You\'ll see which ones Forge can replace, which Forge bots you need for that, and which to keep because they have features Forge doesn\'t.'),
       h('div.wl-finder',
         h('div',
           input,
-          h('div.wl-picks', popular.map((n) => h('button.wl-pick', { type: 'button', onclick: () => pick(n) }, '+ ', n))),
-          h('div.row', { style: { gap: '8px', marginTop: '10px' } },
+          h('div.wl-picks', popular.map((n) => h('button.wl-pick', { type: 'button', onclick: () => pick(n) }, icon('plus'), n))),
+          h('div.row.mt',
             h('button.btn.primary', { type: 'button', onclick: check }, icon('search'), 'Check'),
             h('button.btn.ghost', { type: 'button', onclick: () => { input.value = ''; check(); } }, 'Clear')),
-          h('p.small.muted', `We know ${KNOWN_BOTS.length} popular bots. Nothing you type is sent anywhere: the check runs in your browser.`)),
+          h('p.small.muted.mt', `We know ${KNOWN_BOTS.length} popular bots. Nothing you type is sent anywhere: the check runs in your browser.`)),
         result)),
     h('section.sp-final',
       h('h2', 'Ready to clean up?'),
-      h('div.wl-cta', serversButton('.big'), h('a.btn.big', { href: siteUrl('bots') }, 'See all the bots'))),
+      h('div.wl-cta', serversButton('.big', ''), h('a.btn.big', { href: siteUrl('bots') }, 'See the bots'))),
     legalLinks()));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) check(); });
   check();

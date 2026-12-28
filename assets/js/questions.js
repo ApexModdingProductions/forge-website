@@ -6,7 +6,7 @@ import { h, add, clear, field, textInput, textArea, selectInput, switchInput, ic
 const TYPES = [
   { value: 'short', label: 'Short text', hint: 'They type one line.' },
   { value: 'paragraph', label: 'Long text', hint: 'They type a longer answer.' },
-  { value: 'yesno', label: 'Yes / No', hint: 'They pick Yes or No.' },
+  { value: 'yesno', label: 'Yes or No', hint: 'They pick Yes or No.' },
   { value: 'choice', label: 'Multiple choice', hint: 'They pick from your list.' },
   { value: 'image', label: 'Image upload', hint: 'They upload one or more images.' },
   { value: 'nda', label: 'Agreement', hint: 'An NDA, rules, terms or any agreement: they read it, tick "I agree" and type their full legal name as a signature.' }
@@ -37,6 +37,13 @@ function blank(type) {
   if (type === 'image') q.maxFiles = 3;
   if (type === 'nda') { q.ndaText = ''; q.kind = 'nda'; }
   return q;
+}
+
+/** The small arrow in a dropdown, for the form preview. */
+function caretIcon() {
+  const svg = icon('caret');
+  svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+  return svg;
 }
 
 /** Problems that stop saving (first one is shown). */
@@ -106,12 +113,12 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
       const upd = () => { count.textContent = `${(q.ndaText || '').length.toLocaleString()} / ${k.ndaMax.toLocaleString()} characters`; };
       area.addEventListener('input', () => { q.ndaText = area.value; upd(); changed(); });
       upd();
-      extras.push(h('div.choice-box',
+      extras.push(h('div',
         field('Agreement text', area, kind === 'ticket'
           ? 'Shown in full in the ticket form (Discord fits about 3,800 characters there).'
           : 'Shown in full in DMs (over several messages if it is long) and on the website.'),
         count,
-        h('p.small.muted', { style: { margin: '6px 0 0' } }, 'To sign, they tick "I have read and agree" and type their full legal name. Forge saves the exact text, a SHA-256 fingerprint of it, their typed name, their Discord account and the time. ',
+        h('p.small.muted.mt-sm', 'To sign, they tick "I have read and agree" and type their full legal name. Forge saves the exact text, a SHA-256 fingerprint of it, their typed name, their Discord account and the time. ',
           q.required !== false ? (kind === 'ticket' ? 'Required: the ticket only opens once it is signed.' : 'Required: declining cancels the application.') : 'Optional: they can decline and still continue.')));
     }
 
@@ -121,19 +128,19 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
         h('span.muted.small', { style: { width: '22px', textAlign: 'right', flex: 'none' } }, `${oi + 1}.`),
         h('div', { style: { flex: '1', minWidth: '0' } }, textInput(o, { maxlength: 100, placeholder: `Option ${oi + 1}`, 'aria-label': `Option ${oi + 1}`, emoji: 'unicode', oninput: e => { q.options[oi] = e.target.value; changed(); } })),
         h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': `Remove option ${oi + 1}`, disabled: q.options.length <= 2, onclick: () => { q.options.splice(oi, 1); changed(true); } }, icon('trash'))));
-      extras.push(h('div.choice-box',
+      extras.push(h('div',
         h('div.lbl-sm', 'Options'),
-        h('div.stack', { style: { gap: '6px' } }, rows),
-        h('div.row.between', { style: { marginTop: '10px' } },
+        h('div.stack', { style: { gap: 'var(--s2)' } }, rows),
+        h('div.row.between.mt',
           q.options.length < 25
             ? h('button.btn.sm', { type: 'button', onclick: () => { q.options.push(''); changed(true); setTimeout(() => [...wrap.querySelectorAll(`[aria-label="Option ${q.options.length}"]`)].pop()?.focus(), 0); } }, icon('plus'), 'Add option')
             : h('span.small.muted', 'Up to 25 options'),
-          switchInput(q.multi === true, v => { q.multi = v; changed(); }, 'Allow picking more than one'))));
+          switchInput(q.multi === true, v => { q.multi = v; changed(); }, 'Allow several answers'))));
     }
 
     if (q.type === 'yesno' && k.explain) {
       const when = q.explain || 'never';
-      extras.push(h('div.choice-box',
+      extras.push(h('div.stack',
         field('Ask them to tell us more', selectInput([
           { value: 'never', label: 'No, just Yes or No' },
           { value: 'yes', label: 'When they answer Yes' },
@@ -151,14 +158,14 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
     }
 
     return h('div.item',
-      h('div.item-head', { style: { marginBottom: '8px' } },
+      h('div.item-head', { style: { marginBottom: 'var(--s2)' } },
         h('strong', `Question ${i + 1}`),
         h('div.row',
           h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(-1) }, icon('up')),
           h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': 'Move down', disabled: i === questions.length - 1, onclick: () => move(1) }, icon('down')),
           h('button.btn.ghost.icon-btn', { type: 'button', 'aria-label': 'Delete question', onclick: () => { questions.splice(i, 1); changed(true); } }, icon('trash')))),
       k.textHint ? field('Question', textEl, k.textHint) : textEl,
-      h('div.form-grid', { style: { marginTop: '10px' } },
+      h('div.form-grid.mt',
         field('Answer type', selectInput(TYPES.map(t => ({ value: t.value, label: t.label })), q.type, {
           onchange: e => {
             const keep = { [k.textKey]: q[k.textKey], id: q.id, required: q.required };
@@ -168,7 +175,7 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
           }
         }), typeDef.hint),
         h('div', { style: { alignSelf: 'center' } }, switchInput(q.required !== false, v => { q.required = v; changed(); }, 'Must be answered'))),
-      extras);
+      extras.length ? h('div.stack.mt', extras) : null);
   }
 
   /** Rough picture of the Discord pop-up form (tickets only). */
@@ -186,7 +193,7 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
           q.type === 'image'
             ? h('div.mp-input.mp-upload', `Drop up to ${q.maxFiles || 3} image${(q.maxFiles || 3) === 1 ? '' : 's'} here`)
             : q.type === 'yesno' || q.type === 'choice'
-              ? h('div.mp-input.mp-select', q.type === 'yesno' ? 'Yes or No' : (q.multi ? 'Pick one or more' : 'Pick one'), h('span', '▾'))
+              ? h('div.mp-input.mp-select', q.type === 'yesno' ? 'Yes or No' : (q.multi ? 'Pick one or more' : 'Pick one'), caretIcon())
               : h(`div.mp-input${q.type === 'paragraph' ? '.tall' : ''}`, q.placeholder || ''))),
         h('div.mp-actions', h('span.dbtn.Secondary', 'Cancel'), h('span.dbtn', 'Submit')))) : null);
   }
@@ -196,11 +203,11 @@ export function questionsEditor(questions, { kind = 'application', onChange = ()
     const full = free <= 0;
     clear(wrap,
       questions.length ? questions.map(questionCard) : h('p.muted.small', kind === 'ticket'
-        ? 'No questions: clicking the button opens the ticket straight away.'
+        ? 'No questions: clicking the button opens the ticket right away.'
         : 'Add at least one question.'),
       full ? h('p.small.muted', kind === 'ticket' ? 'The form is full: Discord pop-up forms hold 5 parts (an agreement uses 3).' : `Up to ${k.max} questions.`)
         : h('div.add-type',
-          h('span.muted.small', 'Add a question:'),
+          h('span.muted.small', 'Add a question'),
           TYPES.map(t => h('button.btn.sm', { type: 'button', disabled: kind === 'ticket' && slotsOf({ type: t.value }) > free, title: kind === 'ticket' && slotsOf({ type: t.value }) > free ? 'Not enough room left in the Discord form (an agreement needs 3 of the 5 parts)' : null, onclick: () => {
             questions.push(blank(t.value));
             changed(true);

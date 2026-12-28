@@ -8,7 +8,7 @@ const only = (...subs) => p => subs.includes(p.sub);
 
 export async function render(root) {
   add(root,
-    h('div.page-head', h('div', h('h1', 'Tools'), h('p', 'Content creators, social feeds, scheduled and sticky messages, reputation, quote pictures and moderation extras.'))),
+    h('div.page-head', h('div', h('h1', 'Tools'), h('p', 'Creator posts, feeds, scheduled and sticky messages, reputation and quotes.'))),
     creatorCard(),
     h('div.card',
       h('h2', 'Social feeds'),
@@ -62,20 +62,20 @@ function creatorCard() {
     actionTabs([
       { label: 'Set up', command: 'creators', filter: only('setup'), hideChannel: true },
       { label: 'List', command: 'creators', filter: only('list'), hideChannel: true },
-      { label: 'Link for a member', command: 'creators', filter: only('link'), hideChannel: true },
+      { label: 'Link a member', command: 'creators', filter: only('link'), hideChannel: true },
       { label: 'Unlink', command: 'creators', filter: only('unlink'), hideChannel: true }
     ], { intro: 'Pick your content creator role and a channel. Members with that role link their Twitch or YouTube once, and Forge posts by itself when they go live or put up a video. Losing the role stops it. Leave a box empty to keep what it was.' }),
     h('p.small.muted', 'Give your creators this page. They can link the accounts on their Discord profile there in one click:'),
-    h('div.row', { style: { flexWrap: 'wrap' } }, h('code', { style: { overflowWrap: 'anywhere' } }, link), copy));
+    h('div.row', h('code', { style: { overflowWrap: 'anywhere' } }, link), copy));
 }
 
 // Make it a Quote: the same picture as right-clicking a message in Discord.
 function quoteCard() {
-  const link = h('input', { type: 'url', placeholder: 'Message link (right-click a message, Copy Message Link)', 'aria-label': 'Message link', style: { flex: '1', minWidth: '260px' } });
+  const link = h('input', { type: 'url', placeholder: 'Message link', 'aria-label': 'Message link', style: { flex: '1', minWidth: '260px' } });
   const ch = channelSelect('', CHANNEL_KINDS.text, { empty: 'Same channel as the message' });
   let color = false;
   const out = h('div.small');
-  const go = h('button.btn.primary', { type: 'button' }, 'Make the quote');
+  const go = h('button.btn', { type: 'button' }, 'Make quote');
   go.addEventListener('click', () => busy(go, async () => {
     if (!link.value.trim()) throw new Error('Paste a message link');
     const r = await bot('quote.post', { link: link.value.trim(), channelId: ch.value || null, color });
@@ -84,8 +84,9 @@ function quoteCard() {
   }));
   return h('div.card',
     h('h2', 'Make it a Quote'),
-    h('p.muted.small', 'Turns a message into a quote picture with the author\'s avatar. In Discord: right-click a message, Apps, Make it a Quote.'),
-    h('div.row', link),
-    h('div.row', ch, switchInput(false, v => { color = v; }, 'Color avatar (off: black and white)'), go),
-    out);
+    h('p.muted.small', 'Turns a message into a quote picture with the author\'s avatar, in black and white unless you turn color on. To get the link, right-click a message in Discord and pick Copy Message Link. You can also right-click it there and pick Apps, then Make it a Quote.'),
+    h('div.stack',
+      h('div.row', link),
+      h('div.row', ch, switchInput(false, v => { color = v; }, 'Color avatar'), go),
+      out));
 }

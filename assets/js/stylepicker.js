@@ -1,6 +1,6 @@
 // Channel name style picker: every option is shown in the real font, with a
 // live preview that copies Forge's own renaming rules (src/utils/style.js).
-import { h, clear, switchInput, multiText } from './ui.js';
+import { h, clear, switchInput, multiText, icon } from './ui.js';
 
 const SAMPLE_CHANNELS = ['general-chat', 'announcements', 'bug-reports'];
 const SAMPLE_CATEGORY = 'server stuffs';
@@ -47,7 +47,7 @@ export function stylePicker({ meta, settings, mark }) {
   const drawPreview = () => {
     const chans = state.acronyms.length ? [SAMPLE_CHANNELS[0], `${state.acronyms[0].toLowerCase()}-news`, SAMPLE_CHANNELS[2]] : SAMPLE_CHANNELS;
     clear(preview,
-      h('div.sp-cat', '⌄ ', categoryName(SAMPLE_CATEGORY)),
+      h('div.sp-cat', icon('chevron'), categoryName(SAMPLE_CATEGORY)),
       chans.map(c => h('div.sp-chan', h('span.sp-hash', '#'), channelName(c))));
   };
 

@@ -1,8 +1,8 @@
 // Browsing one shared folder: open, upload, rename, delete.
 import { filesApi } from '../api.js';
-import { add, clear, confirmDialog, errorBox, h, icon, toast } from '../ui.js';
+import { add, clear, confirmDialog, errorBox, h, icon, toast, when } from '../ui.js';
 import { fileShareDialog, historyDialog, shareDialog, spaceDialog } from './dialogs.js';
-import { MODE_LABEL, TEXT_EXT, encPath, fmtDate, fmtSize, joinPath, promptName } from './shared.js';
+import { MODE_LABEL, TEXT_EXT, encPath, fmtSize, joinPath, promptName } from './shared.js';
 import { collectEntries, uploadFile } from './upload.js';
 
 // ---------- browser ----------
@@ -59,17 +59,17 @@ export async function browser(body, status, share, dirPath, current, relock) {
     setTimeout(refresh, okCount === files.length ? 600 : 2500);
   }
 
-  const usage = h('span.badge', 'Space: …');
-  if (share.id === 'home') filesApi('usage').then(u => { usage.textContent = !u.quotaMB ? `Space: ${fmtSize(u.usedBytes)} · no limit` : `Space: ${fmtSize(u.usedBytes)} of ${u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB'}`; }).catch(() => { usage.hidden = true; });
+  const usage = h('span.badge', 'Checking space…');
+  if (share.id === 'home') filesApi('usage').then(u => { usage.textContent = !u.quotaMB ? `${fmtSize(u.usedBytes)} used, no limit` : `${fmtSize(u.usedBytes)} of ${u.quotaMB >= 1024 ? (u.quotaMB / 1024).toFixed(u.quotaMB % 1024 ? 1 : 0) + ' GB' : u.quotaMB + ' MB'} used`; }).catch(() => { usage.hidden = true; });
   const toolbar = h('div.row.fs-tools',
     canWrite ? h('button.btn.primary', { type: 'button', onclick: () => fileInput.click() }, icon('upload'), 'Upload files') : null,
     canWrite ? h('button.btn', { type: 'button', title: 'Upload a whole folder, keeping its structure', onclick: () => folderInput.click() }, icon('upload'), 'Upload folder') : null,
     canWrite ? h('button.btn', { type: 'button', onclick: newFolder }, icon('plus'), 'New folder') : null,
-    h('a.btn', { href: dl(data.path), title: 'Download this whole folder as a .zip' }, icon('download'), 'Download folder (.zip)'),
-    status.canShare && (share.id === 'storage' || share.id === 'home') && data.path ? h('button.btn', { type: 'button', onclick: () => shareDialog(share, data.path, status) }, icon('link'), 'Share this folder') : null,
+    h('a.btn', { href: dl(data.path), title: 'Download this whole folder as a .zip' }, icon('download'), 'Download'),
+    status.canShare && (share.id === 'storage' || share.id === 'home') && data.path ? h('button.btn', { type: 'button', onclick: () => shareDialog(share, data.path, status) }, icon('link'), 'Share') : null,
     share.id === 'home' ? usage : null,
-    share.id === 'home' && status.canAsk ? h('button.btn.sm', { type: 'button', onclick: () => spaceDialog() }, icon('plus'), 'Ask for more space') : null,
-    h('span.badge' + (canFull ? '.warn' : canWrite ? '.accent' : ''), MODE_LABEL[share.mode]));
+    share.id === 'home' && status.canAsk ? h('button.btn.sm', { type: 'button', onclick: () => spaceDialog() }, 'More space') : null,
+    h('span.badge', MODE_LABEL[share.mode]));
 
   async function newFolder() {
     const name = await promptName('New folder', 'Folder name', '');
@@ -87,7 +87,7 @@ export async function browser(body, status, share, dirPath, current, relock) {
       : h('span.fs-name', icon('file'), e.name, e.v ? h('span.badge.accent.fs-vbadge', { title: `${e.vcount} versions` }, `v${e.v}`) : null);
     const actions = h('div.row.fs-actions',
       !e.dir && TEXT_EXT.test(e.name) && e.size < 20 * 1024 * 1024 ? h('button.btn.ghost.sm', { type: 'button', onclick: () => view(full, e) }, 'View') : null,
-      !e.dir ? h('button.btn.ghost.sm', { type: 'button', title: 'Version history', 'aria-label': `History of ${e.name}`, onclick: () => historyDialog(share, full, e.name, refresh, relock) }, icon('clock'), e.vcount ? `History (${e.vcount})` : 'History') : null,
+      !e.dir ? h('button.btn.ghost.sm', { type: 'button', title: e.vcount ? `Version history (${e.vcount})` : 'Version history', 'aria-label': `History of ${e.name}`, onclick: () => historyDialog(share, full, e.name, refresh, relock) }, icon('clock'), 'History') : null,
       e.dir && canShareHere ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this folder with people or a link', 'aria-label': `Share ${e.name}`, onclick: () => shareDialog(share, full, status) }, icon('link'), 'Share') : null,
       !e.dir && canShareHere ? h('button.btn.ghost.sm', { type: 'button', title: 'Share this file with a link and passcode', 'aria-label': `Share ${e.name}`, onclick: () => fileShareDialog(share, full) }, icon('link'), 'Share') : null,
       h('a.btn.ghost.sm', { href: dl(full), title: e.dir ? 'Download as .zip' : 'Download', 'aria-label': `Download ${e.name}` }, icon('download'), e.dir ? '.zip' : null),
@@ -100,7 +100,7 @@ export async function browser(body, status, share, dirPath, current, relock) {
         if (!await confirmDialog(`Delete ${e.dir ? 'folder' : 'file'}?`, `"${e.name}"${e.dir ? ' and everything inside it' : ''} will be deleted from the owner's computer. This cannot be undone.`, 'Delete')) return;
         try { await filesApi('delete', { share: share.id, path: full }); toast('Deleted'); refresh(); } catch (err) { fail(err); }
       } }, icon('trash')) : null);
-    return h('tr', h('td', name), h('td.fs-num', e.dir ? '' : fmtSize(e.size)), h('td.fs-date', fmtDate(e.mtime)), h('td', actions));
+    return h('tr', h('td', name), h('td.fs-num', e.dir ? '' : fmtSize(e.size)), h('td.fs-date', when(e.mtime)), h('td', actions));
   });
 
   async function view(full, e) {
@@ -117,7 +117,7 @@ export async function browser(body, status, share, dirPath, current, relock) {
     } catch (err) { fail(err); }
   }
 
-  const drop = h('div.fs-drop', { hidden: !canWrite }, icon('upload'), 'Drop files or whole folders here to upload',
+  const drop = h('div.fs-drop', { hidden: !canWrite }, icon('upload'), h('strong', 'Drop files or folders here'),
     h('span.small.muted', `Up to ${status.maxUploadMB} MB each. A file with the same name becomes a new version and the older one is kept.`));
   // Properties (not addEventListener) so a refresh replaces the handlers instead of stacking them.
   const over = (on) => drop.classList.toggle('over', on);
@@ -140,7 +140,7 @@ export async function browser(body, status, share, dirPath, current, relock) {
       rows.length
         ? h('div.table-wrap.stack', h('table', h('thead', h('tr', h('th', 'Name'), h('th.fs-num', 'Size'), h('th', 'Modified'), h('th', ''))), h('tbody', rows)))
         : h('div.empty', h('h3', 'This folder is empty'), canWrite ? h('p', 'Upload something with the button above, or drop files here.') : null,
-          status.canShare && (share.id === 'storage' || share.id === 'home') && !data.path ? h('p.small.muted', share.id === 'home' ? 'This is your own space. Create folders here, upload into them, and press "Share this folder" inside one to give people or a link access to just that folder.' : 'Tip: create a folder, open it, then press "Share this folder" to give people or a link access to just that folder.') : null),
+          status.canShare && (share.id === 'storage' || share.id === 'home') && !data.path ? h('p.small.muted', share.id === 'home' ? 'This is your own space. Create folders here, upload into them, and press Share inside one to give people or a link access to just that folder.' : 'Tip: create a folder, open it, then press Share to give people or a link access to just that folder.') : null),
       data.truncated ? h('p.small.muted', 'Only the first 5,000 items are shown.') : null),
     drop);
 }

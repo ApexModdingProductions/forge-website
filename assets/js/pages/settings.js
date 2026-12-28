@@ -89,7 +89,7 @@ export async function render(root) {
 
   // Health check
   const checkOut = h('div');
-  const checkBtn = h('button.btn', { type: 'button' }, 'Run setup check');
+  const checkBtn = h('button.btn', { type: 'button', title: 'Checks channels, roles and permissions, like /config check' }, 'Check setup');
   checkBtn.addEventListener('click', () => busy(checkBtn, async () => {
     const res = await runQuick('config', { sub: 'check' });
     renderResult(checkOut, res);
@@ -98,13 +98,15 @@ export async function render(root) {
   add(root, 
     h('div.page-head', h('div', h('h1', 'Settings'), h('p', 'The same settings as /config, with pickers instead of IDs. Changes save together.')), checkBtn),
     checkOut,
-    sections,
+    h('h2.group-title', 'Channels'), sections.slice(0, 2),
+    h('h2.group-title', 'Roles and lists'), sections[2],
     h('div.card', h('h2', 'Staff roles'),
-      h('p.muted.small', 'Who Forge treats as staff. Anyone with Administrator or Manage Server counts as staff too. Add as many roles as you like.'),
+      h('p.muted.small', 'Who Forge treats as staff. Anyone with Administrator or Manage Server counts as staff too. These are the same lists as on the ', h('a', { href: `#/g/${state.guildId}/roles` }, 'Staff roles page'), '.'),
       staffRows.length ? staffRows : h('div.notice.warn', 'Forge is running an older version without these settings here. Restart the bot (@Forge redeploy) and refresh, or use the Staff roles page.')),
-    h('div.card', h('h2', 'Channel & role lists'), h('p.muted.small', 'Add as many as you like. Same as /config list-add and /config list-remove. The verified and unverified roles are on the Verification page.'),
+    h('div.card', h('h2', 'Channel and role lists'), h('p.muted.small', 'Add as many as you like. Same as /config list-add and /config list-remove. The verified and unverified roles are on the Verification page.'),
       listRows.length ? listRows : h('div.notice.warn', 'Forge is running an older version without list settings. Restart the bot (@Forge redeploy) and refresh this page.')),
-    h('div.card', h('h2', 'Allowed websites'), lwRow),
+    h('h2.group-title', 'Advanced'), sections[3],
+    h('div.card', h('h2', 'Link filter'), lwRow),
     h('div.card', h('h2', 'Quick setup'),
       h('p.muted.small', 'Let Forge create and connect its channels for you: log channels, member-count stats channels, or the suggestion channels. Channel name style is on the Bot profile page.'),
       actionForm('setup', { hideChannel: true })),

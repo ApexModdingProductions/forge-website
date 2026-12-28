@@ -1,6 +1,6 @@
 // Shared profile picture + banner editor (server page and owner page, Forge and Forge AI).
 import { bot } from './api.js';
-import { h, clear, busy, confirmDialog, toast } from './ui.js';
+import { h, clear, busy, confirmDialog, toast, avatar as personPicture } from './ui.js';
 
 /** Ask for an image file and return it as base64 (no resizing, so GIFs stay animated). */
 function pickImage() {
@@ -33,7 +33,7 @@ export function profileEditor(opts) {
     const banner = h('div.profile-banner');
     const bannerUrl = p.banner || p.fallbackBanner;
     if (bannerUrl) banner.style.backgroundImage = `url("${bannerUrl}")`;
-    const avatar = h('img.profile-avatar', { src: p.avatar || p.fallbackAvatar, alt: '' });
+    const avatar = h('div.profile-avatar', personPicture(p.avatar || p.fallbackAvatar, name, 72)); // letters when there is no picture
 
     const act = (what, label, remove) => {
       const btn = h(`button.btn.sm${remove ? '.ghost' : ''}`, { type: 'button' }, label);

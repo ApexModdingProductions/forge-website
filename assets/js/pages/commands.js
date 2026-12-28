@@ -4,7 +4,7 @@ import { commandForm, getCommands } from '../cmdform.js';
 export async function render(root) {
   const commands = await getCommands();
   const list = h('div.cmd-list', { role: 'list' });
-  const formHost = h('div.card', h('p.muted', 'Pick a command on the left.'));
+  const formHost = h('div.card', h('p.muted', 'Pick a command from the list.'));
   const search = textInput('', { type: 'search', placeholder: 'Search commands' });
   let current = null;
 
@@ -19,15 +19,15 @@ export async function render(root) {
         onclick: () => { current = c.name; drawList(); open(c); }
       }, `/${c.name}`, h('span.cd', c.allowed ? c.description : `${c.description} (no permission)`))));
   };
-  const open = (c) => clear(formHost, h('h2', `/${c.name}`), commandForm(c));
+  const open = (c) => clear(formHost, h('h2', `/${c.name}`), commandForm(c, { primary: true }));
   search.addEventListener('input', drawList);
   drawList();
 
   add(root, 
     h('div.page-head', h('div', h('h1', 'All commands'),
-      h('p', 'Every Forge slash command, as a form. It runs the real command with your permissions — the result shows here, and anything public appears in Discord.'))),
+      h('p', 'Every Forge slash command as a form. It runs with your permissions. The result shows here, and anything public shows in Discord.'))),
     h('div.split.cmds',
-      h('div.card', search, h('div', { style: { height: '10px' } }), list),
+      h('div.card', h('div.stack', search, list)),
       formHost)
   );
 }

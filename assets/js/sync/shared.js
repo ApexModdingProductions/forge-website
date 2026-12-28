@@ -1,20 +1,20 @@
 // What the Forge Sync pages share: sizes, dates, paths and small helpers.
-import { h } from '../ui.js';
+import { h, whenText } from '../ui.js';
 
 /** Which page is on screen: a new number each time one opens, so a slow answer for an old page is dropped. */
 export const visit = { token: 0 };
 
-export const MODE_LABEL = { read: 'Read only', write: 'Upload allowed', full: 'Full access' };
+export const MODE_LABEL = { read: 'View only', write: 'Can upload', full: 'Full access' };
 export const TEXT_EXT = /\.(txt|md|json|js|mjs|ts|css|html?|xml|ya?ml|log|ini|cfg|conf|csv|py|c|h|cpp|cs|java|lua|bat|ps1|sh|toml|sql|enfusion|c4d)$/i;
 
 export const fmtSize = (n) => {
   if (!n) return '0 B';
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
-  return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`;
+  return `${(n / 1024 ** i).toFixed(i ? 1 : 0).replace(/\.0$/, '')} ${u[i]}`;
 };
 
-export const fmtDate = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+export const fmtDate = (ms) => whenText(ms);
 export const joinPath = (a, b) => [a, b].filter(Boolean).join('/');
 export const encPath = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
 

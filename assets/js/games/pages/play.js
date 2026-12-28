@@ -1,14 +1,14 @@
 // Casino: blackjack, slots, roulette, coinflip and dice. Same rules and wallet as in Discord;
 // a blackjack hand started in Discord shows up here and can be finished here.
 import { h, clear, icon } from '../../ui.js';
-import { G, money, fmt, act, betInput, card, rich } from '../kit.js';
+import { G, money, fmt, act, betInput, card, ic, levelUp, rich } from '../kit.js';
 
 const GAMES = [
-  { id: 'blackjack', label: 'Blackjack', emoji: '🃏', blurb: 'Beat the dealer to 21. Blackjack pays 3 to 2.' },
-  { id: 'slots', label: 'Slots', emoji: '🎰', blurb: 'Three reels. Three diamonds pay 500x.' },
-  { id: 'roulette', label: 'Roulette', emoji: '🎡', blurb: 'European wheel. A single number pays 36x.' },
-  { id: 'coinflip', label: 'Coinflip', emoji: '🪙', blurb: 'Heads or tails, double or nothing.' },
-  { id: 'dice', label: 'Dice', emoji: '🎲', blurb: 'Two dice each. Higher total wins, ties give your bet back.' }
+  { id: 'blackjack', label: 'Blackjack', icon: 'cards', blurb: 'Beat the dealer to 21. Blackjack pays 3 to 2.' },
+  { id: 'slots', label: 'Slots', icon: 'star', blurb: 'Three reels. Three diamonds pay 500x.' },
+  { id: 'roulette', label: 'Roulette', icon: 'target', blurb: 'European wheel. A single number pays 36x.' },
+  { id: 'coinflip', label: 'Coinflip', icon: 'coins', blurb: 'Heads or tails, double or nothing.' },
+  { id: 'dice', label: 'Dice', icon: 'dice', blurb: 'Two dice each. Higher total wins, ties give your bet back.' }
 ];
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -23,12 +23,12 @@ export async function render(out) {
   const stage = h('div.g-stage');
   const tabs = h('div.g-gametabs', { role: 'tablist', 'aria-label': 'Games' });
   const drawTabs = () => clear(tabs, games.map(g => h('button.g-gametab', { type: 'button', role: 'tab', 'aria-selected': String(g === current), onclick: () => { current = g; drawTabs(); open(); } },
-    h('span.g-gametab-emoji', g.emoji), h('span', g.label))));
+    h('span.g-gametab-emoji', ic(g.icon, 26)), h('span', g.label))));
   const open = () => {
     const fn = { blackjack, slots, roulette, coinflip, dice }[current.id];
     clear(stage, h('p.muted', current.blurb), fn());
   };
-  if (!games.length) return clear(out, h('h1', 'Casino'), h('div.card.empty', h('h3', 'All games are switched off in this server')));
+  if (!games.length) return clear(out, h('h1', 'Casino'), h('div.card.empty', h('h3', 'No games here'), h('p', 'All casino games are switched off in this server.')));
   drawTabs();
   open();
   clear(out,
@@ -66,8 +66,8 @@ function blackjack() {
       const deal = playButton('Deal', async (amount) => { const d = await act('game.blackjack', { move: 'start', bet: amount }); if (d) { tips = d.aiTips; aiLinked = d.aiLinked; draw(d.hand); } }, bet);
       clear(wrap,
         v ? table(v) : h('div.g-felt.empty', h('div.g-felt-text', 'Place your bet')),
-        v ? outcome(v.net, v.insuranceResult ? h('span.small', ` · insurance ${v.insuranceResult}`) : null) : null,
-        v?.levelUp ? h('div.g-levelup', `⬆️ Level ${v.levelUp}!`) : null,
+        v ? outcome(v.net, v.insuranceResult ? h('span.small', `Insurance ${v.insuranceResult}`) : null) : null,
+        levelUp(v?.levelUp),
         h('div.g-controls', bet, deal));
       return;
     }
@@ -83,14 +83,14 @@ function blackjack() {
     const ask = tips ? h('button.btn.ghost', { type: 'button', onclick: async (e) => {
       clear(advice, h('span.muted', 'Thinking…'));
       const d = await act('game.ask', {}, e.currentTarget);
-      clear(advice, d ? h('div', h('strong', d.fromAI ? '✨ Forge AI: ' : '📘 Basic strategy: '), d.text) : null);
-    } }, '✨ Ask Forge AI') : null;
+      clear(advice, d ? h('div', h('strong', d.fromAI ? 'Forge AI: ' : 'Basic strategy: '), d.text) : null);
+    } }, icon('bulb'), 'Ask Forge AI') : null;
     clear(wrap,
       table(v),
       v.phase === 'insurance' ? h('p.small', 'The dealer shows an ace. Insurance costs ', money(v.insuranceCost), ' and pays 2 to 1 if they have blackjack.') : null,
       h('div.g-moves', buttons, ask),
       advice,
-      h('p.small.muted', 'Bet ', money(v.bet), v.staked !== v.bet ? [' · total in ', money(v.staked)] : null, aiLinked || !tips ? '' : ' · Forge AI isn\'t in this server, so tips come from the strategy chart.'));
+      h('p.small.muted.mt-sm', 'Bet ', money(v.bet), v.staked !== v.bet ? [', total in ', money(v.staked)] : null, '.', aiLinked || !tips ? '' : ' Forge AI isn\'t in this server, so tips come from the strategy chart.'));
   };
   act('game.blackjack', { move: 'view' }).then(d => { tips = d?.aiTips; aiLinked = d?.aiLinked; draw(d?.hand && d.hand.phase !== 'done' ? d.hand : null); });
   clear(wrap, h('div.g-felt.empty', h('div.g-felt-text', 'Shuffling…')));
@@ -101,10 +101,10 @@ function table(v) {
   const done = v.phase === 'done';
   const RES = { blackjack: 'Blackjack!', win: 'Win', lose: 'Lose', bust: 'Bust', push: 'Push' };
   return h('div.g-felt',
-    h('div.g-seat', h('div.g-seat-label', `Dealer · ${done ? v.dealer.total : `${v.dealer.total} + ?`}`),
+    h('div.g-seat', h('div.g-seat-label', `Dealer: ${done ? v.dealer.total : `${v.dealer.total} + ?`}`),
       h('div.g-cards', v.dealer.cards.map((c, i) => card(c, false, i * 90)), Array.from({ length: v.dealer.hidden }, (_, i) => card(null, true, (v.dealer.cards.length + i) * 90)))),
     h('div.g-hands', v.hands.map((hd, i) => h(`div.g-seat${hd.active ? '.active' : ''}`,
-      h('div.g-seat-label', `${v.hands.length > 1 ? `Hand ${i + 1}` : 'You'} · ${hd.soft && hd.total < 21 ? `soft ${hd.total}` : hd.total}${hd.doubled ? ' · doubled' : ''}`),
+      h('div.g-seat-label', `${v.hands.length > 1 ? `Hand ${i + 1}` : 'You'}: ${hd.soft && hd.total < 21 ? `soft ${hd.total}` : hd.total}${hd.doubled ? ', doubled' : ''}`),
       h('div.g-cards', hd.cards.map((c, n) => card(c, false, n * 90))),
       hd.result ? h(`span.badge.${hd.result === 'win' || hd.result === 'blackjack' ? 'ok' : hd.result === 'push' ? 'push' : 'danger'}`, RES[hd.result]) : null))));
 }
@@ -124,7 +124,7 @@ function slots() {
     for (let i = 0; i < 3; i++) { if (!reduced()) await sleep(260); reels[i].classList.remove('spinning'); reels[i].textContent = d.result.reels[i]; }
     clearInterval(tick);
     const r = d.result;
-    clear(res, outcome(r.payout - r.bet, r.mult ? h('span.small', ` · ${r.mult}x${r.jackpot ? ' 💎 JACKPOT' : ''}`) : null), r.levelUp ? h('div.g-levelup', `⬆️ Level ${r.levelUp}!`) : null);
+    clear(res, outcome(r.payout - r.bet, r.mult ? h('span.small', `${r.mult}x${r.jackpot ? ' Jackpot!' : ''}`) : null), levelUp(r.levelUp));
   }, bet);
   const pay = h('div.g-paytable',
     [['💎💎💎', 500], ['⭐⭐⭐', 150], ['🔔🔔🔔', 65], ['🍇🍇🍇', 30], ['🍊🍊🍊', 15], ['🍋🍋🍋', 10], ['🍒🍒🍒', 8], ['Any two 🍒', 2]]
@@ -157,7 +157,7 @@ function roulette() {
     const r = d.result;
     ball.className = `g-ball ${r.color}`;
     ball.textContent = r.number;
-    clear(res, h('p', `Landed on ${r.color} ${r.number}. You bet on ${r.spaceLabel}.`), outcome(r.payout - r.bet), r.levelUp ? h('div.g-levelup', `⬆️ Level ${r.levelUp}!`) : null);
+    clear(res, h('p', `Landed on ${r.color} ${r.number}. You bet on ${r.spaceLabel}.`), outcome(r.payout - r.bet), levelUp(r.levelUp));
   }, bet);
   return h('div.g-roulette', h('div.g-wheel', ball), chips, h('div.row', h('span.small.muted', 'Or one number (pays 36x):'), num), res, h('div.g-controls', bet, spin));
 }
@@ -181,7 +181,7 @@ function coinflip() {
     coin.classList.add(r.landed === 'heads' ? 'flip-h' : 'flip-t');
     if (!reduced()) await sleep(900);
     clear(coin, h('div.g-coin-face', r.landed === 'heads' ? 'H' : 'T'));
-    clear(res, h('p', `It landed ${r.landed}.`), outcome(r.payout - r.bet), r.levelUp ? h('div.g-levelup', `⬆️ Level ${r.levelUp}!`) : null);
+    clear(res, h('p', `It landed ${r.landed}.`), outcome(r.payout - r.bet), levelUp(r.levelUp));
   }, bet);
   return h('div.g-coinflip', coin, pick, res, h('div.g-controls', bet, flip));
 }
@@ -206,7 +206,7 @@ function dice() {
     const r = d.result;
     r.you.forEach((n, i) => { mine[i].textContent = FACES[n]; });
     r.house.forEach((n, i) => { house[i].textContent = FACES[n]; });
-    clear(res, outcome(r.payout - r.bet, h('span.small', ` · ${r.you[0] + r.you[1]} vs ${r.house[0] + r.house[1]}`)), r.levelUp ? h('div.g-levelup', `⬆️ Level ${r.levelUp}!`) : null);
+    clear(res, outcome(r.payout - r.bet, h('span.small', `${r.you[0] + r.you[1]} vs ${r.house[0] + r.house[1]}`)), levelUp(r.levelUp));
   }, bet);
   return h('div.g-dice',
     h('div.g-dice-row', h('div', h('div.small.muted', 'You'), h('div.row', mine)), h('div.g-vs', 'vs'), h('div', h('div.small.muted', 'House'), h('div.row', house))),

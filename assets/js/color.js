@@ -4,6 +4,8 @@
 // colorPicker(value) returns a button that behaves like an input: read
 // `.value` ('#RRGGBB'); it fires 'input' and 'change' when the color changes.
 
+import { icon } from './ui.js';
+
 const PRESETS = [
   // Discord's role color palette (light, then dark rows) + Discord brand colors
   '#1ABC9C', '#2ECC71', '#3498DB', '#9B59B6', '#E91E63', '#F1C40F', '#E67E22', '#E74C3C', '#95A5A6', '#607D8B',
@@ -11,6 +13,11 @@ const PRESETS = [
   '#5865F2', '#57F287', '#FEE75C', '#EB459E', '#ED4245', '#E5432E', '#FFFFFF', '#99AAB5', '#2C2F33', '#23272A'
 ];
 const RECENT_KEY = 'forge_recent_colors';
+function caretIcon() {
+  const svg = icon('caret');
+  svg.setAttribute('class', 'cp-caret'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+  return svg;
+}
 let open = null;
 
 const store = {
@@ -71,7 +78,7 @@ export function colorPicker(value, { label = 'Color', text: fixedText = null } =
   const swatch = el('span', { class: 'cp-swatch' });
   const text = el('span', { class: 'cp-hex' });
   const trigger = el('button', { type: 'button', class: 'cp-trigger', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': label }, swatch, text,
-    el('span', { class: 'cp-caret', 'aria-hidden': 'true' }, '▾'));
+    caretIcon());
   // fixedText: show a word (e.g. "Custom") instead of the hex code on the trigger.
   const show = () => { swatch.style.background = current; text.textContent = fixedText || current; trigger.value = current; };
   show();
@@ -160,8 +167,8 @@ export function colorPicker(value, { label = 'Color', text: fixedText = null } =
       const r = trigger.getBoundingClientRect();
       const w = pop.offsetWidth, ht = pop.offsetHeight;
       pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
-      let top = r.bottom + 6;
-      if (top + ht > window.innerHeight - 8) top = Math.max(8, r.top - ht - 6);
+      let top = r.bottom + 8;
+      if (top + ht > window.innerHeight - 8) top = Math.max(8, r.top - ht - 8);
       pop.style.top = `${top}px`;
     }
     trigger.setAttribute('aria-expanded', 'true');

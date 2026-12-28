@@ -2,7 +2,7 @@
 import { discordButton, withHomeUp } from '../account.js';
 import { filesApi } from '../api.js';
 import { ownerButton } from '../botkit.js';
-import { clear, errorBox, h, icon, loading } from '../ui.js';
+import { clear, errorBox, h, icon, loading, whenText } from '../ui.js';
 import { fmtSize } from './shared.js';
 
 // A link to one file: shows the file, asks for the passcode if needed, then offers the download.
@@ -13,7 +13,7 @@ async function renderFileLink(body, token, info) {
     const input = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Passcode', 'aria-label': 'Passcode', maxlength: 100 });
     const msg = h('div.notice.danger', { hidden: true, role: 'alert' });
     const btn = h('button.btn.primary.big', { type: 'submit' }, icon('key'), 'Unlock');
-    if (unlocked) return h('div.card.passcode', h('h2', info.name), h('p.muted', `${size}${info.by ? ' · shared by ' + info.by : ''}${info.expires ? ' · expires ' + new Date(info.expires).toLocaleString() : ''}`),
+    if (unlocked) return h('div.card.passcode', h('h2', info.name), h('p.muted', `${size}${info.by ? ', shared by ' + info.by : ''}.${info.expires ? ' The link expires ' + whenText(info.expires, { future: true }) + '.' : ''}`),
       h('a.btn.primary.big', { href: dlHref }, icon('download'), 'Download'));
     return h('form.card.passcode', {
       onsubmit: async (e) => {
@@ -21,7 +21,7 @@ async function renderFileLink(body, token, info) {
         try { await filesApi('flinkunlock', { token, code: input.value }); clear(body, h('div.passcode-wrap', card(true))); return; } catch (err) { msg.textContent = err.message; msg.hidden = false; input.select(); }
         btn.disabled = false;
       }
-    }, h('h2', `"${info.name}" is shared with you`), h('p.muted', `${size}${info.by ? ' · shared by ' + info.by : ''}. Enter the passcode they gave you.`), msg, input, btn);
+    }, h('h2', `"${info.name}" is shared with you`), h('p.muted', `${size}${info.by ? ', shared by ' + info.by : ''}. Enter the passcode they gave you.`), msg, input, btn);
   };
   clear(body, h('div.passcode-wrap', card(info.unlocked)));
 }
@@ -34,8 +34,8 @@ export async function renderLink(app, ctx) {
   // Same top bar as the rest of Forge Sync. Someone opening a link may not have an account, so it offers the Forge Sync page.
   clear(app, h('main.fs-shell.fs-link',
     h('header.fs-top',
-      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 32, height: 32 }), 'Forge Sync')),
-      h('div.fs-top-right', ownerButton(), discordButton(), h('a.btn.sm', { href: '#/sync' }, 'What is Forge Sync?'))),
+      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), 'Forge Sync')),
+      h('div.fs-top-right', ownerButton(), discordButton(), h('a.btn.sm', { href: '#/sync' }, 'About Forge Sync'))),
     h('div.fs-main', h('div.fs-page', body), ctx.legalLinks())));
   let info;
   try { info = await filesApi('linkinfo', { token }); } catch (err) {

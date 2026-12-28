@@ -8,15 +8,15 @@ export async function render(out) {
   const loadList = async () => {
     try {
       const d = await gamesBot('giveaways.list');
-      clear(listBox, d.list.length ? h('div.table-wrap', h('table',
+      clear(listBox, d.list.length ? h('div.table-wrap.stack', h('table',
         h('thead', h('tr', h('th', 'Prize'), h('th', 'Status'), h('th', 'Entries'), h('th', 'Winners'), h('th', ''))),
         h('tbody', d.list.map(g => h('tr',
           h('td', h('strong', g.prize), h('div.small.muted', 'by ', personChip(d.people[g.hostId]))),
-          h('td', g.status === 'running' ? h('span.badge.ok', `Ends in ${countdown(g.endsAt - Date.now())}`) : h('span.badge', g.status)),
-          h('td', `${g.people} people (${g.entries})`),
+          h('td', g.status === 'running' ? h('span.badge.ok', `Ends in ${countdown(g.endsAt - Date.now())}`) : h('span.badge', g.status === 'cancelled' ? 'Canceled' : g.status[0].toUpperCase() + g.status.slice(1))),
+          h('td', `${g.people} people, ${g.entries} entries`),
           h('td', g.winnerIds.length ? g.winnerIds.map(id => personChip(d.people[id])) : `${g.winners}`),
           h('td.row', g.status === 'running'
-            ? [h('button.btn.sm', { type: 'button', onclick: (e) => op('end', g, e) }, 'End now'), h('button.btn.sm.danger', { type: 'button', onclick: (e) => op('cancel', g, e) }, 'Cancel')]
+            ? [h('button.btn.sm', { type: 'button', onclick: (e) => op('end', g, e) }, 'End now'), h('button.btn.sm.ghost.danger-text', { type: 'button', onclick: (e) => op('cancel', g, e) }, 'Cancel')]
             : g.status === 'ended' ? h('button.btn.sm', { type: 'button', onclick: (e) => op('reroll', g, e) }, 'Reroll') : null))))))
         : h('p.muted', 'No giveaways yet.'));
     } catch (err) { clear(listBox, errorBox(err)); }
@@ -59,9 +59,9 @@ export async function render(out) {
       field('Runs for', textInput(f.duration, { maxlength: 20, emoji: false, oninput: e => { f.duration = e.target.value; } }), 'Like 30m, 2h, 1d or 1d 12h'),
       field('Winners', h('input', { type: 'number', min: 1, max: 50, value: f.winners, oninput: e => { f.winners = Number(e.target.value); } })),
       field('Prize type', selectInput([{ value: 'coins', label: 'Coins (paid automatically)' }, { value: 'item', label: 'Item (given automatically)' }, { value: 'role', label: 'Role (given automatically)' }, { value: 'text', label: 'Anything else (you hand it out)' }], f.prizeType, { onchange: e => { f.prizeType = e.target.value; drawPrize(); } }))),
-    prizeBox,
-    field('Note (optional)', textArea(f.description, { rows: 2, maxlength: 500, oninput: e => { f.description = e.target.value; } })),
-    h('details', h('summary', 'Who can enter'),
+    h('div.mt-lg', prizeBox),
+    h('div.mt-lg', field('Note (optional)', textArea(f.description, { rows: 2, maxlength: 500, oninput: e => { f.description = e.target.value; } }))),
+    h('details.mt', h('summary', 'Who can enter'),
       h('div.form-grid',
         field('Must have one of these roles', multiRole([], { onchange: v => { f.req.roles = v; } })),
         field('Minimum level', h('input', { type: 'number', min: 0, value: 0, oninput: e => { f.req.minLevel = Number(e.target.value); } })),
@@ -70,18 +70,18 @@ export async function render(out) {
         field('Bonus entries for a role', roleSelect('', { empty: 'None', onchange: v => { f.bonusRole = v || ''; } })),
         field('Bonus entries', h('input', { type: 'number', min: 2, max: 20, value: 2, oninput: e => { f.bonusEntries = Number(e.target.value); } }))),
       switchInput(false, v => { f.req.boostersOnly = v; }, 'Server boosters only')),
-    h('div.row', { style: { marginTop: '12px' } }, start));
+    h('div.row.mt', start));
 
   // ----- drop -----
   let dropCh = '';
   const dropAmt = h('input', { type: 'number', min: 1, value: 1000, style: { width: '140px' }, 'aria-label': 'Amount' });
-  const dropBtn = h('button.btn.primary', { type: 'button' }, 'Drop it');
+  const dropBtn = h('button.btn', { type: 'button' }, 'Drop it');
   dropBtn.addEventListener('click', async () => {
     if (!dropCh) return toast('Pick a channel', 'error');
     if (await act('giveaways.manage', { op: 'drop', channelId: dropCh, amount: Number(dropAmt.value) }, dropBtn)) toast('Dropped. First to grab it keeps it.');
   });
   const drop = h('div.card',
-    h('h2', '💰 Money drop'),
+    h('h2', 'Money drop'),
     h('p.muted.small', 'Posts a "Grab it" button. The first person to click keeps the coins. Random drops are set up in Settings.'),
     h('div.row', channelSelect('', CHANNEL_KINDS.text, { empty: 'Pick a channel', onchange: v => { dropCh = v || ''; } }), dropAmt, dropBtn));
 

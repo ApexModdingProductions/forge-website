@@ -1,7 +1,7 @@
 // Jobs (Senior+): add your own jobs, change or hide the built-in ones.
 import { h, clear, field, textInput, textArea, toast, confirmDialog } from '../../ui.js';
 import { gamesBot } from '../../api.js';
-import { money, act } from '../kit.js';
+import { money, act, glyph } from '../kit.js';
 
 export async function render(out) {
   let list = await gamesBot('jobs.manage', {});
@@ -12,8 +12,8 @@ export async function render(out) {
     h('div.card-head', h('h2', 'Jobs'), h('button.btn.primary', { type: 'button', onclick: () => edit(null) }, 'New job')),
     h('p.muted.small', 'Players pick a job with /job and earn with /work. Jobs unlock at a level, and every 10 shifts is a promotion (+10% pay, up to +50%). New players start in the lowest job.'),
     h('div.g-jobs', list.map(j => h(`div.g-job${j.hidden ? '.locked' : ''}`,
-      h('div', h('strong', `${j.emoji} ${j.name}`), j.custom ? h('span.badge.accent', ' Yours') : null, j.hidden ? h('span.badge', ' Hidden') : null,
-        h('div.small.muted', [money(j.min), ' to ', money(j.max), ` a shift · level ${j.level}`])),
+      h('div', h('strong', glyph(j.emoji), ' ', j.name), j.custom ? [' ', h('span.badge.accent', 'Yours')] : null, j.hidden ? [' ', h('span.badge', 'Hidden')] : null,
+        h('div.small.muted', [money(j.min), ' to ', money(j.max), ` a shift, from level ${j.level}`])),
       h('div.row',
         h('button.btn.sm', { type: 'button', onclick: () => edit(j) }, 'Edit'),
         h('button.btn.sm.ghost', { type: 'button', onclick: async (e) => { const r = await act('jobs.manage', { hide: j.id, hidden: !j.hidden }, e.currentTarget); if (r) { list = r; draw(); } } }, j.hidden ? 'Show' : 'Hide')))))));
@@ -41,7 +41,7 @@ export async function render(out) {
         field('Lowest pay', h('input', { type: 'number', min: 0, value: f.min, oninput: e => { f.min = Number(e.target.value); } })),
         field('Highest pay', h('input', { type: 'number', min: 0, value: f.max, oninput: e => { f.max = Number(e.target.value); } })),
         field('What happens on a shift', textArea(f.lines, { rows: 4, maxlength: 2000, placeholder: 'One per line, e.g.\nYou fixed three servers before lunch.', oninput: e => { f.lines = e.target.value; } }), 'One line is picked at random each shift. Optional.', 'full')),
-      h('div.row', { style: { marginTop: '12px' } }, save, del)));
+      h('div.row.mt-lg', save, del)));
     editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 

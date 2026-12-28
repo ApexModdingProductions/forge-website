@@ -3,7 +3,7 @@
 //   /games#/<serverId>/<page>   wallet, casino, earn, shop, leaderboard, giveaways, history
 // Staff controls live in the Forge Discord dashboard: /#/games/g/<serverId>/overview.
 import { getSession, gamesBot, state } from '../api.js';
-import { h, add, clear, icon, loading, errorBox, guildIcon, toast } from '../ui.js';
+import { h, add, clear, icon, loading, errorBox, guildIcon, toast, when } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
 import { ownerButton } from '../botkit.js';
@@ -12,9 +12,9 @@ import { accountMenu, isGoogleAccount, discordMark, withHomeUp } from '../accoun
 const app = document.getElementById('app');
 
 const PAGES = [
-  { id: 'wallet', label: 'Wallet', icon: 'coins' },
+  { id: 'wallet', label: 'Wallet', icon: 'wallet' },
   { id: 'play', label: 'Casino', icon: 'cards', show: () => (G.home.config.features?.games || []).length > 0 },
-  { id: 'earn', label: 'Earn', icon: 'bolt', show: () => ['featWork', 'featFish', 'featHunt', 'featDig', 'featMine', 'featSearch', 'featBeg', 'crimeEnabled', 'robEnabled'].some(on) },
+  { id: 'earn', label: 'Earn', icon: 'work', show: () => ['featWork', 'featFish', 'featHunt', 'featDig', 'featMine', 'featSearch', 'featBeg', 'crimeEnabled', 'robEnabled'].some(on) },
   { id: 'shop', label: 'Shop', icon: 'cart' },
   { id: 'leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { id: 'giveaways', label: 'Giveaways', icon: 'gift', show: () => on('featGiveaways') },
@@ -28,7 +28,7 @@ function route() {
 }
 
 function brand() {
-  return withHomeUp(h('a.gd-brand', { href: '/games#/' }, h('img', { src: '/assets/forge-logo-128.webp', alt: '', width: 34, height: 34 }),
+  return withHomeUp(h('a.gd-brand', { href: '/games#/' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 34, height: 34 }),
     h('span', h('strong', 'Forge Games'), h('small', 'Dashboard'))));
 }
 
@@ -77,7 +77,7 @@ async function renderServers() {
       return;
     }
     clear(body, h('div.gd-servers', guilds.map(g => h(`a.gd-server${g.enabled ? '' : '.off'}`, { href: `#/${g.id}/wallet` },
-      guildIcon(g, 52),
+      guildIcon(g, 48),
       h('div', h('strong', g.name), h('div.small.muted', !g.enabled ? 'Games are off here' : g.netWorth !== null ? ['Net worth ', money(g.netWorth)] : 'Start playing to get a wallet'))))));
   } catch (err) { clear(body, errorBox(err)); }
 }
@@ -93,11 +93,11 @@ function buildShell() {
   const drawChips = (w) => { clear(cash, money(w?.cash ?? 0)); clear(bank, money(w?.bank ?? 0)); };
   drawChips(G.home.wallet);
   onWallet(drawChips);
-  const tabs = h('nav.gd-tabs', { 'aria-label': 'Pages' }, visible().map(p => h('a', { href: `#/${g.id}/${p.id}`, 'data-page': p.id }, icon(p.icon), h('span', p.label))));
+  const tabs = h('nav.gd-tabs', { 'aria-label': 'Pages' }, visible().map(p => h('a', { href: `#/${g.id}/${p.id}`, 'data-page': p.id }, icon(p.icon), p.label))); // plain text, so the words stay on phones
   const manage = G.home.me.access.level >= 2 ? h('a.btn.sm', { href: G.manage(), title: 'Staff controls in the Forge dashboard' }, icon('settings'), 'Manage') : null;
   const notices = [];
   if (G.home.blocked) notices.push(h('div.notice.warn', G.home.blocked));
-  if (G.home.event) notices.push(h('div.notice.ok', `🎉 ${G.home.event.pct / 100}x earnings event until ${new Date(G.home.event.until).toLocaleString()}.`));
+  if (G.home.event) notices.push(h('div.notice.ok', `Everything you earn is ${G.home.event.pct / 100}x right now. Ends `, when(G.home.event.until, { future: true }), '.'));
   const content = h('div.gd-content');
   clear(app, h('div.gd',
     h('header.gd-top',
@@ -140,12 +140,12 @@ async function renderGuild(guildId, page) {
     try {
       G.home = await gamesBot('player.home');
     } catch (err) {
-      clear(app, h('main.center-page', h('p', h('a', { href: '#/' }, '← Your servers')), errorBox(err)));
+      clear(app, h('main.center-page', h('p', h('a.btn.ghost', { href: '#/' }, icon('back'), 'Your servers')), errorBox(err)));
       return;
     }
     if (!G.home.me.member) {
       clear(app, h('main.center-page', h('div.card.empty', h('h3', 'You\'re not in this server'), h('p', 'Only members have a wallet here.'),
-        G.home.me.access.level >= 2 ? h('a.btn.primary', { href: G.manage() }, 'Open the staff controls') : h('a.btn', { href: '#/' }, 'Your servers'))));
+        G.home.me.access.level >= 2 ? h('a.btn.primary', { href: G.manage() }, 'Staff controls') : h('a.btn', { href: '#/' }, 'Your servers'))));
       return;
     }
     buildShell();

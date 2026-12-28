@@ -1,7 +1,7 @@
 // Logs: read everything Forge has stored, without opening Discord.
 import { canDo } from '../access.js';
 import { bot, state } from '../api.js';
-import { h, add, clear, textInput, loading, errorBox, emptyState, timeAgo, icon } from '../ui.js';
+import { h, add, clear, textInput, loading, errorBox, emptyState, when, icon } from '../ui.js';
 
 const CASE_BADGE = { WARN: 'warn', TIMEOUT: 'warn', MUTE: 'warn', KICK: 'danger', BAN: 'danger', TEMPBAN: 'danger', UNBAN: 'ok', UNTIMEOUT: 'ok', PURGE: 'accent' };
 
@@ -12,7 +12,7 @@ export async function render(root) {
     { id: 'transcripts', label: 'Ticket logs', desc: 'Closed tickets: who was helped, who helped, and the transcript', icon: 'ticket', draw: drawTranscripts },
     { id: 'cases', label: 'Cases', desc: 'Warnings, timeouts, kicks and bans', icon: 'gavel', draw: drawCases },
     { id: 'deleted', label: 'Deleted messages', desc: 'What members deleted', icon: 'message', draw: (b) => drawMessages(b, 'deleted') },
-    { id: 'edited', label: 'Edited messages', desc: 'Before and after each edit', icon: 'message', draw: (b) => drawMessages(b, 'edited') },
+    { id: 'edited', label: 'Edited messages', desc: 'Before and after each edit', icon: 'edit', draw: (b) => drawMessages(b, 'edited') },
     { id: 'activity', label: 'Activity log', desc: 'Everything Forge logged', icon: 'logs', draw: (b) => drawActivity(b, 'audit') },
     { id: 'changes', label: 'Setting changes', desc: 'Who changed what, and when', icon: 'settings', draw: (b) => drawActivity(b, 'config') }
   ].filter(t => canDo(t.id === 'transcripts' ? 'tickets' : 'records'));
@@ -43,7 +43,6 @@ function searchBox(placeholder, onSearch) {
   return h('div.log-search', input);
 }
 
-const when = (iso) => (iso ? h('span', { title: new Date(iso).toLocaleString() }, timeAgo(iso)) : h('span.muted', '—'));
 const channelLabel = (id, name) => {
   const c = state.meta?.channels.find(x => x.id === id);
   return `#${c?.name || name || 'deleted channel'}`;
@@ -57,16 +56,16 @@ async function drawTranscripts(body) {
     try {
       const rows = await bot('logs.transcripts', { query });
       if (!rows.length) { clear(list, h('div.card', emptyState('No ticket logs', query ? 'Nothing matches that search.' : 'Closed tickets show up here. Ticket logs are kept for 30 days.'))); return; }
-      clear(list, h('div.card', h('div.table-wrap', h('table',
+      clear(list, h('div.card', h('div.table-wrap.stack', h('table',
         h('thead', h('tr', h('th', '#'), h('th', 'Type'), h('th', 'Member helped'), h('th', 'Helped by'), h('th', 'Closed by'), h('th', 'Closed'), h('th', ''))),
         h('tbody', rows.map(r => h('tr',
-          h('td', r.ticketNum ?? '—'),
-          h('td', h(`span.badge.${r.confidential ? 'danger' : 'accent'}`, r.type || 'Ticket'), r.confidential ? h('div.small.muted', 'Confidential') : null),
-          h('td', r.openerTag || '—'),
+          h('td', r.ticketNum ?? '?'),
+          h('td', r.type || 'Ticket', r.confidential ? h('div', h('span.badge.danger', 'Confidential')) : null),
+          h('td', r.openerTag || 'Unknown'),
           h('td', r.claimedByTag ? h('span', h('strong', r.claimedByTag), h('div.small.muted', 'claimed')) : null,
-            (r.helpers || []).filter(x => x.id !== r.claimedById).length ? h('div.small', (r.helpers || []).filter(x => x.id !== r.claimedById).map(x => x.tag).join(', ')) : (r.claimedByTag ? null : '—')),
-          h('td', r.closedByTag || '—'),
-          h('td.muted', when(r.closedAt)),
+            (r.helpers || []).filter(x => x.id !== r.claimedById).length ? h('div.small', (r.helpers || []).filter(x => x.id !== r.claimedById).map(x => x.tag).join(', ')) : (r.claimedByTag ? null : 'Nobody')),
+          h('td', r.closedByTag || 'Unknown'),
+          h('td.muted', when(r.closedAt, { none: 'Unknown' })),
           h('td', h('button.btn.sm', { type: 'button', onclick: () => openTranscript(body, r.file) }, 'View')))))))));
     } catch (err) { clear(list, errorBox(err)); }
   };
@@ -85,7 +84,7 @@ async function openTranscript(body, file) {
       const hit = q && line.toLowerCase().includes(q.toLowerCase());
       if (m) {
         return h(`div.tl-msg${hit ? '.hit' : ''}`,
-          h('div.tl-meta', h('strong', m[2]), h('span.muted.small', new Date(m[1]).toLocaleString())),
+          h('div.tl-meta', h('strong', m[2]), h('span.muted.small', when(m[1]))),
           h('div.tl-text', m[4]));
       }
       const att = line.match(/^\s+\[attachment\] (.*?): (https?:\/\/\S+)$/);
@@ -97,14 +96,16 @@ async function openTranscript(body, file) {
     const download = h('button.btn.sm', { type: 'button', onclick: () => {
       const a = h('a', { href: URL.createObjectURL(new Blob([t.text], { type: 'text/plain' })), download: t.file });
       document.body.append(a); a.click(); a.remove();
-    } }, 'Download .txt');
+    } }, icon('download'), 'Download');
     clear(body,
-      h('div.row.between', { style: { marginBottom: '12px' } },
+      h('div.row.between', { style: { marginBottom: 'var(--s4)' } },
         h('button.btn.ghost', { type: 'button', onclick: () => drawTranscripts(body) }, icon('back'), 'All ticket logs'),
         download),
       h('div.card',
-        h('div.card-head', h('div', h('h2', `Ticket #${t.ticketNum ?? '?'} · ${t.type || 'Ticket'}`),
-          h('p.muted.small', { style: { margin: 0 } }, `Opened by ${t.openerTag || '?'} · closed by ${t.closedByTag || '?'} · ${t.closedAt ? new Date(t.closedAt).toLocaleString() : ''}`))),
+        h('div.card-head', h('div', h('h2', `Ticket #${t.ticketNum ?? '?'}`),
+          t.type ? h('div.muted.small', `Type: ${t.type}`) : null,
+          h('div.muted.small', `Opened by ${t.openerTag || 'someone unknown'}`),
+          h('div.muted.small', `Closed by ${t.closedByTag || 'someone unknown'} `, when(t.closedAt)))),
         searchBox('Find in this transcript', draw),
         view));
     draw();
@@ -121,7 +122,7 @@ async function drawCases(body) {
     try {
       const cases = await bot('cases.list', { query });
       if (!cases.length) { clear(list, h('div.card', emptyState('No cases', query ? 'Nothing matches that search.' : 'Warnings, timeouts, kicks and bans show up here.'))); return; }
-      clear(list, h('div.card', h('div.table-wrap', h('table',
+      clear(list, h('div.card', h('div.table-wrap.stack', h('table',
         h('thead', h('tr', h('th', '#'), h('th', 'Type'), h('th', 'Member'), h('th', 'Reason'), h('th', 'By'), h('th', 'When'))),
         h('tbody', cases.map(c => h('tr',
           h('td', c.id),
@@ -129,7 +130,7 @@ async function drawCases(body) {
           h('td', c.targetTag || '', h('div.small.muted.mono', c.targetId)),
           h('td', { style: { maxWidth: '360px', whiteSpace: 'pre-wrap' } }, c.reason, c.duration ? h('div.small.muted', `Duration: ${c.duration}`) : null),
           h('td', c.modTag || ''),
-          h('td.muted', when(c.timestamp)))))))),
+          h('td.muted', when(c.timestamp, { none: 'Unknown' })))))))),
         h('p.small.muted', 'To change or delete a case, use the Moderation page.'));
     } catch (err) { clear(list, errorBox(err)); }
   };
@@ -170,7 +171,7 @@ async function drawActivity(body, file) {
       if (!lines.length) { clear(list, h('div.card', emptyState('Nothing logged', query ? 'Nothing matches that search.' : 'Entries show up here as Forge works.'))); return; }
       clear(list, h('div.card', h('div.log-lines.tall', lines.map(l => {
         const m = l.match(/^\[([^\]]+)\] (.*)$/);
-        return h('div', m ? [h('span.muted', new Date(m[1]).toLocaleString()), ' ', m[2]] : l);
+        return h('div', m ? [h('span.muted', when(m[1])), ' ', m[2]] : l);
       }))));
     } catch (err) { clear(list, errorBox(err)); }
   };

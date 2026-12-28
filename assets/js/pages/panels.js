@@ -5,7 +5,7 @@ export async function render(root) {
   add(root, h('div.page-head', h('div', h('h1', 'Other panels'),
     h('p', 'Forge\'s ready-made button panels. Verification, tickets and applications have their own pages.'))));
 
-  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
+  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: 'Choose a channel' });
   const out = h('div');
   const post = h('button.btn.primary', { type: 'button' }, 'Post');
   post.addEventListener('click', () => busy(post, async () => {

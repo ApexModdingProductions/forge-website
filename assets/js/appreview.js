@@ -1,14 +1,14 @@
 // Application submissions: read, accept, deny or ask for more info — the same
 // as the buttons on the staff message in Discord (both stay in sync).
 import { bot } from './api.js';
-import { h, add, clear, busy, confirmDialog, toast, loading, errorBox, emptyState, timeAgo, textArea } from './ui.js';
+import { h, add, clear, busy, confirmDialog, toast, loading, errorBox, emptyState, when, whenText, avatar, icon, textArea } from './ui.js';
 
 const STATUS = {
   pending: { label: 'Needs a decision', badge: 'accent' },
-  waiting: { label: 'Waiting for their answer', badge: 'warn' },
+  waiting: { label: 'Waiting for answer', badge: 'warn' },
   accepted: { label: 'Accepted', badge: 'ok' },
   denied: { label: 'Denied', badge: 'danger' },
-  answered: { label: 'Answered (see newer entry)', badge: '' },
+  answered: { label: 'Answered', badge: '' },
   closed: { label: 'Closed', badge: '' }
 };
 const FILTERS = [
@@ -54,15 +54,15 @@ export function submissionsView() {
   refresh.addEventListener('click', () => busy(refresh, load));
 
   add(wrap,
-    h('p.muted.small', 'The most recent submissions in each application\'s staff channel. Accepting, denying or asking here does exactly what the buttons in Discord do, and the Discord message updates too.'),
-    h('div.row.between', { style: { marginBottom: '12px' } }, chips, refresh),
+    h('p.muted.small', 'The newest submissions in each application\'s staff channel. The buttons here do the same as the ones in Discord, and the Discord message updates too.'),
+    h('div.row.between', { style: { marginBottom: 'var(--s4)' } }, chips, refresh),
     list);
   load();
   return wrap;
 }
 
 // Discord markdown in answers, made readable as plain text.
-const cleanMd = (t) => String(t || '').replace(/<t:(\d+)(:[a-zA-Z])?>/g, (_, n) => new Date(Number(n) * 1000).toLocaleString()).replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+const cleanMd = (t) => String(t || '').replace(/<t:(\d+)(:[a-zA-Z])?>/g, (_, n) => whenText(Number(n) * 1000)).replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
 
 /** A signed (or declined) agreement: who, when, the fingerprint, and the full text behind a button. */
 function ndaBlock(n, s, index) {
@@ -74,12 +74,13 @@ function ndaBlock(n, s, index) {
   verify.addEventListener('click', () => busy(verify, async () => {
     try {
       const r = await bot('apps.signature', { submissionId: s.submissionId, index });
-      clear(check, h(`div.notice${r.verify.intact ? '.ok' : '.danger'}`,
-        h('strong', r.verify.intact ? 'Record intact. ' : 'Record does NOT match: it was changed after signing. '),
-        r.verify.checks.map(c => `${c.name}: ${c.ok ? 'yes' : 'NO'}`).join(' · '), r.verify.note ? ` ${r.verify.note}` : ''));
+      clear(check, h('div.mt-sm', { role: 'status' },
+        h(r.verify.intact ? 'strong.ok-text' : 'strong.danger-text', r.verify.intact ? 'Record intact' : 'Record does not match: it was changed after signing'),
+        r.verify.checks.map(c => h(`div${c.ok ? '' : '.danger-text'}`, `${c.name}: ${c.ok ? 'yes' : 'no'}`)),
+        r.verify.note ? h('div.muted', r.verify.note) : null));
     } catch (err) { clear(check, errorBox(err)); }
   }));
-  const download = h('button.btn.sm.ghost', { type: 'button' }, 'Download certificate');
+  const download = h('button.btn.sm.ghost', { type: 'button' }, icon('download'), 'Certificate');
   download.addEventListener('click', async () => {
     // The official certificate comes from Forge; older pages fall back to a simple copy.
     try {
@@ -96,13 +97,17 @@ function ndaBlock(n, s, index) {
     const a = h('a', { href: URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' })), download: `agreement-${String(n.name || s.userTag || 'applicant').replace(/[^a-zA-Z0-9_-]+/g, '_')}.txt` });
     document.body.append(a); a.click(); a.remove();
   });
-  return h('div.nda-card' + (n.signed ? '.ok' : '.warn'),
-    h('div.row.between', h('div', h('strong', `📜 ${n.title}`), n.kindName ? h('div.small.muted', n.kindName) : null), h(`span.badge.${n.signed ? 'ok' : 'warn'}`, n.signed ? 'Signed' : 'Not signed')),
-    n.signed ? h('div.small', 'Signed by ', h('strong', n.name), ` (typed full legal name) on ${new Date(n.at).toLocaleString()} · ${n.via}`) : h('div.small', 'They did not tick "I agree" and type their name.'),
-    h('div.small.muted', `Discord: ${n.userTag || ''} (${n.userId})${n.ip ? ` · IP ${n.ip}` : ''}`),
-    h('div.small.muted.mono', `Agreement version ${String(n.sha256 || '').slice(0, 16)}…${n.signatureId ? ` · Signature ID ${n.signatureId.slice(0, 16)}…` : ''}`),
-    h('div.row', { style: { marginTop: '6px' } }, show, verify, download),
-    check,
+  // The full text opens under the box, not inside it.
+  return h('div', h('div.nda-card' + (n.signed ? '.ok' : '.warn'),
+    h('div.row.between', h('div', h('strong', n.title), n.kindName ? h('div.small.muted', n.kindName) : null), h(`span.badge.${n.signed ? 'ok' : 'warn'}`, n.signed ? 'Signed' : 'Not signed')),
+    n.signed ? h('div.small', 'Signed by ', h('strong', n.name), ' (typed full legal name), ', when(n.at), '.') : h('div.small', 'They did not tick "I agree" and type their name.'),
+    n.signed && n.via ? h('div.small.muted', `Signed through: ${n.via}`) : null,
+    h('div.small.muted', `Discord: ${n.userTag || ''} (${n.userId})`),
+    n.ip ? h('div.small.muted', `IP address: ${n.ip}`) : null,
+    h('div.small.muted', 'Agreement version: ', h('span.mono', `${String(n.sha256 || '').slice(0, 16)}…`)),
+    n.signatureId ? h('div.small.muted', 'Signature ID: ', h('span.mono', `${n.signatureId.slice(0, 16)}…`)) : null,
+    h('div.row.mt-sm', show, verify, download),
+    check),
     text);
 }
 
@@ -114,14 +119,14 @@ function submissionCard(s, reload) {
 
   const ndas = (s.ndas || []).map((n, i) => ndaBlock(n, s, i));
   const details = h('div.sub-answers', answers.map(f => h('div.sub-qa', h('div.sub-q', f.name), h('div.sub-a', cleanMd(f.value)))),
-    ndas.length ? h('div.stack', { style: { gap: '8px' } }, ndas) : null,
+    ndas.length ? h('div.stack', ndas) : null,
     s.images.length ? h('div.sub-images', s.images.map(img => h('a', { href: img.url, target: '_blank', rel: 'noopener noreferrer' }, h('img', { src: img.url, alt: img.name, loading: 'lazy' })))) : null);
 
   const actions = h('div.row');
   const askBox = h('div');
   if (open) {
     const decide = (decision) => {
-      const btn = h(`button.btn${decision === 'accept' ? '.primary' : '.danger'}`, { type: 'button' }, decision === 'accept' ? '✅ Accept' : '❌ Deny');
+      const btn = h(`button.btn${decision === 'accept' ? '' : '.danger'}`, { type: 'button' }, icon(decision === 'accept' ? 'check' : 'x'), decision === 'accept' ? 'Accept' : 'Deny');
       btn.addEventListener('click', async () => {
         if (!await confirmDialog(`${decision === 'accept' ? 'Accept' : 'Deny'} ${s.userTag || 'this applicant'}?`,
           decision === 'accept' ? 'They get the application\'s roles and a DM saying they were accepted.' : 'They get a DM saying they were denied, and the deny roles are removed.',
@@ -133,7 +138,7 @@ function submissionCard(s, reload) {
       });
       return btn;
     };
-    const askBtn = h('button.btn', { type: 'button' }, '💬 Ask for more info');
+    const askBtn = h('button.btn', { type: 'button', title: 'Ask for more info' }, icon('message'), 'Ask a question');
     askBtn.addEventListener('click', () => {
       if (askBox.firstChild) { clear(askBox); return; }
       const q = textArea('', { rows: 3, maxlength: 1000, placeholder: 'e.g. Can you tell us more about your past staff experience?' });
@@ -143,19 +148,20 @@ function submissionCard(s, reload) {
         try { await bot('apps.ask', { channelId: s.channelId, messageId: s.messageId, question: q.value.trim() }); toast('Question sent by DM'); reload(); }
         catch (err) { toast(err.message, 'error'); }
       }));
-      clear(askBox, h('div.stack', { style: { marginTop: '10px' } },
+      clear(askBox, h('div.stack.mt',
         h('p.small.muted', 'Forge DMs them this question. When they reply, the application is posted again with their answer.'), q, h('div.row', send)));
     });
     add(actions, decide('accept'), decide('deny'), askBtn);
   }
-  add(actions, h('a.btn.ghost', { href: s.url, target: '_blank', rel: 'noopener' }, 'Open in Discord'));
+  add(actions, h('a.btn.ghost', { href: s.url, target: '_blank', rel: 'noopener' }, icon('external'), 'Open in Discord'));
 
   return h('div.card.sub-card',
     h('div.item-head',
-      h('div.row', s.avatar ? h('img.mini-avatar', { src: s.avatar, alt: '' }) : null,
-        h('div', h('strong', s.userTag || s.userId), h('div.small.muted', `${s.appName} · ${timeAgo(s.createdAt)}`))),
+      h('div.row', avatar(s.avatar, s.userTag || s.userId, 40),
+        h('div', h('strong', s.userTag || s.userId), h('div.small.muted', `${s.appName}, sent `, when(s.createdAt)))),
       h(`span.badge${st.badge ? '.' + st.badge : ''}`, st.label)),
     s.decision ? h('p.small.muted', s.decision) : null,
+    s.status === 'answered' ? h('p.small.muted', 'They answered. See their newer entry.') : null,
     waitingNote ? h('div.notice.warn.small', waitingNote.value) : null,
     details, actions, askBox);
 }

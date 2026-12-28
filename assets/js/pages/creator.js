@@ -40,8 +40,8 @@ export async function render(root, { guildId, query, user, legalLinks }) {
       off.addEventListener('click', () => busy(off, async () => { data = await bot('creator.unlink', { guildId, platform: type }); draw(); }, `${NAMES[type]} unlinked`));
       return h('section.card',
         h('h2', NAMES[type]),
-        h('p', h('a', { href: a.url, target: '_blank', rel: 'noopener' }, a.name), ' ', h('span.badge' + (a.verified ? '.ok' : ''), a.verified ? 'Confirmed by Discord' : 'Linked'), a.live ? h('span.badge.accent', 'Live now') : null),
-        a.problem ? h('div.notice', a.problem) : null,
+        h('p', h('a', { href: a.url, target: '_blank', rel: 'noopener' }, a.name), ' ', h('span.badge' + (a.verified ? '.ok' : ''), a.verified ? 'Confirmed by Discord' : 'Linked'), a.live ? [' ', h('span.badge.ok', 'Live now')] : null),
+        a.problem ? h('div.notice.warn', a.problem) : null,
         h('div.row', off));
     }
     const input = textInput('', { placeholder: type === 'twitch' ? 'Your Twitch name or link' : 'Your @handle or channel link', maxlength: 200, 'aria-label': `Your ${NAMES[type]} channel` });
@@ -50,7 +50,7 @@ export async function render(root, { guildId, query, user, legalLinks }) {
     return h('section.card',
       h('h2', NAMES[type]),
       h('p.muted.small', `Forge posts ${what}.`),
-      blocked ? h('div.notice', 'Twitch is not connected to Forge yet, so typing a name does not work. You can still link it from your Discord profile above.') : h('form.row', { style: { flexWrap: 'wrap' }, onsubmit: (e) => {
+      blocked ? h('div.notice', 'Twitch is not connected to Forge yet, so typing a name does not work. You can still link it from your Discord profile above.') : h('form.row', { onsubmit: (e) => {
         e.preventDefault();
         busy(go, async () => { data = await bot('creator.link', { guildId, platform: type, channel: input.value }); draw(); }, `${NAMES[type]} linked`);
       } }, input, go));
@@ -64,12 +64,12 @@ export async function render(root, { guildId, query, user, legalLinks }) {
         : !data.me.hasRole ? `You need the ${roles} role. ${data.me.canLink ? 'You can link as staff, but nothing is posted without the role.' : 'Ask staff for it, then come back.'}`
           : `Forge posts in ${data.channel ? '#' + data.channel : 'the creator channel'} by itself. It checks every 5 minutes, and old videos are never posted.`;
     clear(page,
-      h('div.page-head', h('div', h('h1', 'Link your channels'), h('p', `${data.guild.name} · signed in as ${data.me.name}`))),
-      linked ? h('div.notice', h('strong', 'Linked: '), linked) : null,
-      problem ? h('div.notice', problem) : null,
+      h('div.page-head', h('div', h('h1', 'Link your channels'), h('p', `For ${data.guild.name}. Signed in as ${data.me.name}.`))),
+      linked ? h('div.notice.ok', h('strong', 'Linked: '), linked) : null,
+      problem ? h('div.notice.warn', problem) : null,
       h('div.card', h('p', { style: { margin: 0 } }, status)),
       data.me.canLink ? h('section.card',
-        h('h2', 'Use my Discord connections'),
+        h('h2', 'Discord connections'),
         h('p.muted.small', 'Already have Twitch or YouTube on your Discord profile? Discord asks once if Forge may see your connections. Forge keeps your Twitch and YouTube channel and nothing else, and leaves hidden ones alone.'),
         h('div.row', h('a.btn.primary', { href: `/auth/login?connections=${guildId}&next=${encodeURIComponent(back)}` }, icon('link'), 'Link from Discord'))) : null,
       data.me.canLink || data.accounts.length ? [accountCard('twitch'), accountCard('youtube')].filter((c, i) => data.me.canLink || data.accounts.some(a => a.type === ['twitch', 'youtube'][i])) : null,

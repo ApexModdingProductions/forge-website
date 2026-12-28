@@ -6,6 +6,7 @@ import { colorPicker } from '../color.js';
 import { submissionsView } from '../appreview.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 
 
@@ -14,7 +15,7 @@ export async function render(root) {
   const tabsEl = h('div.tabs', { role: 'tablist' });
   const tabs = [
     { id: 'submissions', label: 'Submissions', draw: () => clear(body, submissionsView()) },
-    { id: 'setup', label: 'Set up applications', draw: () => drawList(body) }
+    { id: 'setup', label: 'Setup', draw: () => drawList(body) }
   ];
   const select = async (id) => {
     for (const b of tabsEl.children) b.setAttribute('aria-selected', String(b.dataset.id === id));
@@ -22,7 +23,7 @@ export async function render(root) {
   };
   for (const t of tabs) add(tabsEl, h('button', { type: 'button', role: 'tab', 'data-id': t.id, onclick: () => select(t.id) }, t.label));
   add(root, h('div.page-head', h('div', h('h1', 'Applications'),
-    h('p', 'Review submissions (accept, deny or ask for more info), and set up the applications members fill out.'))), tabsEl, body);
+    h('p', 'Review what members sent in, and set up the applications they fill out.'))), tabsEl, body);
   await select('submissions');
 }
 
@@ -33,21 +34,21 @@ async function drawList(body) {
 
   clear(body,
     !settings['application-submission-channel'] ? h('div.notice.warn', 'No default submission channel yet. Set one per application below, or pick "Application Submission Channel" in Settings.') : null,
-    h('div.row.between', { style: { marginBottom: '12px' } }, h('span.muted', `${apps.length} application(s)`), newBtn),
+    h('div.row.between', { style: { marginBottom: 'var(--s4)' } }, h('span.muted', count(apps.length, 'application')), newBtn),
     apps.length ? apps.map(a => h('div.item',
       h('div.item-head',
         h('div', h('div.item-title', a.name),
-          h('div.small.muted', `${(a.questions || []).length} question(s) · answers go to `,
+          h('div.small.muted', `${count((a.questions || []).length, 'question')}. Answers go to `,
             a.submissionChannelId ? `#${chName(a.submissionChannelId) || 'deleted channel'}` : 'the default channel',
-            (a.acceptRoles || []).length ? ` · gives ${(a.acceptRoles || []).length} role(s)` : '')),
+            '.', (a.acceptRoles || []).length ? ` Gives ${count(a.acceptRoles.length, 'role')}.` : '')),
         h('button.btn.sm', { type: 'button', onclick: () => openEditor(body, a, settings) }, 'Edit')))) :
-      h('div.card', emptyState('No applications yet', 'Create one for staff applications, roles, events — anything you want people to apply for.')),
+      h('div.card', emptyState('No applications yet', 'Make one for staff, roles, events or anything else people can apply for.')),
     apps.length ? postCard(apps) : null
   );
 }
 
 function postCard(apps) {
-  const look = { title: '📋 Applications', description: 'Pick an application from the menu below. Forge will DM you the questions — make sure your DMs are open.', color: '#E5432E', showList: true, appIds: apps.map(a => a.id) };
+  const look = { title: '📋 Applications', description: 'Pick an application from the menu below. Forge will DM you the questions, so make sure your DMs are open.', color: '#E5432E', showList: true, appIds: apps.map(a => a.id) };
   const preview = h('div');
   const draw = () => {
     const chosen = apps.filter(a => look.appIds.includes(a.id));
@@ -59,7 +60,7 @@ function postCard(apps) {
       select: 'Select an application to apply for...'
     }));
   };
-  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
+  const ch = channelSelect('', CHANNEL_KINDS.text, { empty: 'Choose a channel' });
   const post = h('button.btn.primary', { type: 'button' }, 'Post panel');
   post.addEventListener('click', () => busy(post, async () => {
     if (!ch.value) throw new Error('Choose a channel');
@@ -68,13 +69,14 @@ function postCard(apps) {
   }, 'Application panel posted'));
   draw();
   return h('div.card',
-    h('h2', 'Post an application panel'),
+    h('h2', 'Post a panel'),
+    h('p.muted.small', 'A message in Discord with a menu of your applications.'),
     h('div.split',
       h('div.stack',
         field('Title', textInput(look.title, { maxlength: 256, oninput: e => { look.title = e.target.value; draw(); } })),
         field('Message', textArea(look.description, { rows: 4, maxlength: 4000, oninput: e => { look.description = e.target.value; draw(); } })),
         h('div.row', field('Color', (() => { const c = colorPicker(look.color, { label: 'Panel color' }); c.addEventListener('input', () => { look.color = c.value; draw(); }); return c; })()),
-          switchInput(true, v => { look.showList = v; draw(); }, 'List the applications in the message')),
+          switchInput(true, v => { look.showList = v; draw(); }, 'List the applications')),
         h('div.field', h('span.lbl', 'Applications in the menu'),
           apps.map(a => h('label.row', h('input', { type: 'checkbox', checked: true, onchange: e => {
             look.appIds = e.target.checked ? [...look.appIds, a.id] : look.appIds.filter(x => x !== a.id); draw();
@@ -94,7 +96,7 @@ function openEditor(body, existing, settings) {
 
     clear(form,
       h('div.card',
-        h('h2', existing ? `Edit ${existing.name}` : 'New application'),
+        h('h2', existing ? 'Edit application' : 'New application'),
         h('div.form-grid',
           field('Name', textInput(draft.name, { maxlength: 80, placeholder: 'Staff Application', oninput: e => { draft.name = e.target.value; } })),
           field('Short description', textInput(draft.description, { maxlength: 100, placeholder: 'Shown in the dropdown', oninput: e => { draft.description = e.target.value; } })),
@@ -104,9 +106,9 @@ function openEditor(body, existing, settings) {
             return c;
           })(), 'Used for the question DMs and the post staff get.'),
           field('Answers go to', channelSelect(draft.submissionChannelId, CHANNEL_KINDS.text, {
-            empty: settings['application-submission-channel'] ? '— Default submission channel —' : '— Choose a channel —',
+            empty: settings['application-submission-channel'] ? 'Default submission channel' : 'Choose a channel',
             onchange: v => { draft.submissionChannelId = v; }
-          }), 'Staff get Accept / Deny buttons here.', 'full'))),
+          }), 'Staff get the Accept and Deny buttons here.', 'full'))),
       h('div.card',
         h('div.card-head', h('h2', 'Questions'), h('span.small.muted', 'Asked one at a time in DMs, or all on one page on the website.')),
         qs),
@@ -119,11 +121,11 @@ function openEditor(body, existing, settings) {
           h('div.form-grid',
             field('Extra DM text on accept', textArea(draft.acceptDm, { rows: 3, maxlength: 3500, oninput: e => { draft.acceptDm = e.target.value; } })),
             field('Extra DM text on deny', textArea(draft.denyDm, { rows: 3, maxlength: 3500, oninput: e => { draft.denyDm = e.target.value; } })))),
-        h('p.small.muted', { style: { marginTop: '10px' } }, 'Roles above Forge\'s own role can\'t be given — move Forge\'s role higher in Server Settings › Roles.'))
+        h('p.small.muted.mt', 'Forge can\'t give roles above its own. To fix that, move Forge\'s role higher in the Roles part of Server Settings.'))
     );
   };
 
-  const save = h('button.btn.primary', { type: 'button' }, 'Save application');
+  const save = h('button.btn.primary', { type: 'button' }, 'Save');
   save.addEventListener('click', () => busy(save, async () => {
     if (!String(draft.name || '').trim()) throw new Error('Give the application a name');
     if (!draft.questions.length) throw new Error('Add at least one question');
@@ -142,7 +144,7 @@ function openEditor(body, existing, settings) {
 
   draw();
   clear(body,
-    h('div.row', { style: { marginBottom: '12px' } }, h('button.btn.ghost', { type: 'button', onclick: () => drawList(body) }, icon('back'), 'All applications')),
+    h('div.row', { style: { marginBottom: 'var(--s4)' } }, h('button.btn.ghost', { type: 'button', onclick: () => drawList(body) }, icon('back'), 'All applications')),
     form,
     h('div.savebar', h('span.muted', 'Changes are saved when you click Save.'), h('div.row', del, save))
   );

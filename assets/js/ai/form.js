@@ -1,6 +1,6 @@
 // Shared pieces for the Forge AI settings pages: load config, track unsaved changes, save bar, segmented choices.
 import { aiBot } from '../api.js';
-import { h, add, clear, toast, busy } from '../ui.js';
+import { h, add, clear, toast, busy, icon } from '../ui.js';
 
 export async function loadConfig() {
   return (await aiBot('config.get')).config;
@@ -8,14 +8,14 @@ export async function loadConfig() {
 
 /**
  * const f = makeForm(config, { onSaved })
- * f.get(key) · f.set(key, value, rowEl) · f.savebar · f.row(key, name, desc, input) · f.block(key, name, desc, input)
+ * f.get(key), f.set(key, value, rowEl), f.savebar, f.row(key, name, desc, input), f.block(key, name, desc, input)
  */
 export function makeForm(config, { onSaved = null, extra = null } = {}) {
   const pending = {};
   const rows = new Map();
   const saveBtn = h('button.btn.primary', { type: 'button' }, 'Save changes');
   const undoBtn = h('button.btn', { type: 'button' }, 'Undo');
-  const savebar = h('div.savebar', { hidden: true }, h('span', 'You have unsaved changes.'), h('div.row', undoBtn, saveBtn));
+  const savebar = h('div.savebar', { hidden: true }, h('strong', 'Unsaved changes'), h('div.row', undoBtn, saveBtn));
   const dirty = () => Object.keys(pending).length > 0;
   const onLeave = (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onLeave);
@@ -77,6 +77,14 @@ export function numberInput(value, { min = 0, max = 9999, onchange }) {
     if (Number.isFinite(n)) onchange(Math.min(max, Math.max(min, n)));
   });
   return el;
+}
+
+/** An icon at a set size, for lists where no style sets one. */
+export function sizedIcon(name, size = 18) {
+  const svg = icon(name);
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  return svg;
 }
 
 export function pageHead(title, text, ...right) {

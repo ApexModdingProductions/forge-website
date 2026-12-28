@@ -34,14 +34,14 @@ async function loadServers() {
 
 const tile = (s) => h('a.server', { href: BOTS[s.bots[0]].home(s.id) },
   guildIcon(s),
-  h('div', { style: { minWidth: '0' } },
+  h('div.grow',
     h('div.sname', s.name),
-    h('div.small.muted', `${s.memberCount} member${s.memberCount === 1 ? '' : 's'}`),
+    h('div.small.muted', `${Number(s.memberCount || 0).toLocaleString()} member${s.memberCount === 1 ? '' : 's'}`),
     h('div.server-bots', s.bots.map((k) => h('span.badge', BOTS[k].short)))));
 
 /** "Add Forge", "Add Forge AI", "Add Forge Games": each shows once its bot answers. */
 function addButtons() {
-  return h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, BOT_ORDER.map((k) => {
+  return h('div.row', BOT_ORDER.map((k) => {
     const a = h('a.btn', { target: '_blank', rel: 'noopener', hidden: true }, icon(BOTS[k].icon), `Add ${BOTS[k].name}`);
     botInfo(k).then((info) => { const url = inviteFor(info); if (url) { a.href = url; a.hidden = false; } });
     return a;
@@ -60,7 +60,7 @@ export async function render(app, helpers) {
   if (isGoogleAccount(state.user.id)) {
     clear(body, h('div.notice.warn', h('strong', 'Link Discord to see your servers. '),
       'You\'re signed in with Google. The bots work on Discord servers, so they need your Discord account. ',
-      h('a', { href: '#/account' }, 'Link Discord on your Account page')));
+      h('a', { href: '#/account' }, 'Link Discord')));
     return;
   }
   try {
@@ -72,8 +72,8 @@ export async function render(app, helpers) {
       mine.length ? h('div.servers', mine.map(tile))
         : h('div.card.empty', h('h3', 'No servers to set up yet'), h('p', 'Add a bot to a server you manage, then come back here.'), addButtons()),
       others.length ? [h('h2.servers-more', 'Servers you\'re not in'), h('p.small.muted', 'You see these because you own the bots.'), h('div.servers', others.map(tile))] : null,
-      mine.length ? h('div.servers-add', h('span.small.muted', 'Server not listed? Add a bot to it:'), addButtons()) : null,
-      h('p.small.muted', 'Looking for your wallet and the games? Open the ', h('a', { href: siteUrl('games') }, 'Forge Games Dashboard'), '.'));
+      mine.length ? h('div.servers-add', h('span.muted', 'Server not listed? Add a bot to it.'), addButtons()) : null,
+      h('p.small.muted', 'Your wallet and the games are on the ', h('a', { href: siteUrl('games') }, 'games dashboard'), '.'));
   } catch (err) {
     clear(body, errorBox(err));
   }

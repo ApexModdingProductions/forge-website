@@ -1,7 +1,7 @@
 // Automations: rules that run by themselves (member joins, messages, reactions, voice, schedules).
 // Created by asking Forge AI in Discord; listed, switched on/off and deleted here.
 import { aiBot } from '../../api.js';
-import { h, add, clear, loading, errorBox, switchInput, toast, confirmDialog, emptyState, timeAgo } from '../../ui.js';
+import { h, add, clear, loading, errorBox, switchInput, toast, confirmDialog, emptyState, when } from '../../ui.js';
 import { pageHead, card } from '../form.js';
 
 const EXAMPLES = [
@@ -14,7 +14,7 @@ const EXAMPLES = [
 
 export async function render(root) {
   const list = h('div', loading());
-  add(root, pageHead('Automations', 'Things Forge AI does by itself: on joins and leaves, messages, reactions, voice, or on a schedule.'));
+  add(root, pageHead('Automations', 'Things Forge AI does by itself, when something happens or on a schedule.'));
   add(root, card('Make one', 'Just ask Forge AI in Discord, in plain words. You need Manage Server, plus the permission for each thing it does (for example Manage Roles to give roles). Times use the server time zone.',
     h('ul.examples', EXAMPLES.map(e => h('li', `"${e}"`))),
     h('p.muted.small', 'Text can use {user} (a ping), {user.name}, {server}, {channel} and {count} (member count).')));
@@ -24,7 +24,7 @@ export async function render(root) {
     clear(list, loading());
     try {
       const { automations, enabledHere } = await aiBot('automations.list');
-      const off = enabledHere ? null : h('div.notice.warn', 'Automations are switched off for this server (Features page → What it may change → automations). Saved automations won\'t run until you turn that on.');
+      const off = enabledHere ? null : h('div.notice.warn', 'Automations are switched off for this server, so saved ones won\'t run. Turn them on under "What it may change" on the Features page.');
       if (!automations.length) return clear(list, off, emptyState('No automations yet', 'Ask Forge AI in Discord to set one up, for example: "when someone joins, give them the Member role".'));
       clear(list, off, automations.map(a => {
         const del = h('button.btn.sm.danger', { type: 'button' }, 'Delete');
@@ -36,7 +36,8 @@ export async function render(root) {
           h('div.item-head',
             h('div', { style: { minWidth: '0' } },
               h('div.item-title', a.name),
-              h('div.small.muted', [`made by ${a.createdTag || 'someone'} ${timeAgo(a.createdAt)}`, `ran ${a.runs} time${a.runs === 1 ? '' : 's'}`, a.lastRun ? `last ${timeAgo(a.lastRun)}` : null].filter(Boolean).join(' · '))),
+              h('div.small.muted', `Made by ${a.createdTag || 'someone'}, `, when(a.createdAt)),
+              h('div.small.muted', `Ran ${a.runs} time${a.runs === 1 ? '' : 's'}`, a.lastRun ? [', last ', when(a.lastRun)] : null)),
             h('div.row',
               switchInput(a.enabled, async (on) => {
                 try { await aiBot('automations.toggle', { id: a.id, enabled: on }); toast(on ? 'Turned on' : 'Turned off'); } catch (err) { toast(err.message, 'error'); }

@@ -19,7 +19,7 @@ export async function render(root) {
   const nick = textInput(p.server.nickname || '', { placeholder: p.username, maxlength: 32, 'aria-label': 'Nickname' });
   const saveNick = h('button.btn.primary', { type: 'button' }, 'Save nickname');
   const resetNick = h('button.btn.ghost', { type: 'button' }, 'Reset');
-  const useName = h('button.btn.ghost', { type: 'button', hidden: !p.aiName || p.aiName === p.server.nickname }, `Use the AI's name (${p.aiName})`);
+  const useName = h('button.btn.ghost', { type: 'button', title: `Use the AI's name: ${p.aiName}`, hidden: !p.aiName || p.aiName === p.server.nickname }, 'Use AI name');
   const doNick = (value, btn) => busy(btn, async () => {
     try {
       p = await aiBot('profile.nick', { nick: value });
@@ -45,7 +45,7 @@ export async function render(root) {
       canEdit: p.canEditServer
     }),
     h('div.setting',
-      h('div', h('div.name', 'Nickname'), h('div.desc', `What Discord shows as Forge AI's name in this server. Leave empty to use its normal name (${p.username}). Up to 32 characters. The name the AI calls itself is on the `, h('a', { href: location.hash.replace(/\/profile$/, '/personality') }, 'Personality & goal'), ' page.')),
+      h('div', h('div.name', 'Nickname'), h('div.desc', `What Discord shows as Forge AI's name in this server. Leave empty to use its normal name (${p.username}). Up to 32 characters. The name the AI calls itself is on the `, h('a', { href: location.hash.replace(/\/profile$/, '/personality') }, 'Personality'), ' page.')),
       h('div.row', h('div', { style: { flex: '1', minWidth: '200px' } }, nick), saveNick, resetNick, useName)),
     !p.canChangeNick ? h('div.notice.warn', 'Forge AI doesn\'t have the Change Nickname permission here, so Discord will refuse nickname changes until a server admin gives it that permission.') : null);
 }

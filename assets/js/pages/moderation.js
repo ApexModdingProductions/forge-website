@@ -1,5 +1,5 @@
 import { bot } from '../api.js';
-import { h, add, clear, textInput, busy, confirmDialog, timeAgo, emptyState, toast, selectInput, errorBox, loading } from '../ui.js';
+import { h, add, clear, textInput, busy, confirmDialog, when, avatar, emptyState, toast, selectInput, errorBox, loading } from '../ui.js';
 import { commandForm, getCommands } from '../cmdform.js';
 
 const ACTIONS = ['warn', 'timeout', 'untimeout', 'quarantine', 'kick', 'ban', 'tempban', 'unban', 'purge', 'lockdown', 'history'];
@@ -11,12 +11,12 @@ export async function render(root) {
 
   // Quick action
   const formHost = h('div');
-  const pick = selectInput(available.map(c => ({ value: c.name, label: `/${c.name} — ${c.description}` })), available[0]?.name, {
+  const pick = selectInput(available.map(c => ({ value: c.name, label: `/${c.name}: ${c.description}` })), available[0]?.name, {
     onchange: () => drawForm()
   });
   const drawForm = () => {
     const cmd = available.find(c => c.name === pick.value);
-    clear(formHost, cmd ? commandForm(cmd) : h('p.muted', 'No moderation commands found.'));
+    clear(formHost, cmd ? commandForm(cmd, { primary: true }) : h('p.muted', 'No moderation commands found.'));
   };
 
   // Cases
@@ -30,7 +30,7 @@ export async function render(root) {
     try {
       const cases = await bot('cases.list', { query: search.value });
       if (!cases.length) { clear(casesHost, emptyState('No cases', search.value ? 'Nothing matches that search.' : 'Warnings, timeouts, kicks and bans show up here.')); return; }
-      clear(casesHost, h('div.table-wrap', h('table',
+      clear(casesHost, h('div.table-wrap.stack', h('table',
         h('thead', h('tr', h('th', '#'), h('th', 'Type'), h('th', 'Member'), h('th', 'Reason'), h('th', 'By'), h('th', 'When'), h('th', ''))),
         h('tbody', cases.map(c => caseRow(c))))));
     } catch (err) {
@@ -44,13 +44,13 @@ export async function render(root) {
     const del = h('button.btn.danger.sm', { type: 'button' }, 'Delete');
     edit.addEventListener('click', () => {
       const input = h('textarea', { rows: 2, value: c.reason });
-      const save = h('button.btn.primary.sm', { type: 'button' }, 'Save');
+      const save = h('button.btn.sm', { type: 'button' }, 'Save');
       save.addEventListener('click', () => busy(save, async () => {
         const updated = await bot('cases.edit', { caseId: c.id, reason: input.value });
         c.reason = updated.reason;
         clear(reasonCell, c.reason);
       }, `Case #${c.id} updated`));
-      clear(reasonCell, input, h('div.row', { style: { marginTop: '6px' } }, save, h('button.btn.sm', { type: 'button', onclick: () => clear(reasonCell, c.reason) }, 'Cancel')));
+      clear(reasonCell, input, h('div.row.mt-sm', save, h('button.btn.sm', { type: 'button', onclick: () => clear(reasonCell, c.reason) }, 'Cancel')));
     });
     del.addEventListener('click', async () => {
       if (!await confirmDialog(`Delete case #${c.id}?`, 'Only removes the record. It does not undo the punishment.', 'Delete')) return;
@@ -63,7 +63,7 @@ export async function render(root) {
       h('td', c.targetTag || '', h('div.small.muted.mono', c.targetId)),
       reasonCell,
       h('td', c.modTag || ''),
-      h('td.muted', timeAgo(c.timestamp)),
+      h('td.muted', when(c.timestamp, { none: 'Unknown' })),
       h('td', h('div.row', edit, del)));
   }
 
@@ -83,9 +83,10 @@ export async function render(root) {
           });
         });
         return h('div.item', h('div.item-head',
-          h('div.row', e.avatar ? h('img.mini-avatar', { src: e.avatar, alt: '' }) : null,
-            h('div', h('strong', e.name), e.inServer ? null : h('span.badge', 'Left the server'),
-              h('div.small.muted', `Case #${e.caseId} · by ${e.modTag} · ${timeAgo(new Date(e.at).toISOString())} · ${e.expiresAt ? `ends ${new Date(e.expiresAt).toLocaleString()}` : 'until released'}`),
+          h('div.row', avatar(e.avatar, e.name, 40),
+            h('div', h('strong', e.name), e.inServer ? null : [' ', h('span.badge', 'Left the server')],
+              h('div.small.muted', `Case #${e.caseId}, by ${e.modTag}, `, when(e.at)),
+              h('div.small.muted', e.expiresAt ? ['Ends ', when(e.expiresAt, { future: true })] : 'Stays until released'),
               h('div.small', e.reason))),
           rel));
       })));
@@ -95,8 +96,8 @@ export async function render(root) {
   }
 
   add(root, 
-    h('div.page-head', h('div', h('h1', 'Moderation'), h('p', 'Take action and manage the case history. Actions run through Forge\'s own commands, so DMs, cases and logs work the same as in Discord.'))),
-    h('div.card', h('h2', 'Take action'), h('label.field', { style: { marginBottom: '14px' } }, h('span.lbl', 'Action'), pick), formHost),
+    h('div.page-head', h('div', h('h1', 'Moderation'), h('p', 'Take action and manage the case history. DMs, cases and logs work the same as in Discord.'))),
+    h('div.card', h('h2', 'Take action'), h('label.field', { style: { marginBottom: 'var(--s4)' } }, h('span.lbl', 'Action'), pick), formHost),
     h('div.card', h('div.card-head', h('h2', 'Quarantined'), h('button.btn.sm.ghost', { type: 'button', onclick: () => loadQuarantined() }, 'Refresh')), qHost),
     h('div.card', h('div.card-head', h('h2', 'Cases'), h('div', { style: { minWidth: '280px', flex: '1', maxWidth: '420px' } }, search)), casesHost)
   );

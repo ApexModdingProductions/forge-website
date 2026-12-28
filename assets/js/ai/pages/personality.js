@@ -1,12 +1,12 @@
 import { state, aiBot } from '../../api.js';
 import { h, add, clear, textInput, textArea, busy, toast } from '../../ui.js';
-import { loadConfig, makeForm, seg, pageHead, card } from '../form.js';
+import { loadConfig, makeForm, seg, pageHead, card, sizedIcon } from '../form.js';
 
 const GOAL_EXAMPLES = [
   { label: 'Support helper', text: 'Answer members\' questions about our game/product quickly and correctly, using the server knowledge. If something needs a human, point them to the right channel or staff role.' },
   { label: 'Community buddy', text: 'Keep the community lively and welcoming: chat with members, welcome newcomers, hype up events, and help people find the right channels.' },
   { label: 'Server builder', text: 'Help the staff team build and organize the server: create and arrange channels, categories and roles exactly as asked, and keep things tidy.' },
-  { label: 'Study / work help', text: 'Help members learn: explain things step by step, check their work, and suggest resources. Encourage them to think, don\'t just hand out answers.' }
+  { label: 'Study help', text: 'Help members learn: explain things step by step, check their work, and suggest resources. Encourage them to think, don\'t just hand out answers.' }
 ];
 
 const PERSONALITIES = [
@@ -27,24 +27,24 @@ export async function render(root) {
 
   const goal = textArea(config.mainGoal, { rows: 4, maxlength: 2000, oninput: e => f.set('mainGoal', e.target.value) });
   const customBox = textArea(config.personalityCustom, { rows: 4, maxlength: 2000, placeholder: 'e.g. Talks like a laid-back pirate captain. Calls members "crew". Still gives exact, correct answers.', oninput: e => f.set('personalityCustom', e.target.value) });
-  const customWrap = h('div', { hidden: config.personality !== 'custom', style: { marginTop: '10px' } }, customBox);
+  const customWrap = h('div.mt', { hidden: config.personality !== 'custom' }, customBox);
 
-  const tryBtn = h('button.btn', { type: 'button', onclick: () => {
+  const tryBtn = h('button.btn', { type: 'button', title: 'Try these settings in the test chat', onclick: () => {
     const draft = {};
     for (const k of ['botName', 'mainGoal', 'personality', 'personalityCustom', 'emojiUse', 'replyLength', 'language', 'customInstructions', 'avoidTopics', 'model', 'effort']) draft[k] = f.get(k);
     try { sessionStorage.setItem(`forgeai-draft-${gid}`, JSON.stringify(draft)); } catch {}
     location.hash = `#/ai/g/${gid}/playground`;
-  } }, 'Try these settings in the test chat');
+  } }, 'Try it out');
 
-  add(root, pageHead('Personality & goal', 'Who your AI is, what it\'s for, and how it talks.', tryBtn));
+  add(root, pageHead('Personality', 'Who your AI is, what it\'s for, and how it talks. Try it out opens the test chat with these settings before you save.', tryBtn));
 
-  const nick = h('label.check-row.small', h('input', { type: 'checkbox', onchange: e => { applyNick = e.target.checked; } }), 'Also set it as Forge AI\'s nickname in this server');
+  const nick = h('label.check-row.small', h('input', { type: 'checkbox', onchange: e => { applyNick = e.target.checked; } }), 'Use as nickname in this server too');
   add(root, card('Identity', null,
     f.row('botName', 'Name', 'What it calls itself.', h('div.stack', textInput(config.botName, { maxlength: 32, emoji: false, oninput: e => f.set('botName', e.target.value) }), nick)),
-    f.block('mainGoal', 'Main goal', 'The most important setting. One or two sentences on what this AI is for in your server — every answer is shaped by it.',
+    f.block('mainGoal', 'Main goal', 'The most important setting. One or two sentences on what this AI is for in your server. Every answer is shaped by it.',
       h('div.stack', goal, h('div.row.wrap.small', h('span.muted', 'Start from:'), GOAL_EXAMPLES.map(ex => h('button.btn.sm.ghost', { type: 'button', onclick: () => { goal.value = ex.text; f.set('mainGoal', ex.text); } }, ex.label)))))));
 
-  add(root, card('Personality', null,
+  add(root, card('How it talks', null,
     f.block('personality', 'Style', null, h('div', seg(PERSONALITIES, config.personality, v => { f.set('personality', v); customWrap.hidden = v !== 'custom'; }, 'Personality'), customWrap)),
     f.row('replyLength', 'Reply length', null, seg([{ value: 'short', label: 'Short' }, { value: 'medium', label: 'Medium' }, { value: 'long', label: 'Detailed' }], config.replyLength, v => f.set('replyLength', v), 'Reply length')),
     f.row('emojiUse', 'Emoji', null, seg([{ value: 'none', label: 'None' }, { value: 'some', label: 'Some' }, { value: 'lots', label: 'Lots' }], config.emojiUse, v => f.set('emojiUse', v), 'Emoji')),
@@ -78,10 +78,10 @@ function modelCard(f, config, m) {
     const q = search.value.trim().toLowerCase();
     const cur = f.get('model') || '';
     const match = (x) => !q || `${x.label} ${x.key} ${x.companyLabel}`.toLowerCase().includes(q);
-    const opt = (x) => h('option', { value: x.key, selected: x.key === cur }, `${x.label}${x.vision ? ' · sees images' : ''}`);
+    const opt = (x) => h('option', { value: x.key, selected: x.key === cur }, `${x.label}${x.vision ? ' (sees images)' : ''}`);
     clear(sel, h('option', { value: '', selected: !cur }, `Default (${defLabel()})`));
     const tested = list.filter(x => x.tested && match(x));
-    if (tested.length) add(sel, h('optgroup', { label: '★ Tested with Forge AI' }, tested.map(opt)));
+    if (tested.length) add(sel, h('optgroup', { label: 'Tested with Forge AI' }, tested.map(opt)));
     for (const comp of [...new Set(list.map(x => x.companyLabel))]) {
       const inComp = list.filter(x => x.companyLabel === comp && !x.tested && match(x));
       if (inComp.length) add(sel, h('optgroup', { label: `${comp} (${inComp.length})` }, inComp.map(opt)));
@@ -92,7 +92,7 @@ function modelCard(f, config, m) {
   const showBlurb = () => {
     const key = f.get('model') || m.defaultModel;
     const x = known(key);
-    blurb.textContent = x ? `${x.companyLabel} · ${x.blurb}` : key ? 'Custom model ID. Use "Test model" to check it works.' : '';
+    blurb.textContent = x ? `${x.companyLabel}. ${x.blurb}` : key ? 'Custom model ID. Use "Test model" to check it works.' : '';
   };
   const pick = (key) => { f.set('model', key); clear(result); fill(); };
   sel.addEventListener('change', () => pick(sel.value));
@@ -105,8 +105,8 @@ function modelCard(f, config, m) {
     clear(result, h('span.muted.small', 'Testing… (slow models can take up to a minute)'));
     const r = await aiBot('models.test', { model: key });
     clear(result, h('ul.checklist',
-      h(`li.${r.chat.ok ? 'ok' : 'todo'}`, h('span.tick', r.chat.ok ? '✓' : '✗'), h('span', r.chat.ok ? `Chats (${(r.chat.ms / 1000).toFixed(1)} s): "${r.chat.text}"` : `Can't chat: ${r.chat.error}`)),
-      h(`li.${r.actions.ok ? 'ok' : 'todo'}`, h('span.tick', r.actions.ok ? '✓' : '✗'), h('span', r.actions.ok ? `Can do server actions (${(r.actions.ms / 1000).toFixed(1)} s)` : `Server actions: ${r.actions.error}`))));
+      h(`li.${r.chat.ok ? 'ok' : 'todo'}`, h('span.tick', sizedIcon(r.chat.ok ? 'check' : 'x')), h('span', r.chat.ok ? `Chats (${(r.chat.ms / 1000).toFixed(1)} s): "${r.chat.text}"` : `Can't chat: ${r.chat.error}`)),
+      h(`li.${r.actions.ok ? 'ok' : 'todo'}`, h('span.tick', sizedIcon(r.actions.ok ? 'check' : 'x')), h('span', r.actions.ok ? `Can do server actions (${(r.actions.ms / 1000).toFixed(1)} s)` : `Server actions: ${r.actions.error}`))));
   }));
   const refreshBtn = h('button.btn.ghost', { type: 'button' }, 'Refresh list');
   refreshBtn.addEventListener('click', () => busy(refreshBtn, async () => {
@@ -117,7 +117,7 @@ function modelCard(f, config, m) {
     fill();
     toast(`${list.length} models available`);
   }));
-  const customToggle = h('button.btn.ghost', { type: 'button', onclick: () => { customWrap.hidden = !customWrap.hidden; if (!customWrap.hidden) custom.focus(); } }, 'Use a model ID that isn\'t listed');
+  const customToggle = h('button.btn.ghost', { type: 'button', title: 'Use a model ID that isn\'t listed', onclick: () => { customWrap.hidden = !customWrap.hidden; if (!customWrap.hidden) custom.focus(); } }, 'Other model ID');
 
   const providersEl = h('div');
   const drawProviders = () => {
@@ -125,17 +125,17 @@ function modelCard(f, config, m) {
     const on = ps.filter(p => p.connected);
     const off = ps.filter(p => !p.connected);
     clear(providersEl,
-      h('div.chips', on.length ? on.map(p => h('span.chip', h('span.dot', { style: { background: p.error ? 'var(--warn)' : 'var(--ok)' } }), `${p.label} · ${p.models} model${p.models === 1 ? '' : 's'}`)) : h('span.muted.small', 'No provider connected yet')),
+      h('div.chips', on.length ? on.map(p => h('span.chip', h('span.dot', { style: { background: p.error ? 'var(--warn)' : 'var(--ok)' } }), `${p.label}: ${p.models} model${p.models === 1 ? '' : 's'}`)) : h('span.muted.small', 'No provider connected yet')),
       on.filter(p => p.error || p.note).map(p => h('p.small.muted', `${p.label}: ${p.note || `couldn't load its model list (${p.error})`}`)),
       off.length ? h('details.small', h('summary', `Add more providers (${off.length})`),
         h('p.muted', 'Put the key in the Forge AI .env on the hosting PC and restart Forge AI. All of that provider\'s chat models then show up here.'),
-        h('ul.tool-list', off.map(p => h('li', h('strong', p.label), ' ', h('code', `${p.keyName}=`), p.site ? h('span.muted', ` · get a key at ${p.site}`) : null)))) : null);
+        h('ul.tool-list', off.map(p => h('li', h('strong', p.label), ' ', h('code', `${p.keyName}=`), p.site ? h('div.muted', `Get a key at ${p.site}`) : null)))) : null);
   };
   drawProviders();
   fill();
 
   const hasClaude = list.some(x => x.provider === 'anthropic');
-  return card('Brain', 'Any chat model from any connected provider. ★ models were tested with Forge AI\'s server actions; others may chat fine but struggle with actions — use Test model before switching.',
+  return card('Brain', 'Any chat model from any connected provider. The ones under "Tested with Forge AI" work with its server actions. Others may chat fine but struggle with actions, so use Test model before switching.',
     f.block('model', 'AI model', null, h('div.stack',
       providersEl,
       h('div.row', h('div', { style: { flex: '1 1 220px' } }, search), h('div', { style: { flex: '2 1 280px' } }, sel)),

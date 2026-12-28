@@ -62,8 +62,8 @@ export async function render(root, { guildId, user, legalLinks }) {
     const top = data.guild.icon ? guildIcon(data.guild, 72) : logo();
     const text = {
       verified: ['You\'re verified', `Welcome to ${data.guild.name}. You can close this page and go back to Discord.`],
-      review: ['Staff will take a look', `Your account needs a quick look from the staff of ${data.guild.name}. You don't have to do anything. You get in as soon as they allow it.`],
-      skip: ['You don\'t need this check', `Press the Verify button in ${data.guild.name} and you get your role right away.`],
+      review: ['Waiting for staff', `Your account needs a quick look from the staff of ${data.guild.name}. You don't have to do anything. You get in as soon as they allow it.`],
+      skip: ['No check needed', `Press the Verify button in ${data.guild.name} and you get your role right away.`],
       captcha: ['Start in Discord', `Press the Verify button in ${data.guild.name} and type the code from the picture. It sends you back here after.`],
       removed: ['This account can\'t join', `${data.guild.name} doesn't allow this account. If you think that's a mistake, contact the server's staff.`]
     }[state];

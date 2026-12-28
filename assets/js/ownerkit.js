@@ -2,7 +2,7 @@
 // order (stats, controls, status, Discord link, profile, servers, console log); a bot only adds
 // the extras it has (Forge: managers and data, Forge AI: models, Forge Games: economy).
 import { site } from './api.js';
-import { h, clear, busy, confirmDialog, guildIcon, toast, textInput, selectInput, errorBox, loading } from './ui.js';
+import { h, clear, busy, confirmDialog, guildIcon, avatar, toast, textInput, selectInput, errorBox, loading, when } from './ui.js';
 import { profileEditor } from './profile.js';
 import { BOTS } from './botkit.js';
 
@@ -94,7 +94,7 @@ export function watchStates(onChange, done) {
 export function confirmButton(label, cls, title, text, run, note, danger = true) {
   const btn = h(`button.btn${cls}`, { type: 'button' }, label);
   btn.addEventListener('click', async () => {
-    if (!await confirmDialog(title, text, 'Go', danger)) return;
+    if (!await confirmDialog(title, text, label, danger)) return;
     await busy(btn, async () => {
       try { const msg = await run(); if (note) clear(note, h('div.notice.ok', msg)); else toast(msg); }
       catch (err) { if (note) clear(note, errorBox(err)); else toast(err.message, 'error'); }
@@ -112,12 +112,12 @@ function controlsCard(key, info, after, mine) {
     h('p.muted.small', `Restart reloads ${b.name}'s files. Redeploy also re-registers its slash commands with Discord (use it after updating the bot). ${mine ? 'Stop turns it off until you press Start.' : NOT_YOU} The website restart does not touch any bot.`),
     info.supervised === false ? h('div.notice.warn', `${b.name} was started without start.bat, so a restart from here would stop it for good. Stop it, then press Start here once.`) : null,
     h('div.row.controls',
-      confirmButton(`Restart ${b.name}`, '.danger', `Restart ${b.name}?`, `${b.name} goes offline for a few seconds in every server, then comes back on its own.`, async () => later(await restartBot(key)), note),
+      confirmButton('Restart', '', `Restart ${b.name}?`, `${b.name} goes offline for a few seconds in every server, then comes back on its own.`, async () => later(await restartBot(key)), note),
       !mine ? null : confirmButton('Stop', '.danger', `Stop ${b.name}?`, `${b.name} goes offline in every server and stays off until you press Start (here or on FORGE Monitor).`, async () => { const m = await stopBot(key); watchStates(() => {}, () => after().catch(() => null)); return m; }, note),
-      confirmButton('Redeploy commands', '', `Redeploy ${b.name}?`, `Re-registers every ${b.name} slash command with Discord, then restarts it.`, async () => later(await redeployBot(key)), note),
+      confirmButton('Redeploy', '', `Redeploy ${b.name}?`, `Re-registers every ${b.name} slash command with Discord, then restarts it.`, async () => later(await redeployBot(key)), note),
       info.inviteUrl ? h('a.btn', { href: info.inviteUrl, target: '_blank', rel: 'noopener' }, 'Install link') : null,
       confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own. Refresh after about 10 seconds.', restartWebsite, note, false)),
-    note);
+    h('div.mt', note));
 }
 
 function statusCard(key, info) {
@@ -133,13 +133,13 @@ function statusCard(key, info) {
     h('h2', 'Status'),
     h('p.muted.small', `The line under ${b.name}'s name in every server, and its online dot. Leave the text empty for no line.`),
     h('div.form-grid', h('label.field', h('span.lbl', 'Status text'), text), h('label.field', h('span.lbl', 'Shows as'), presence)),
-    h('div.row', save));
+    h('div.row.mt', save));
 }
 
 function supportCard(key, info) {
   const b = BOTS[key];
   const url = textInput(info.supportUrl || '', { placeholder: 'https://discord.gg/abc123', emoji: false, 'aria-label': 'Discord link' });
-  const save = h('button.btn.primary', { type: 'button' }, 'Save link');
+  const save = h('button.btn', { type: 'button' }, 'Save link');
   save.addEventListener('click', () => busy(save, async () => {
     try {
       const r = await b.call('owner.support.set', { guildId: null, url: url.value });
@@ -161,7 +161,7 @@ function twitchCard(key, info) {
     const t = info.twitch;
     const idIn = h('input', { type: 'text', placeholder: 'Client ID', autocomplete: 'off', spellcheck: false, style: { flex: '1 1 220px' }, 'aria-label': 'Twitch Client ID' });
     const secretIn = h('input', { type: 'password', placeholder: 'Client Secret', autocomplete: 'off', spellcheck: false, style: { flex: '1 1 220px' }, 'aria-label': 'Twitch Client Secret' });
-    const save = h('button.btn.primary', { type: 'button' }, t.connected ? 'Replace keys' : 'Connect Twitch');
+    const save = h('button.btn', { type: 'button' }, t.connected ? 'Replace keys' : 'Connect Twitch');
     save.addEventListener('click', () => busy(save, async () => {
       const id = idIn.value.trim(), secret = secretIn.value.trim();
       secretIn.value = '';
@@ -173,11 +173,11 @@ function twitchCard(key, info) {
     }, null);
     clear(box,
       t.connected
-        ? h('p.small', h('strong', { style: { color: 'var(--accent)' } }, 'Connected. '), `Client ID ending ${t.idEnding}${t.source === 'env' ? ' (from Forge\'s .env, which wins over this panel)' : ''}.`)
+        ? h('p.small', h('strong.ok-text', 'Connected. '), `Client ID ending ${t.idEnding}${t.source === 'env' ? ' (from Forge\'s .env, which wins over this panel)' : ''}.`)
         : h('p.small.muted', 'Not connected, so Twitch feeds and content creators\' streams can\'t post yet. At dev.twitch.tv/console make a free app (any name, OAuth Redirect URL http://localhost, category Chat Bot), press Manage, make a new secret, then paste the Client ID and the Client Secret here.'),
-      t.canEdit && t.source !== 'env' ? h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, idIn, secretIn, save, t.connected ? drop : null)
+      t.canEdit && t.source !== 'env' ? h('div.row', idIn, secretIn, save, t.connected ? drop : null)
         : t.canEdit ? null : h('p.small.muted', 'Only the bot owner can change these.'),
-      h('p.small.muted', 'Forge checks the keys with Twitch before saving. They stay on the Forge PC only and are never shown again.'));
+      h('p.small.muted.mt-sm', 'Forge checks the keys with Twitch before saving. They stay on the Forge PC only and are never shown again.'));
   };
   draw();
   return h('div.card', h('h2', 'Twitch feeds'), h('p.muted.small', `${b.name} needs a Twitch app to post when a streamer goes live (social feeds and content creators). YouTube, Reddit, Bluesky and RSS feeds work without one.`), box);
@@ -211,7 +211,7 @@ function serversCard(key, info, { cols = [], leave, after }) {
       const cancel = h('button.btn', { type: 'button' }, 'Cancel');
       const holder = h('tr.confirm-row', h('td', { colspan: 4 + cols.length },
         h('div.notice.warn', h('p', `${b.name} will leave ${g.name}. Its saved settings stay on disk, so they come back if it's invited again. Type the server name to confirm:`),
-          input, h('div.row', { style: { marginTop: '8px' } }, go, cancel))));
+          input, h('div.row.mt-sm', go, cancel))));
       row.after(holder);
       cancel.addEventListener('click', () => holder.remove());
       go.addEventListener('click', () => busy(go, async () => {
@@ -228,9 +228,9 @@ function serversCard(key, info, { cols = [], leave, after }) {
       h('thead', h('tr', h('th', 'Server'), h('th', 'Members'), cols.map(c => h('th', c.label)), h('th', 'Joined'), h('th', ''))),
       h('tbody', info.servers.map(g => h('tr',
         h('td', h('div.row', guildIcon(g, 28), h('div', g.name, h('div.small.muted.mono', g.id)))),
-        h('td', g.memberCount?.toLocaleString() ?? '—'),
+        h('td', g.memberCount?.toLocaleString() ?? 'Unknown'),
         cols.map(c => h('td', c.cell(g))),
-        h('td.muted', g.joinedAt ? new Date(g.joinedAt).toLocaleDateString() : '—'),
+        h('td.muted', when(g.joinedAt, { day: true, none: 'Unknown' })),
         h('td', h('div.row', h('a.btn.sm', { href: b.home(g.id) }, 'Open'), info.canLeave === false ? null : leaveBtn(g)))))))));
 }
 
@@ -253,7 +253,7 @@ function logCard(key) {
     h('div.card-head', h('h2', 'Console log'), h('button.btn.sm', { type: 'button', onclick: load }, 'Refresh')),
     h('p.muted.small', `The last 300 lines ${b.name} printed. Errors and warnings are highlighted.`),
     box,
-    h('details.small', { style: { marginTop: '12px' } }, h('summary', 'Supervisor (starts, restarts, crashes)'), sup));
+    h('details.small.mt', h('summary', 'Supervisor log'), h('p.muted', 'Starts, restarts and crashes.'), sup));
 }
 
 /** The header card: picture, name, online, and the numbers. stats = [[label, value]] */
@@ -261,7 +261,7 @@ function heroCard(key, info, stats) {
   const b = BOTS[key];
   return h('div.card.bot-hero',
     h('div.bot-hero-head',
-      info.avatar ? h('img', { src: info.avatar, alt: '', width: 56, height: 56 }) : null,
+      avatar(info.avatar, b.name, 48),
       h('div', h('h2', b.name), h('div.small.muted', info.tag || info.name || '')),
       h('span.badge.ok', 'Online')),
     h('div.stats', stats.map(([l, v]) => h('div.stat', h('div.num', v), h('div.lbl', l)))));
@@ -289,11 +289,11 @@ export async function renderBotTab(body, key, opts = {}) {
               : st?.state === 'stopping' ? h('p', `${b.name} is shutting down.`)
                 : h('div', h('p', `${b.name} is off. ${mayStart(states) || !states ? 'Press Start to turn it on.' : NOT_YOU}`), h('p.small.muted', r.why)),
         r.forbidden ? null : h('div.row.controls',
-          st && mayStart(states) && (st.state === 'stopped') ? confirmButton(`Start ${b.name}`, '.primary', `Start ${b.name}?`, `Runs ${b.name}'s start.bat on the hosting PC. It's online in about 10 to 20 seconds.`, async () => { const m = await startBot(key); watch(); return m; }, note, false) : null,
+          st && mayStart(states) && (st.state === 'stopped') ? confirmButton('Start', '.primary', `Start ${b.name}?`, `Runs ${b.name}'s start.bat on the hosting PC. It's online in about 10 to 20 seconds.`, async () => { const m = await startBot(key); watch(); return m; }, note, false) : null,
           st && mayStart(states) && (st.state === 'starting') ? confirmButton('Stop', '.danger', `Stop ${b.name}?`, 'It stops starting up and stays off until you press Start.', async () => { const m = await stopBot(key); watch(); return m; }, note) : null,
           h('button.btn', { type: 'button', onclick: () => reload().catch(() => null) }, 'Check again'),
           confirmButton('Restart website', '.ghost', 'Restart the website?', 'This page goes offline for a few seconds, then comes back on its own.', restartWebsite, note, false)),
-        note));
+        h('div.mt', note)));
       return;
     }
     const info = r.info;
@@ -307,7 +307,7 @@ export async function renderBotTab(body, key, opts = {}) {
       serversCard(key, info, { cols: opts.serverCols || [], leave: opts.leave, after: reload }),
       ...(opts.extras ? opts.extras(info, reload) : []),
       logCard(key),
-      h('p.small.muted', `${info.tag || info.name || b.name} · Node ${info.node}${info.discordjs ? ` · discord.js ${info.discordjs}` : ''}${info.startedAt ? ` · running since ${new Date(info.startedAt).toLocaleString()}` : ''}`));
+      h('p.small.muted', `${info.tag || info.name || b.name} runs on Node ${info.node}${info.discordjs ? ` with discord.js ${info.discordjs}` : ''}.`, info.startedAt ? [' Started ', when(info.startedAt), '.'] : null));
   };
   async function reload() { [r, states] = await Promise.all([loadOwnerInfo(key), loadStates()]); draw(); }
   draw();

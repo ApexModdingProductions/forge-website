@@ -17,7 +17,7 @@ export async function settingsPage(out, opts) {
   const canEdit = G.home.me.access.level >= 3;
   const draft = {};
   const save = h('button.btn.primary', { type: 'button' }, 'Save changes');
-  const bar = h('div.g-savebar', { hidden: true }, h('span', 'You have unsaved changes.'), h('div.row', h('button.btn.ghost', { type: 'button', onclick: () => { for (const k of Object.keys(draft)) delete draft[k]; bar.hidden = true; draw(); } }, 'Undo'), save));
+  const bar = h('div.savebar', { hidden: true }, h('span', 'You have unsaved changes.'), h('div.row', h('button.btn.ghost', { type: 'button', onclick: () => { for (const k of Object.keys(draft)) delete draft[k]; bar.hidden = true; draw(); } }, 'Undo'), save));
   const set = (k, v) => { draft[k] = v; bar.hidden = false; };
   save.addEventListener('click', () => busy(save, async () => {
     const r = await gamesBot('config.set', { patch: draft });
@@ -81,7 +81,7 @@ function levelRoles(list, onchange) {
         h('span', 'Level'), h('input', { type: 'number', min: 1, max: 1000, value: r.level, style: { width: '80px' }, oninput: e => { r.level = Number(e.target.value); onchange(rows); } }),
         roleSelect(r.roleId, { assignableOnly: true, empty: 'Pick a role', onchange: v => { r.roleId = v || ''; onchange(rows); } }),
         h('button.btn.ghost.sm', { type: 'button', onclick: () => { rows.splice(i, 1); draw(); onchange(rows); } }, 'Remove'))),
-      h('button.btn.sm', { type: 'button', onclick: () => { rows.push({ level: (rows.at(-1)?.level || 0) + 5, roleId: '' }); draw(); } }, 'Add a level role'));
+      h('button.btn.sm', { type: 'button', onclick: () => { rows.push({ level: (rows.at(-1)?.level || 0) + 5, roleId: '' }); draw(); } }, 'Add level role'));
   };
   draw();
   return box;

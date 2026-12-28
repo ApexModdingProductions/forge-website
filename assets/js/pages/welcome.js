@@ -17,7 +17,7 @@ export async function render(root) {
   save.addEventListener('click', () => busy(save, () => bot('config.set', { changes: { 'welcome-channel': ch.value || null, 'welcome-message': message.trim() || null } }), 'Welcome settings saved'));
 
   const out = h('div');
-  const test = h('button.btn', { type: 'button' }, 'Send a test welcome');
+  const test = h('button.btn', { type: 'button', title: 'Posts a test welcome message in Discord' }, 'Send test');
   test.addEventListener('click', () => busy(test, async () => renderResult(out, await runQuick('welcome', { sub: 'test', channelId: ch.value || null }))));
 
   const feature = (key, label) => switchInput(off[key] !== false, async on => {
@@ -32,9 +32,9 @@ export async function render(root) {
         h('div.stack',
           h('div.row', feature('welcome', 'Welcome messages'), feature('welcome-card', 'Picture card')),
           field('Channel', ch),
-          field('Message', text, '{member} = the new member, {count} = member count, {ordinal} = e.g. 42nd'),
+          field('Message', text, '{member} is the new member, {count} is the member count, and {ordinal} is the count like "42nd".'),
           h('div.row', save, test),
-          h('h3', { style: { marginTop: '12px' } }, 'Card background'),
+          h('h3.mt', 'Card background'),
           actionForm('welcome', { filter: p => p.sub === 'banner' || p.sub === 'banner-reset', hideChannel: true }))),
       h('div.sticky', h('div.card', h('h3', 'Preview'), preview), out))
   );

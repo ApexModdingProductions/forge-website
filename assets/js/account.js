@@ -1,5 +1,5 @@
 // Sign in (Discord everywhere; Forge Sync needs Google too), and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
-import { h, clear, icon, loading, toast, errorBox } from './ui.js';
+import { h, clear, icon, loading, toast, errorBox, avatar, whenText } from './ui.js';
 import { logout, state } from './api.js';
 import { siteUrl, hostKind } from './sites.js';
 
@@ -76,9 +76,7 @@ const acctApi = async (what, body = {}) => {
   if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
   return j;
 };
-const avatarOf = (u, size) => (u.avatar
-  ? h('img.acct-av', { src: u.avatar, alt: '', width: size, height: size })
-  : h('span.acct-av.none', { style: { width: size + 'px', height: size + 'px' } }, icon('user')));
+const avatarOf = (u, size) => avatar(u.avatar, u.name, size);
 /** Where to land after switching or signing out: this address's own home. */
 function homeHere() {
   if (/^\/games/.test(location.pathname)) return '/games#/';
@@ -98,7 +96,7 @@ const addAccountUrl = () => `/#/signin?add=1&next=${encodeURIComponent(homeHere(
 export function accountMenu(user) {
   const panel = h('div.acct-pop', { role: 'menu', hidden: true });
   const btn = h('button.acct-btn', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Your account' },
-    avatarOf(user, 28), h('span.acct-btn-name', user.name), icon('down'));
+    avatarOf(user, 28), h('span.acct-btn-name', user.name), icon('caret'));
   const wrap = h('div.acct-menu', btn, panel);
   const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); document.removeEventListener('keydown', esc); };
   const outside = (e) => { if (!wrap.contains(e.target)) close(); };
@@ -107,7 +105,7 @@ export function accountMenu(user) {
     clear(panel, h('div.acct-pop-head', avatarOf(user, 40), h('div', h('strong', user.name), h('div.small.muted', user.email || (isGoogleAccount(user.id) ? 'Google account' : user.username ? '@' + user.username : 'Discord account')))),
       h('a.acct-pop-item', { href: '#/account', role: 'menuitem', onclick: close }, icon('user'), 'Your account'),
       h('a.acct-pop-item', { href: siteUrl('sync', '#/files'), role: 'menuitem', onclick: close }, icon('folder'), 'Your files'),
-      h('div.acct-pop-list', h('div.small.muted', { style: { padding: '6px 12px' } }, 'Loading your accounts…')));
+      h('div.acct-pop-list', h('div.acct-pop-label', 'Loading…')));
     let list = [];
     try { list = (await acctApi('accounts')).accounts || []; } catch {}
     const others = list.filter((a) => !a.current);
@@ -116,10 +114,10 @@ export function accountMenu(user) {
       others.map((a) => h('button.acct-pop-item.acct-pop-acct', { type: 'button', role: 'menuitem', onclick: async () => {
         try { await switchAccount(a.key); } catch (err) { toast(err.message, 'error'); }
       } }, avatarOf(a, 28), h('span', h('span', a.name), h('span.small.muted', a.detail)))),
-      h('a.acct-pop-item', { href: addAccountUrl(), role: 'menuitem' }, icon('plus'), 'Add another account'),
+      h('a.acct-pop-item', { href: addAccountUrl(), role: 'menuitem' }, icon('plus'), 'Add account'),
       h('div.acct-pop-sep'),
-      h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(false) }, icon('logout'), others.length ? `Sign out of ${user.name}` : 'Sign out'),
-      others.length ? h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(true) }, icon('logout'), 'Sign out of all accounts') : null);
+      h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(false) }, icon('logout'), 'Sign out'),
+      others.length ? h('button.acct-pop-item', { type: 'button', role: 'menuitem', onclick: () => signOut(true) }, icon('logout'), 'Sign out everywhere') : null);
   };
   btn.onclick = () => {
     if (!panel.hidden) return close();
@@ -139,12 +137,12 @@ const post = async (url, body = {}) => {
 
 const GB = 1073741824;
 const sizeText = (b) => b >= GB ? (b / GB).toFixed(b >= 10 * GB ? 0 : 1) + ' GB' : b >= 1048576 ? Math.round(b / 1048576) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1024)) + ' KB' : '0 GB';
-const dateText = (ms) => ms ? new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+const dateText = (ms) => whenText(ms, { day: true });
 /** Used of limit, as a bar with the numbers above it. */
 function usageBar(label, used, limitBytes) {
   const pct = limitBytes ? Math.min(100, (used / limitBytes) * 100) : 0;
   return h('div.acct-usage',
-    h('div.acct-usage-top', h('span', label), h('span.small.muted', limitBytes ? `${sizeText(used)} of ${sizeText(limitBytes)}` : `${sizeText(used)} · no limit`)),
+    h('div.acct-usage-top', h('span', label), h('span.small.muted', limitBytes ? `${sizeText(used)} of ${sizeText(limitBytes)}` : `${sizeText(used)}, no limit`)),
     h('div.acct-bar' + (pct >= 90 ? '.full' : pct >= 75 ? '.high' : ''), { role: 'progressbar', 'aria-label': label, 'aria-valuenow': String(Math.round(pct)), 'aria-valuemin': '0', 'aria-valuemax': '100' },
       h('i', { style: { width: Math.max(pct, used ? 1 : 0) + '%' } })));
 }
@@ -153,26 +151,26 @@ function accountCards(a) {
   const copy = async () => { try { await navigator.clipboard.writeText(a.forgeId); toast('Forge ID copied'); } catch { toast('Copy failed: select it by hand', 'error'); } };
   const statusBadge = a.status === 'suspended' ? h('span.badge.danger', 'Suspended') : h('span.badge.ok', 'Active');
   const role = { owner: 'Forge owner', coowner: 'Forge co-owner', admin: 'Forge administrator', dev: 'Forge developer' }[a.staff];
-  const idCard = h('div.card',
-    h('div.acct-facts',
-      h('div', h('div.lbl-sm', 'Forge ID'), h('div.row', { style: { gap: '8px', alignItems: 'center' } }, h('code.acct-id', a.forgeId), h('button.btn.ghost.sm', { type: 'button', onclick: copy, title: 'Copy your Forge ID' }, icon('copy'), 'Copy'))),
-      h('div', h('div.lbl-sm', 'Status'), statusBadge, role ? h('span.badge', { style: { marginLeft: '6px' } }, role) : null),
+  const facts = [
+    h('div.acct-facts.mt-lg',
+      h('div', h('div.lbl-sm', 'Forge ID'), h('div.row', h('code.acct-id', a.forgeId), h('button.btn.ghost.sm', { type: 'button', onclick: copy, title: 'Copy your Forge ID' }, icon('copy'), 'Copy'))),
+      h('div', h('div.lbl-sm', 'Status'), statusBadge, role ? [' ', h('span.badge', role)] : null),
       a.created ? h('div', h('div.lbl-sm', 'Member since'), h('div', dateText(a.created))) : null),
-    h('p.small.muted', { style: { margin: '12px 0 0' } }, 'Your Forge ID is your account number. Give it to the Forge team when you ask for help, or to a team owner who wants to add you.'));
+    h('p.small.muted.mt', 'Your Forge ID is your account number. Give it to the Forge team when you ask for help, or to a team owner who wants to add you.')];
   const suspended = a.status === 'suspended' ? h('div.notice.danger',
     h('strong', 'Your account is suspended. '), a.blockReason ? `Reason: ${a.blockReason}. ` : '',
     'You can not use Forge Sync, the Forge server or shared files while it is suspended. If you think this is a mistake, contact the Forge team on Discord and give them your Forge ID.',
-    a.blockedAt ? h('div.small', { style: { marginTop: '4px' } }, 'Since ' + dateText(a.blockedAt)) : null) : null;
+    a.blockedAt ? h('div.small', 'Since ' + dateText(a.blockedAt)) : null) : null;
   const owned = a.teams.filter((t) => t.owner), joined = a.teams.filter((t) => !t.owner);
   const chips = (t) => h('div.acct-chips', ['Forge server', t.github ? 'GitHub' : null, t.drive ? 'Google Drive' : null, t.fusion ? 'AI Fusion' : null].filter(Boolean).map((x) => h('span.badge', x)));
   const teamCard = (t) => h('div.acct-team',
     h('div.acct-team-top', h('div', h('strong', t.name), h('div.small.muted', t.plan)),
-      h('a.btn.sm' + (t.planId === 'free' ? '.primary' : ''), { href: siteUrl('sync', '#/sync#myplan') }, t.planId === 'free' ? 'Upgrade' : 'Change plan')),
-    t.trialUntil ? h('div.small', { style: { color: 'var(--accent)' } }, `Free trial until ${dateText(t.trialUntil)}.`) : null,
+      h('a.btn.sm', { href: siteUrl('sync', '#/sync#myplan') }, t.planId === 'free' ? 'Upgrade' : 'Change plan')),
+    t.trialUntil ? h('div.small', `Free trial until ${dateText(t.trialUntil)}.`) : null,
     usageBar('Team storage on the Forge server', t.storageUsed || 0, t.storageGB ? t.storageGB * GB : 0),
-    h('div.small.muted', t.seats === null ? `${t.seatsUsed} people · no seat limit` : `${t.seatsUsed} of ${t.seats} seats used`),
+    h('div.small.muted', t.seats === null ? `${t.seatsUsed} people, no seat limit` : `${t.seatsUsed} of ${t.seats} seats used`),
     chips(t),
-    t.billing && t.billing.canManageBilling ? h('a.small', { href: siteUrl('sync', '#/sync#myplan') }, 'Receipts, card and cancelling: Manage billing') : null);
+    t.billing && t.billing.canManageBilling ? h('div.small', h('a', { href: siteUrl('sync', '#/sync#myplan') }, 'Manage billing'), ': receipts, card and canceling') : null);
   const planCard = h('div.card',
     h('h2', 'Plan and storage'),
     a.needsGoogle ? h('div.notice', h('strong', a.needsDiscord ? 'Forge Sync needs Discord too. ' : 'Forge Sync needs Google. '), `Forge Sync needs both Discord and Google on your Forge account. Link ${a.needsDiscord ? 'Discord' : 'Google'} under Sign-in methods below to get your own storage, teams and the Forge Sync app. Links and passcodes people share with you work without it.`) : null,
@@ -182,9 +180,9 @@ function accountCards(a) {
     h('p.small.muted', 'Projects in Google Drive or GitHub use your own Google or GitHub space, never Forge server storage.'));
   const joinedCard = joined.length ? h('div.card', h('h2', 'Teams you are on'),
     h('div.acct-methods', joined.map((t) => h('div.acct-method',
-      h('div.grow', h('strong', t.name), h('div.small.muted', `${t.ownerName ? 'Owner: ' + t.ownerName + ' · ' : ''}${t.plan}`)),
+      h('div.grow', h('strong', t.name), h('div.small.muted', [t.plan, t.ownerName ? `owned by ${t.ownerName}` : null].filter(Boolean).join(', '))),
       h('span.badge' + (t.pending ? '' : '.ok'), t.pending ? 'Invite waiting' : t.role.charAt(0).toUpperCase() + t.role.slice(1)))))) : null;
-  return { idCard, suspended, planCard, joinedCard };
+  return { facts, suspended, planCard, joinedCard };
 }
 
 /** The account page: who you are, your Forge ID, your plan and storage, your teams, and how you sign in. */
@@ -192,13 +190,16 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
   document.title = 'Your account · Forge';
   const body = h('div.stack', loading());
   clear(app, h('main.account-page', h('div.account-wrap',
-    h('a.small.muted', { href: back }, '← Back'),
+    h('header.acct-top',
+      withHomeUp(h('a.brand', { href: back }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), 'Forge')),
+      h('div.row', discordButton(), state.user ? accountMenu(state.user) : null)),
+    h('a.btn.ghost.sm.acct-back', { href: back }, icon('back'), 'Back'),
     h('h1', 'Your account'), body, legalLinks ? legalLinks() : null)));
   let d, acct = null;
   try { [d, acct] = await Promise.all([post('/api/account/get'), post('/api/files/accountinfo').catch(() => null)]); }
   catch (e) {
     if (/log ?in|expired|401/i.test(e.message)) {
-      const box = h('div.row', { style: { gap: '10px', flexWrap: 'wrap' } }, h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent('/#/account')}` }, discordMark(), 'Sign in with Discord'));
+      const box = h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent('/#/account')}` }, discordMark(), 'Sign in with Discord'));
       addGoogle(box, '/#/account');
       clear(body, h('div.card', h('h2', 'Sign in first'), h('p.muted', 'Sign in to see and link your sign-in methods.'), box));
     } else clear(body, errorBox(e));
@@ -221,7 +222,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
           e.target.disabled = true;
           try { await post('/api/account/unlink', { which: 'discord' }); toast('Discord unlinked'); location.reload(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
         } }, 'Unlink') : h('span.badge.ok', 'Linked'))
-        : h('button.btn.primary.sm', { type: 'button', onclick: () => {
+        : h('button.btn.sm', { type: 'button', onclick: () => {
           if (confirm('Link a Discord account?\n\nYour Forge account becomes that Discord account. Your teams, plans, files and AI Fusion chats come with it, and you can sign in with Discord or Google afterwards.')) location.href = '/auth/login?link=1&switch=1&next=' + encodeURIComponent('/#/account');
         } }, 'Link Discord')));
     const gRow = h('div.acct-method',
@@ -233,13 +234,13 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
           e.target.disabled = true;
           try { d = await post('/api/account/unlink', { which: 'google' }); toast('Google unlinked'); draw(); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
         } }, 'Unlink') : h('span.badge.ok', 'Linked'))
-        : d.google ? h('a.btn.primary.sm', { href: '/auth/google/login?link=1&next=' + encodeURIComponent('/#/account') }, 'Link Google') : null);
+        : d.google ? h('a.btn.sm', { href: '/auth/google/login?link=1&next=' + encodeURIComponent('/#/account') }, 'Link Google') : null);
     rows.push(gRow);
     const mergeCard = mergeToken ? h('div.card.acct-merge',
       h('h2', 'Combine two accounts?'),
       h('p', `That Google account already has its own Forge account (${query.get('name') || 'Google account'}). Combine it into this one?`),
       h('p.small.muted', 'Its teams, plans, files and AI Fusion chats move into this account, and both sign-ins then open this account. This can not be undone.'),
-      h('div.row', { style: { gap: '8px' } },
+      h('div.row',
         h('button.btn.primary', { type: 'button', onclick: async (e) => {
           e.target.disabled = true;
           try { d = await post('/api/account/merge', { token: mergeToken }); toast('Accounts combined'); history.replaceState(null, '', '#/account?linked=google'); location.reload(); }
@@ -249,10 +250,10 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
     const extra = acct ? accountCards(acct) : {};
     clear(body,
       ...notes, mergeCard, extra.suspended || null,
-      h('div.card', h('div.row', { style: { gap: '14px', alignItems: 'center' } },
-        u.avatar ? h('img', { src: u.avatar, alt: '', width: 56, height: 56, style: { borderRadius: '50%' } }) : h('span.acct-ic.big', icon('user')),
-        h('div', h('h2', { style: { margin: 0 } }, u.name), h('div.small.muted', u.email || (isGoogleAccount(u.id) ? 'Google account' : `Discord account ${u.username || ''}`))))),
-      extra.idCard || null, extra.planCard || null, extra.joinedCard || null,
+      h('div.card', h('div.acct-me',
+        avatarOf(u, 72),
+        h('div', h('h2', u.name), h('div.small.muted', u.email || (isGoogleAccount(u.id) ? 'Google account' : `Discord account ${u.username || ''}`)))), extra.facts || null),
+      extra.planCard || null, extra.joinedCard || null,
       h('div.card', h('h2', 'Sign-in methods'),
         h('p.muted', 'Sign in with Discord, Google, or both. Linking means either one opens the same account, with the same teams, plans and files.'),
         h('div.acct-methods', rows),
@@ -261,21 +262,21 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
         isGoogleAccount(u.id) ? h('p.small.muted', 'Signed in with Google only. Link Discord to use Forge: the Discord bots need Discord, and Forge Sync needs both Discord and Google.') : null),
       browserCard,
       h('div.card', h('h2', 'Help and legal'),
-        h('p.muted', { style: { marginTop: 0 } }, 'Questions about your plan, storage or account? Message the Forge team on Discord and include your Forge ID.'),
-        h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } }, h('a.btn.sm', { href: '/terms' }, 'Terms of Service'), h('a.btn.sm', { href: '/privacy' }, 'Privacy Policy'), h('a.btn.sm', { href: siteUrl('sync', '#/sync#pricing') }, 'Plans and pricing'),
+        h('p.muted', 'Questions about your plan, storage or account? Message the Forge team on Discord and include your Forge ID.'),
+        h('div.row', h('a.btn.sm', { href: '/terms' }, 'Terms'), h('a.btn.sm', { href: '/privacy' }, 'Privacy'), h('a.btn.sm', { href: siteUrl('sync', '#/sync#pricing') }, 'Pricing'),
           h('button.btn.sm', { type: 'button', onclick: () => signOut(false) }, icon('logout'), 'Sign out'))));
   };
   // Accounts on this browser: switch in one click, sign one out, or add another.
   const browserCard = h('div.card', h('h2', 'Accounts on this browser'), h('p.muted', 'Signed in to more than one Forge account? Switch between them here or from your picture at the top of any page.'));
   const browserList = h('div.acct-methods');
-  browserCard.append(browserList, h('div.row', { style: { gap: '8px', marginTop: '12px', flexWrap: 'wrap' } },
-    h('a.btn.sm', { href: addAccountUrl() }, icon('plus'), 'Add another account')));
+  browserCard.append(browserList, h('div.row.mt',
+    h('a.btn.sm', { href: addAccountUrl() }, icon('plus'), 'Add account')));
   acctApi('accounts').then(({ accounts = [] }) => {
     clear(browserList, accounts.map((a) => h('div.acct-method',
       avatarOf(a, 40),
       h('div.grow', h('strong', a.name), h('div.small.muted', a.detail)),
-      a.current ? h('span.badge.ok', 'Using now') : h('div.row', { style: { gap: '6px' } },
-        h('button.btn.primary.sm', { type: 'button', onclick: async (e) => { e.target.disabled = true; try { await switchAccount(a.key); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); } } }, 'Switch'),
+      a.current ? h('span.badge.ok', 'Using now') : h('div.row',
+        h('button.btn.sm', { type: 'button', onclick: async (e) => { e.target.disabled = true; try { await switchAccount(a.key); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); } } }, 'Switch'),
         h('button.btn.ghost.sm', { type: 'button', title: 'Sign this account out of this browser', onclick: async (e) => {
           e.target.disabled = true;
           try { await acctApi('forget', { key: a.key }); e.target.closest('.acct-method').remove(); toast(`${a.name} signed out`); } catch (err) { e.target.disabled = false; toast(err.message, 'error'); }
@@ -293,8 +294,8 @@ export function renderSignIn(app, { query, legalLinks } = {}) {
   const sync = hostKind() === 'sync';
   document.title = adding ? 'Add another account · Forge' : 'Sign in · Forge';
   clear(app, h('main.landing', h('div.landing-box',
-    h('img.logo', { src: '/assets/forge-logo.webp', alt: 'Forge logo', width: 120, height: 120 }),
-    h('h1', adding ? 'Add another account' : 'Sign in to Forge'),
+    h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
+    h('h1', adding ? 'Add an account' : 'Sign in to Forge'),
     h('p.muted', adding ? 'Sign in with the other account. You stay signed in to this one too, and can switch between them from your picture at the top of any page.'
       : sync ? 'Forge Sync needs both Discord and Google on your Forge account. Sign in with either one, then link the other on your Account page.'
       : 'Sign in with your Discord account.'),

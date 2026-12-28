@@ -1,6 +1,6 @@
 // Role tools: auto-roles, reaction roles and mass role changes (same as /roles).
 import { bot, state } from '../api.js';
-import { h, add, clear, busy, toast, confirmDialog, textInput, textArea, switchInput, roleSelect, channelSelect, CHANNEL_KINDS, field, embedPreview, emptyState, errorBox, loading } from '../ui.js';
+import { h, add, clear, busy, toast, confirmDialog, textInput, textArea, switchInput, roleSelect, channelSelect, CHANNEL_KINDS, field, embedPreview, emptyState, errorBox, loading, icon, emojiNode, removeButton } from '../ui.js';
 import { actionTabs } from '../actions.js';
 import { colorPicker } from '../color.js';
 
@@ -13,6 +13,9 @@ const AUTO = ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '🟤', '⚫', '�
   '🐸', '🐵', '🦁', '🐯', '🐨', '🐧', '🦉', '🐢', '🐙', '🦄', '💎', '🔔', '📚', '📷', '🎧', '🎤', '🎬', '🕹️', '💡', '🔑'];
 // No role limit: Discord allows 20 reactions per message, so every 20 roles become another message.
 const PER_MESSAGE = 20;
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** Emoji one after the other, a server's own emoji as pictures. */
+const emojiList = (list) => list.map(e => [emojiNode(e), ' ']);
 
 // Reaction role panels: pick roles, Forge posts an embed listing emoji = role and adds the reactions.
 function rolePanels() {
@@ -21,9 +24,10 @@ function rolePanels() {
     clear(box, loading());
     try {
       const panels = await bot('rolepanels.list');
-      const newBtn = h('button.btn.primary', { type: 'button', onclick: () => editor(null) }, 'New panel');
+      const newBtn = h('button.btn.primary', { type: 'button', onclick: () => editor(null) }, icon('plus'), 'New panel');
       clear(box,
-        h('div.row.between', { style: { marginBottom: '10px' } }, h('p.muted.small', { style: { margin: 0 } }, 'Pick the roles, and Forge posts an embed that says which emoji gives which role, then adds the reactions for you.'), newBtn),
+        h('p.muted.small', 'Pick the roles, and Forge posts an embed that says which emoji gives which role, then adds the reactions for you.'),
+        h('div.row', { style: { marginBottom: 'var(--s4)' } }, newBtn),
         panels.length ? h('div.stack', panels.map(p => {
           const del = h('button.btn.sm.danger', { type: 'button' }, 'Delete');
           del.addEventListener('click', async () => {
@@ -31,8 +35,8 @@ function rolePanels() {
             busy(del, async () => { await bot('rolepanels.delete', { id: p.id }); toast('Panel deleted'); load(); });
           });
           return h('div.item', h('div.item-head',
-            h('div', h('strong', p.title), h('div.small.muted', `${p.channelName ? `#${p.channelName}` : 'deleted channel'} · ${p.entries.length} role${p.entries.length === 1 ? '' : 's'}${p.exclusive ? ' · only one' : ''}`),
-              h('div.small', p.entries.map(e => `${e.emoji} @${state.meta.roles.find(r => r.id === e.roleId)?.name || 'deleted role'}`).join('   '))),
+            h('div', h('strong', p.title), h('div.small.muted', `${count(p.entries.length, 'role')} in ${p.channelName ? `#${p.channelName}` : 'a deleted channel'}.${p.exclusive ? ' Members can have only one.' : ''}`),
+              h('div.chips.mt-sm', p.entries.map(e => h('span.chip', h('span', emojiNode(e.emoji), ` @${state.meta.roles.find(r => r.id === e.roleId)?.name || 'deleted role'}`))))),
             h('div.row', h('button.btn.sm', { type: 'button', onclick: () => editor(p) }, 'Edit'), del)));
         })) : emptyState('No panels yet', 'Make one with "New panel".'));
     } catch (err) {
@@ -46,11 +50,11 @@ function rolePanels() {
     const desc = textArea(p.description, { rows: 2, maxlength: 2000, placeholder: 'Optional text above the list', oninput: e => { p.description = e.target.value; preview(); } });
     const color = colorPicker(p.color);
     color.addEventListener('change', () => { p.color = color.value; preview(); });
-    const channel = channelSelect(p.channelId, CHANNEL_KINDS.text, { empty: '— Choose a channel —' });
-    const only = switchInput(p.exclusive, on => { p.exclusive = on; preview(); }, 'Members can have only one role from this panel');
+    const channel = channelSelect(p.channelId, CHANNEL_KINDS.text, { empty: 'Choose a channel' });
+    const only = switchInput(p.exclusive, on => { p.exclusive = on; preview(); }, 'Only one role');
     const rows = h('div.stack');
     const prev = h('div');
-    const addBtn = h('button.btn.sm', { type: 'button' }, '+ Add a role');
+    const addBtn = h('button.btn.sm', { type: 'button' }, icon('plus'), 'Add role');
 
     // emojis shown in the preview: the picked one, or the one Forge will pick
     const shownEmojis = () => {
@@ -62,23 +66,24 @@ function rolePanels() {
       const lines = p.entries.map((e, i) => e.roleId ? `${em[i]}  <@&${e.roleId}>${e.note ? `  ·  ${e.note}` : ''}` : null).filter(Boolean);
       const how = p.exclusive ? 'React to pick a role. You can have one at a time; picking another swaps it.' : 'React to get a role. Remove your reaction to give it back.';
       clear(prev, embedPreview({ title: p.title || 'Pick your roles', color: p.color, description: [p.description, lines.join('\n'), `*${how}*`].filter(Boolean).join('\n\n') }),
-        h('div.small.muted', { style: { marginTop: '6px' } }, `Reactions: ${em.filter((x, i) => p.entries[i].roleId).join(' ')}${lines.length > PER_MESSAGE ? ` · posted as ${Math.ceil(lines.length / PER_MESSAGE)} messages (Discord allows ${PER_MESSAGE} reactions per message)` : ''}`));
+        h('div.small.muted.mt-sm', 'Reactions: ', emojiList(em.filter((x, i) => p.entries[i].roleId))),
+        lines.length > PER_MESSAGE ? h('div.small.muted', `Posted as ${Math.ceil(lines.length / PER_MESSAGE)} messages, because Discord allows ${PER_MESSAGE} reactions per message.`) : null);
     }
     function drawRows() {
       clear(rows, p.entries.map((e, i) => {
-        const role = roleSelect(e.roleId, { empty: '— Choose a role —', assignableOnly: true, onchange: v => { e.roleId = v || ''; preview(); } });
+        const role = roleSelect(e.roleId, { empty: 'Choose a role', assignableOnly: true, onchange: v => { e.roleId = v || ''; preview(); } });
         const emoji = textInput(e.emoji, { emoji: 'replace', placeholder: 'Auto', maxlength: 64, 'aria-label': 'Emoji', oninput: ev => { e.emoji = ev.target.value.trim(); preview(); } });
         emoji.addEventListener('change', () => { e.emoji = emoji.value.trim(); preview(); });
         const note = textInput(e.note, { placeholder: 'Optional note, e.g. "Pinged for events"', maxlength: 100, emoji: false, oninput: ev => { e.note = ev.target.value; preview(); } });
-        const rm = h('button.btn.sm.ghost', { type: 'button', 'aria-label': 'Remove this role', disabled: p.entries.length === 1 }, '×');
-        rm.addEventListener('click', () => { p.entries.splice(i, 1); drawRows(); preview(); });
+        const rm = removeButton('Remove this role', () => { p.entries.splice(i, 1); drawRows(); preview(); }, '.btn.ghost.icon-btn');
+        rm.disabled = p.entries.length === 1;
         return h('div.rp-row', h('div.rp-emoji', emoji), h('div.rp-role', role), h('div.rp-note', note), rm);
       }));
     }
     addBtn.addEventListener('click', () => { p.entries.push({ roleId: '', emoji: '', note: '' }); drawRows(); preview(); });
 
     const result = h('div');
-    const save = h('button.btn.primary', { type: 'button' }, existing ? 'Save and update the panel' : 'Post panel');
+    const save = h('button.btn.primary', { type: 'button' }, existing ? 'Save panel' : 'Post panel');
     save.addEventListener('click', () => busy(save, async () => {
       p.channelId = channel.value;
       if (!p.channelId) throw new Error('Choose a channel');
@@ -87,22 +92,22 @@ function rolePanels() {
       const r = await bot('rolepanels.save', { panel: { ...p, entries } });
       toast(existing ? 'Panel updated' : 'Panel posted');
       clear(result, h('div.notice.ok', 'Done. ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Open it in Discord'),
-        r.failed?.length ? ` · Could not add these reactions: ${r.failed.join(' ')}` : ''));
+        r.failed?.length ? h('div', 'Could not add these reactions: ', emojiList(r.failed)) : null));
       setTimeout(load, 1500);
     }));
 
     drawRows(); preview();
     clear(box,
-      h('div.row', { style: { marginBottom: '10px' } }, h('button.btn.ghost.sm', { type: 'button', onclick: load }, '← All panels')),
+      h('div.row', { style: { marginBottom: 'var(--s4)' } }, h('button.btn.ghost', { type: 'button', onclick: load }, icon('back'), 'All panels')),
       h('div.split.editor',
         h('div.editor-main.stack',
-          h('div.form-grid', field('Title', title), field('Channel', channel, existing ? 'Same channel = the posted message is updated.' : null)),
+          h('div.form-grid', field('Title', title), field('Channel', channel, existing ? 'If you keep this channel, saving updates the posted message.' : null)),
           field('Description', desc),
-          h('div.row', field('Color', color), only),
+          h('div.row', field('Color', color), h('div', only, h('div.small.muted', 'Members can have only one role from this panel.'))),
           h('h3', 'Roles'),
           h('p.small.muted', 'Leave the emoji on "Auto" and Forge picks one. Roles above Forge\'s highest role and bot roles can\'t be used.'),
           rows, h('div.row', addBtn),
-          h('div.row', { style: { marginTop: '10px' } }, save), result),
+          h('div.row.mt', save), result),
         h('div.sticky.editor-side', h('h3', 'Preview'), prev)));
   }
 
@@ -125,11 +130,12 @@ function massProgress() {
       if (!await confirmDialog('Cancel the mass role change?', 'Members already changed keep the change. The rest are left as they are.', 'Cancel it')) return;
       busy(cancel, async () => { draw(await bot('roles.massCancel')); toast('Canceled'); });
     });
-    const status = { running: `${j.done} / ${j.total} done${j.failed ? ` · ${j.failed} failed` : ''}`, done: `Finished: ${j.changed} changed${j.failed ? `, ${j.failed} failed` : ''}`, cancelled: `Canceled after ${j.changed} changed`, failed: `Stopped: ${j.error || 'error'}` }[j.status];
-    clear(box, h('div.notice' + (j.status === 'running' ? '' : j.status === 'done' ? '.ok' : '.warn'), { style: { marginBottom: '12px' } },
+    const status = { running: `${j.done} of ${j.total} done${j.failed ? `, ${j.failed} failed` : ''}`, done: `Finished: ${j.changed} changed${j.failed ? `, ${j.failed} failed` : ''}`, cancelled: `Canceled after ${j.changed} changed`, failed: `Stopped: ${j.error || 'error'}` }[j.status];
+    clear(box, h('div.notice' + (j.status === 'running' ? '' : j.status === 'done' ? '.ok' : '.warn'),
       h('div.row.between', h('strong', what), j.status === 'running' ? cancel : null),
       j.status === 'running' ? bar : null,
-      h('div.small', status, ` · started by ${j.byTag}`)));
+      h('div.small', status),
+      h('div.small', `Started by ${j.byTag}`)));
   };
   const poll = async () => {
     clearTimeout(timer);
@@ -146,7 +152,7 @@ function massProgress() {
 
 export async function render(root) {
   add(root,
-    h('div.page-head', h('div', h('h1', 'Role tools'), h('p', 'Roles given on join, reaction roles, and adding or removing a role for many members at once. Same as /roles.'))),
+    h('div.page-head', h('div', h('h1', 'Role tools'), h('p', 'Roles on join, reaction roles, and changing a role for many members at once. Same as /roles.'))),
     h('div.card',
       h('h2', 'Auto roles'),
       actionTabs([{ label: 'Manage', command: 'roles', filter: p => p.group === 'auto', hideChannel: true }],
@@ -155,9 +161,9 @@ export async function render(root) {
       h('h2', 'Reaction role panels'),
       rolePanels()),
     h('div.card',
-      h('h2', 'Reaction roles on any message'),
+      h('h2', 'Other reaction roles'),
       actionTabs([{ label: 'Manage', command: 'roles', filter: p => p.group === 'reaction', hideChannel: true }],
-        { intro: 'Members react to a message to get a role. Add links an emoji on a message to a role.' })),
+        { intro: 'For any message you already posted. Members react to it to get a role. "Add" links an emoji on a message to a role.' })),
     h('div.card',
       h('h2', 'Mass role changes'),
       massProgress(),

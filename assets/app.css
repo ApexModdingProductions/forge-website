@@ -2,9 +2,9 @@
    How it is built (2026-12-27):
    - Gaps come from one scale: 4, 8, 12, 16, 24, 32, 48, 64.
    - Two corner sizes: --radius for cards, --radius-sm for buttons and boxes. Round only for people and pills.
-   - One card: --surface on --bg, no outline. A card inside a card is --surface-2.
+   - One card: --surface on --bg with a thin gray edge that lights up red under the mouse. A card inside a card is --surface-2.
    - Lines only where rows would run together. Space does the rest.
-   - Red marks one thing per screen: the main button, or where you are. Everything else is neutral. */
+   - Red is the color of Forge: main button, where you are, icons, ticks, hover (see "red accents" at the end). */
 :root {
   --bg: #f3f3f5; --surface: #ffffff; --surface-2: #f0f1f3; --surface-3: #e4e6ea; --line: #d9dce1;
   --text: #16181b; --text-2: #454c55; --text-3: #656d78;
@@ -1546,3 +1546,51 @@ a.g-tile { text-decoration: none; }
   :is(.chip button, .chip-x, .thumb button)::after { content: ""; position: absolute; inset: -8px; }
   .home-up::after { content: ""; position: absolute; inset: -14px -8px -4px; }
 }
+
+/* ---------- red accents (owner's wish, 2026-12-28) ----------
+   Cards have a thin gray edge and light up red under the mouse. Icons, ticks, where you are and progress are red.
+   Green, yellow and pink still only mean good, careful and danger. Drawn as shadows, so nothing moves. */
+:root { --edge: 0 0 0 1px var(--line); --lit: 0 0 0 1.5px var(--accent-fill), 0 8px 28px color-mix(in srgb, var(--accent-fill) 20%, transparent); --tint: color-mix(in srgb, var(--accent-fill) 12%, var(--surface)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lit: 0 0 0 1.5px #ef1f25, 0 0 30px rgba(239, 31, 37, .28); --tint: color-mix(in srgb, var(--accent-fill) 24%, var(--surface)); } }
+:root[data-theme="dark"] { --lit: 0 0 0 1.5px #ef1f25, 0 0 30px rgba(239, 31, 37, .28); --tint: color-mix(in srgb, var(--accent-fill) 24%, var(--surface)); }
+
+:is(.card, .stat, .server, .hub-card, .g-tile, .g-hero, .gd-server, .gd-hero-card, .wl-product, .wl-group, .wl-results, .sp-feat, .sp-step, .sp-plan, .sp-checks, .sp-faq, .sp-addons, .record-tab:not([aria-selected="true"])) { box-shadow: var(--edge); transition: box-shadow .18s ease, background-color .18s ease, transform .18s ease; }
+.card :is(.card, .stat) { box-shadow: none; }
+/* The best-selling plan is always lit a little */
+.sp-plan:has(h3 .badge) { box-shadow: 0 0 0 1.5px var(--accent-fill); }
+@media (hover: hover) {
+  :is(.server, .hub-card, .g-tile:not(:disabled), .gd-server, a.stat, .wl-product, .wl-group, .sp-feat, .sp-step, .sp-plan, .sp-faq, .record-tab:not([aria-selected="true"]), .shell .card, .shell .stats > .stat, .gd-main .card):hover { box-shadow: var(--lit); }
+  /* Whole cards you can press also rise a little */
+  :is(.server, .hub-card, .g-tile:not(:disabled), .gd-server, a.stat, .wl-product, .sp-plan):hover { transform: translateY(-2px); }
+  :is(.pick, .wl-pick, .style-tile:not([aria-checked="true"]), .g-person, .g-mini, .g-preset:not(:disabled), .gd-guild, .cp-trigger):hover { box-shadow: 0 0 0 1.5px var(--accent-fill); }
+  .btn.primary:hover { box-shadow: 0 4px 22px color-mix(in srgb, var(--accent-fill) 55%, transparent); }
+  :is(.sp-links, .site-nav, .toc, .legal-links) a:hover, .home-up:hover, .side-brand-link:hover, a.fs-name:hover { color: var(--accent); }
+}
+/* Fingers have no hover: the card lights up while it is pressed */
+:is(.server, .hub-card, .g-tile:not(:disabled), .gd-server, a.stat, .wl-product, .record-tab):active { box-shadow: var(--lit); }
+@media (prefers-reduced-motion: reduce) { :is(.server, .hub-card, .g-tile, .gd-server, a.stat, .wl-product, .sp-plan):hover { transform: none; } }
+
+/* Icons in tiles, ticks, numbers */
+:is(.wl-ic, .hub-ic, .product-icon, .fs-icon, .fi-ic, .record-icon):not(:has(> img)):not(.discord), .q-num, .sp-num, .doc .steps > li::before { background: var(--accent-soft); color: var(--accent); }
+:is(.wl-list, .sp-checks, .sp-plan) li svg, .hub-go svg, .wl-sum b, a.fs-name svg { color: var(--accent); }
+.badge.accent, .sp-plan h3 .badge { background: var(--accent-soft); color: var(--accent); }
+
+/* Where you are */
+:is(.nav a, .site-nav a, .gd-tabs a, .owner-tabs a)[aria-current="page"], .fs-nav.on, .tabs button[aria-selected="true"] { background: var(--tint); color: var(--text); }
+:is(.nav a, .gd-tabs a)[aria-current="page"], .fs-nav.on { box-shadow: inset 3px 0 0 var(--accent-fill); }
+.gd-tabs a[aria-current="page"] svg { color: var(--accent); }
+.sp-period button.on { background: var(--accent-fill); color: var(--accent-ink); }
+.sp-period button.on span { color: inherit; }
+
+/* On, busy, how full */
+.switch input:checked + .track { background: var(--accent-fill); }
+.switch input:checked + .track::after { background: #fff; }
+.spinner { border-top-color: var(--accent); }
+.progress-fill, .fs-bar span, .daybar-fill, .fs-meter span, .acct-bar:not(.high, .full) i { background: var(--accent-fill); }
+.savebar { box-shadow: 0 0 0 1.5px var(--accent-fill), var(--shadow); }
+:is(.notice:not(.ok, .warn, .danger), .doc .callout) { box-shadow: inset 3px 0 0 var(--accent-fill); }
+
+/* A soft red light behind the top of the public pages, beside the words, never under them */
+:is(.sp-shot, .sp-mark) { filter: drop-shadow(0 0 46px color-mix(in srgb, var(--accent-fill) 38%, transparent)); }
+.sp-shot { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-fill) 60%, var(--line)); }
+.sp-final { box-shadow: 0 0 0 1.5px var(--accent-fill); }

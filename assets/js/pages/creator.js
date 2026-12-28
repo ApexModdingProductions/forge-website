@@ -1,6 +1,6 @@
 // A content creator's own page (#/creator/<serverId>): link Twitch and YouTube so Forge posts their streams and videos.
 import { bot } from '../api.js';
-import { h, add, clear, loading, errorBox, busy, icon, textInput } from '../ui.js';
+import { h, add, clear, loading, errorBox, busy, icon, textInput, logo } from '../ui.js';
 
 const NAMES = { twitch: 'Twitch', youtube: 'YouTube' };
 
@@ -12,7 +12,7 @@ export async function render(root, { guildId, query, user, legalLinks }) {
 
   if (!user) {
     add(page, h('div.card.apply-login',
-      h('img.apply-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 72, height: 72 }),
+      logo('bots', 72, '.apply-logo'),
       h('h1', 'Link your channels'),
       h('p.muted', 'Log in with Discord so Forge knows whose channel it is. Forge only reads your Discord name and picture.'),
       h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(back)}` }, 'Log in with Discord')),

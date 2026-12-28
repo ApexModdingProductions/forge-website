@@ -114,7 +114,7 @@ export function plansCard() {
         subLine.map((x) => h('div.small', x)),
         t.canManageBilling ? h('div.mt-sm', (() => { const b = h('button.btn.sm', { type: 'button', onclick: () => go(b, 'billportal', {}) }, icon('external'), 'Manage billing'); return b; })()) : null),
       P.payments.ready ? (P.payments.test ? h('p.small.ok-text', 'Test mode: no real money is charged. Use card 4242 4242 4242 4242.') : null)
-        : h('p.small.muted', 'Online payment is coming soon. To upgrade now, message the Forge owner on Discord with the name of your team.'),
+        : h('p.small.muted', 'Paid plans aren\'t on sale yet. If your team needs more room now, message us on Discord with the name of your team.'),
       staff ? null : h('div', [
         h('div.plan-head', h('h3', 'Plans'),
           periodTabs(yearly, (y) => { yearly = y; draw(); })),

@@ -21,6 +21,20 @@ export function hostKind() {
   return m ? m[1].toLowerCase() : 'main';
 }
 
+/** The logo of this address (see logo() in ui.js): the games are one of the bots. */
+export const brandKind = () => ({ bots: 'bots', games: 'bots', sync: 'sync' }[hostKind()] || 'development');
+export const BRAND_NAMES = { development: 'Forge Development', bots: 'Forge Bots', sync: 'Forge Sync' };
+
+/** The browser tab's icon for this address (a page file made for one address already has the right one). */
+export function brandTab() {
+  const kind = brandKind();
+  if (kind === 'development') return;
+  for (const [rel, file] of [['icon', 'favicon.ico'], ['apple-touch-icon', 'apple-touch-icon.png']]) {
+    document.querySelectorAll(`link[rel="${rel}"]`).forEach((l) => l.remove());
+    document.head.append(Object.assign(document.createElement('link'), { rel, href: `/assets/${kind}/${file}` }));
+  }
+}
+
 /**
  * A link to one part of Forge, with an optional #/ page:
  *   siteUrl('bots')                all about the bots           siteUrl('bots', '#/servers')

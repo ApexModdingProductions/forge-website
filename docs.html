@@ -4,22 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Forge Docs</title>
-  <meta name="description" content="How to set up and use the Forge Discord bot: tickets, applications, moderation, auto-mod, logging, the web dashboard and every command.">
-  <link rel="icon" href="/assets/favicon.ico" sizes="any">
-  <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="manifest" href="/assets/site.json">
+  <meta name="description" content="How to set up the Forge Discord bot: tickets, applications, moderation, auto-mod, logs, the dashboard and every command.">
+  <link rel="icon" href="/assets/bots/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/bots/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/bots/apple-touch-icon.png">
+  <link rel="manifest" href="/assets/bots/site.json">
   <meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121011" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Forge Docs">
-  <meta property="og:description" content="How to set up and use the Forge Discord bot: tickets, applications, moderation, auto-mod, logging, the web dashboard and every command.">
-  <meta property="og:image" content="https://forgedashboard.org/assets/icon-512.png">
+  <meta property="og:description" content="How to set up the Forge Discord bot: tickets, applications, moderation, auto-mod, logs, the dashboard and every command.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Forge Development">
+  <meta property="og:url" content="https://forgedashboard.org/docs">
+  <meta property="og:image" content="https://forgedashboard.org/assets/bots/link.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 <header class="site-head">
   <div class="site-head-inner">
-    <a class="brand" href="/docs"><img src="/assets/forge-mark.svg" alt="" width="34" height="34">Forge</a>
+    <a class="brand" href="/docs"><img src="/assets/forge-bots-small.svg" alt="" width="34" height="34">Forge Bots</a>
     <nav class="site-nav" aria-label="Site">
       <a href="/docs" aria-current="page">Docs</a>
       <a href="/privacy">Privacy</a>
@@ -57,8 +63,8 @@
 
   <main class="doc">
     <h1>Forge documentation</h1>
-    <p class="lead">Forge is a Discord bot for running a community: tickets, applications, moderation, auto-mod, logging and more. Everything can be set up with slash commands or from the web dashboard.</p>
-    <p class="meta">Last updated December 27, 2026</p>
+    <p class="lead">Forge is a Discord bot that helps you run a server. It handles tickets, applications, moderation, auto-mod and logs. You can set it up with slash commands or on the web dashboard.</p>
+    <p class="meta">Last updated December 28, 2026</p>
 
     <h2 id="start">Getting started</h2>
     <ol class="steps">
@@ -74,7 +80,7 @@
     <h2 id="dashboard">Web dashboard</h2>
     <p>The dashboard at <a href="/">this website</a> does everything the slash commands do, with pickers instead of IDs.</p>
     <ul>
-      <li><strong>Log in with Discord.</strong> Forge only reads your Discord ID, name and picture. It never sees your password, email or messages.</li>
+      <li><strong>Log in with Discord.</strong> The website gets your Discord ID, name and picture. It never gets your password or email.</li>
       <li><strong>Pick a server.</strong> You see every server you share with Forge. You can manage a server if Forge counts you as staff there (see <a href="#staff">Staff &amp; permissions</a>).</li>
       <li><strong>Same rules as Discord.</strong> Each action is checked by the bot exactly like the slash command would be, so nobody can do more on the website than in Discord.</li>
       <li><strong>Every change is logged</strong> to the server's command log channel with who made it.</li>

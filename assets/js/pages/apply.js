@@ -1,7 +1,7 @@
 // Public application form: anyone in the server can fill it out after logging in with Discord.
 import { bot, logout } from '../api.js';
 import { markEmoji } from '../emoji.js';
-import { h, add, clear, loading, errorBox, guildIcon, icon, toast, removeButton } from '../ui.js';
+import { h, add, clear, loading, errorBox, guildIcon, icon, toast, removeButton, logo } from '../ui.js';
 
 const MAX_IMAGES = 10;
 
@@ -47,7 +47,7 @@ export async function render(root, { guildId, appId, user, legalLinks }) {
 
   if (!user) {
     add(page, h('div.card.apply-login',
-      h('img.apply-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 72, height: 72 }),
+      logo('bots', 72, '.apply-logo'),
       h('h1', 'Fill out an application'),
       h('p.muted', 'Log in with Discord so staff know who is applying. Forge only reads your Discord name and picture.'),
       h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(back)}` }, 'Log in with Discord')),

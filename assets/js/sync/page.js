@@ -4,7 +4,7 @@ import { accountMenu, discordButton, withHomeUp } from '../account.js';
 import { filesApi, state } from '../api.js';
 import { ownerButton } from '../botkit.js';
 import { siteUrl } from '../sites.js';
-import { clear, errorBox, h, icon, loading, toast } from '../ui.js';
+import { clear, errorBox, h, icon, loading, toast, logo } from '../ui.js';
 import { browser } from './browser.js';
 import { connectPage, devPage } from './connect.js';
 import { downloadSync } from './download.js';
@@ -29,7 +29,7 @@ export async function render(app, ctx) {
     h('header.fs-top',
       h('button.fs-menu', { type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', onclick: (e) => e.currentTarget.setAttribute('aria-expanded', String(side.classList.toggle('open'))) }, icon('menu')),
       // The logo goes to this part's home; the small button above it goes to the Forge home page.
-      withHomeUp(h('a.brand', { href: sync ? '#/sync' : '#/files', title: `${name} home` }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), name)),
+      withHomeUp(h('a.brand', { href: sync ? '#/sync' : '#/files', title: `${name} home` }, logo('sync', 32), name)),
       h('div.fs-top-right', ownerButton(), discordButton(), lockBtn, who)),
     h('div.fs-body', side,
       h('div.fs-main', body, ctx.legalLinks()))));

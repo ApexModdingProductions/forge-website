@@ -1,7 +1,7 @@
 // One layout for every Forge bot on the website: the same top bar, bot switch and sidebar.
 // Forge, Forge AI and Forge Games only differ in their own menu and their own extras.
 import { bot, aiBot, gamesBot, state, site } from './api.js';
-import { h, add, clear, icon, guildIcon, avatar } from './ui.js';
+import { h, add, clear, icon, guildIcon, avatar, logo } from './ui.js';
 import { discordButton, withHomeUp } from './account.js';
 import { hostKind, siteUrl } from './sites.js';
 
@@ -87,7 +87,7 @@ export function topnav(helpers) {
   // The logo goes to this address's own home; the small button above it goes to the Forge home page.
   const home = hostKind() === 'main' ? siteUrl('main') : siteUrl('bots');
   return h('header.topnav',
-    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 34, height: 34 }), 'Forge')),
+    withHomeUp(h('a.brand', { href: home }, logo('bots', 34), 'Forge Bots')),
     h('nav.product-switch', { 'aria-label': 'Bots homepage' }, h('a.ps-home', { href: siteUrl('bots') }, icon('home'), h('span', 'Bots home'))),
     h('div.row.topnav-links', ownerButton('#/owner'), support, helpers.userBadge()));
 }
@@ -111,7 +111,7 @@ export function botShell(app, key, helpers, opts) {
   }
   const side = h('aside.side',
     h('div.side-brand',
-      withHomeUp(h('a.side-brand-link', { href: siteUrl('bots'), title: 'Bots home' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 28, height: 28 }), h('span', b.name)))),
+      withHomeUp(h('a.side-brand-link', { href: siteUrl('bots'), title: 'Bots home' }, logo('bots', 28), h('span', b.name)))),
     h('div.side-head', guildIcon(g, 40), h('div.grow', h('div.gname', g.name), h('a', { href: '#/servers' }, 'Switch server'))),
     opts.sideExtra || null,
     opts.access ? h('div.access-line', 'Your access: ', h('strong', opts.access)) : null,

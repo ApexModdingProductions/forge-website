@@ -1,7 +1,7 @@
 // Sign in (Discord everywhere; Forge Sync needs Google too), and the account page (#/account): Forge ID, status, plan and storage, teams, sign-in methods.
-import { h, clear, icon, loading, toast, errorBox, avatar, whenText } from './ui.js';
+import { h, clear, icon, loading, toast, errorBox, avatar, logo, whenText } from './ui.js';
 import { logout, state } from './api.js';
-import { siteUrl, hostKind } from './sites.js';
+import { BRAND_NAMES, brandKind, siteUrl, hostKind } from './sites.js';
 
 let googleReady = null; // does the website have Google sign-in set up?
 /** True when "Sign in with Google" works on this site. */
@@ -191,7 +191,7 @@ export async function renderAccount(app, { query, legalLinks, back = '/#/' } = {
   const body = h('div.stack', loading());
   clear(app, h('main.account-page', h('div.account-wrap',
     h('header.acct-top',
-      withHomeUp(h('a.brand', { href: back }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), 'Forge')),
+      withHomeUp(h('a.brand', { href: back }, logo(brandKind(), 32), BRAND_NAMES[brandKind()])),
       h('div.row', discordButton(), state.user ? accountMenu(state.user) : null)),
     h('a.btn.ghost.sm.acct-back', { href: back }, icon('back'), 'Back'),
     h('h1', 'Your account'), body, legalLinks ? legalLinks() : null)));
@@ -294,14 +294,14 @@ export function renderSignIn(app, { query, legalLinks } = {}) {
   const sync = hostKind() === 'sync';
   document.title = adding ? 'Add another account · Forge' : 'Sign in · Forge';
   clear(app, h('main.landing', h('div.landing-box',
-    h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
-    h('h1', adding ? 'Add an account' : 'Sign in to Forge'),
+    logo(brandKind(), 72, '.logo'),
+    h('h1', adding ? 'Add an account' : `Sign in to ${BRAND_NAMES[brandKind()]}`),
     h('p.muted', adding ? 'Sign in with the other account. You stay signed in to this one too, and can switch between them from your picture at the top of any page.'
       : sync ? 'Forge Sync needs both Discord and Google on your Forge account. Sign in with either one, then link the other on your Account page.'
       : 'Sign in with your Discord account.'),
     // The Discord bots and games: Discord only. Forge Sync: Discord or Google (it needs both linked).
     (sync ? (box) => addGoogle(box, next, adding ? { label: 'Add a Google account' } : undefined) : (box) => box)(
       h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(next)}${adding ? '&switch=1' : ''}` }, discordMark(), adding ? 'Add a Discord account' : 'Sign in with Discord'))),
-    h('p.small.muted', sync ? 'Forge only reads who you are (name, picture, and email for Google). Never your password or messages.' : 'Forge only reads who you are (your Discord name and picture). Never your password or messages.'),
+    h('p.small.muted', sync ? 'Signing in shows us your name and picture, and your email address if you use Google. We never get your password.' : 'Signing in shows us your Discord name and picture. We never get your password.'),
     legalLinks ? legalLinks() : null)));
 }

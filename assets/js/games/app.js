@@ -3,7 +3,7 @@
 //   /games#/<serverId>/<page>   wallet, casino, earn, shop, leaderboard, giveaways, history
 // Staff controls live in the Forge Discord dashboard: /#/games/g/<serverId>/overview.
 import { getSession, gamesBot, state } from '../api.js';
-import { h, add, clear, icon, loading, errorBox, guildIcon, toast, when } from '../ui.js';
+import { h, add, clear, icon, loading, errorBox, guildIcon, toast, when, logo } from '../ui.js';
 import { G, money, setWallet, onWallet, on } from './kit.js';
 import { siteUrl } from '../sites.js';
 import { ownerButton } from '../botkit.js';
@@ -28,7 +28,7 @@ function route() {
 }
 
 function brand() {
-  return withHomeUp(h('a.gd-brand', { href: '/games#/' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 34, height: 34 }),
+  return withHomeUp(h('a.gd-brand', { href: '/games#/' }, logo('bots', 34),
     h('span', h('strong', 'Forge Games'), h('small', 'Dashboard'))));
 }
 

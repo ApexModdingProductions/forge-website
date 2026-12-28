@@ -2,7 +2,7 @@
 import { discordButton, withHomeUp } from '../account.js';
 import { filesApi } from '../api.js';
 import { ownerButton } from '../botkit.js';
-import { clear, errorBox, h, icon, loading, whenText } from '../ui.js';
+import { clear, errorBox, h, icon, loading, whenText, logo } from '../ui.js';
 import { fmtSize } from './shared.js';
 
 // A link to one file: shows the file, asks for the passcode if needed, then offers the download.
@@ -34,7 +34,7 @@ export async function renderLink(app, ctx) {
   // Same top bar as the rest of Forge Sync. Someone opening a link may not have an account, so it offers the Forge Sync page.
   clear(app, h('main.fs-shell.fs-link',
     h('header.fs-top',
-      withHomeUp(h('a.brand', { href: '#/sync' }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), 'Forge Sync')),
+      withHomeUp(h('a.brand', { href: '#/sync' }, logo('sync', 32), 'Forge Sync')),
       h('div.fs-top-right', ownerButton(), discordButton(), h('a.btn.sm', { href: '#/sync' }, 'About Forge Sync'))),
     h('div.fs-main', h('div.fs-page', body), ctx.legalLinks())));
   let info;

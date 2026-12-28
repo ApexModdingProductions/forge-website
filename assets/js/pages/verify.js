@@ -1,7 +1,7 @@
 // The account check members do when they press Verify in a server with alt detection: #/verify/<serverId>.
 // The page reads a few basic device details; the website adds the address. Forge keeps only scrambled codes.
 import { bot } from '../api.js';
-import { h, add, clear, loading, errorBox, guildIcon } from '../ui.js';
+import { h, add, clear, loading, errorBox, guildIcon, logo } from '../ui.js';
 
 async function sha(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -40,10 +40,10 @@ export async function render(root, { guildId, user, legalLinks }) {
   const back = `/#/verify/${guildId}`;
   const page = h('main.center-page.apply-wrap');
   clear(root, page);
-  const logo = () => h('img.apply-logo', { src: '/assets/forge-logo-128.webp', alt: '', width: 72, height: 72 });
+  const topLogo = () => logo('bots', 72, '.apply-logo');
 
   if (!user) {
-    add(page, h('div.card.apply-login', logo(),
+    add(page, h('div.card.apply-login', topLogo(),
       h('h1', 'Confirm your account'),
       h('p.muted', 'Sign in with the Discord account you joined the server with.'),
       h('a.btn.primary.big', { href: `/auth/login?next=${encodeURIComponent(back)}` }, 'Sign in with Discord')), legalLinks());
@@ -54,12 +54,12 @@ export async function render(root, { guildId, user, legalLinks }) {
   add(page, loading('Opening…'));
   let data;
   try { data = await bot('alt.page', { guildId }); } catch (err) {
-    clear(page, h('div.card.apply-login', logo(), h('h1', 'Can\'t check this account'), h('p', err.message), other()), legalLinks());
+    clear(page, h('div.card.apply-login', topLogo(), h('h1', 'Can\'t check this account'), h('p', err.message), other()), legalLinks());
     return;
   }
 
   const draw = (state) => {
-    const top = data.guild.icon ? guildIcon(data.guild, 72) : logo();
+    const top = data.guild.icon ? guildIcon(data.guild, 72) : topLogo();
     const text = {
       verified: ['You\'re verified', `Welcome to ${data.guild.name}. You can close this page and go back to Discord.`],
       review: ['Waiting for staff', `Your account needs a quick look from the staff of ${data.guild.name}. You don't have to do anything. You get in as soon as they allow it.`],

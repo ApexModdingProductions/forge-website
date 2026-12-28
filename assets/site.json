@@ -1,12 +1,12 @@
 {
-  "name": "Forge",
+  "name": "Forge Development",
   "short_name": "Forge",
-  "description": "Discord bots, online files, team file sync and server games.",
+  "description": "Discord bots, file storage and project sync.",
   "id": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121011",
-  "theme_color": "#121011",
+  "background_color": "#0c0c0d",
+  "theme_color": "#0c0c0d",
   "icons": [
     {
       "src": "/assets/icon-192.png",

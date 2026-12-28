@@ -1,9 +1,9 @@
 import { getSession, bot, state, loadMeta } from './api.js';
 import { renderAccount, renderSignIn, accountMenu, discordMark, signOut } from './account.js';
-import { h, clear, icon, loading, errorBox, toast } from './ui.js';
+import { h, clear, icon, loading, errorBox, logo, toast } from './ui.js';
 import { BOTS, BOT_ORDER, botShell, markCurrent } from './botkit.js';
 import { startEmojiPicker } from './emoji.js';
-import { hostKind, siteUrl, movedUrl } from './sites.js';
+import { brandKind, brandTab, hostKind, siteUrl, movedUrl } from './sites.js';
 
 const app = document.getElementById('app');
 
@@ -54,29 +54,29 @@ function hubCards() {
       h('a.hub-card', { href: siteUrl('bots'), 'data-product': 'discord' },
         h('span.hub-ic.discord', discordMark(30)),
         h('h2', 'Discord bots'),
-        h('p', 'Forge, Forge AI and Forge Games: set them up for your servers, change their settings and see what they do.'),
+        h('p', 'Add Forge, Forge AI and Forge Games to your servers and change their settings.'),
         chips(BOT_ORDER.map(k => BOTS[k].name)),
         h('span.hub-go', 'See the bots', icon('chevron'))),
       h('a.hub-card', { href: siteUrl('sync'), 'data-product': 'files' },
         h('span.hub-ic', icon('sync')),
         h('h2', 'Forge Sync'),
-        h('p', 'The app that keeps a project folder the same on every teammate\'s PC, live.'),
+        h('p', 'An app that keeps a project folder the same on every teammate\'s PC.'),
         chips(['Live sync', 'Teams', 'GitHub or Forge server', 'Game engines']),
         h('span.hub-go', 'Open', icon('chevron')))),
     h('a.hub-card.wide', { href: siteUrl('sync', '#/files'), 'data-product': 'files' },
       h('span.hub-ic', icon('folder')),
-      h('div.grow', h('h2', 'Forge Files'), h('p', 'Online storage in your browser: upload your files, open them anywhere and share them with a link. No app needed.')),
+      h('div.grow', h('h2', 'Forge Files'), h('p', 'Online storage in your browser. Upload files, open them anywhere and share them with a link.')),
       h('span.hub-go', 'Open', icon('chevron'))),
     h('a.hub-card.wide', { href: siteUrl('games'), 'data-product': 'games-play' },
       h('span.hub-ic', icon('cards')),
-      h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Your wallet and the games: blackjack, slots, roulette and more, the shop, leaderboards and giveaways.')),
+      h('div.grow', h('h2', 'Forge Games Dashboard'), h('p', 'Check your wallet, play blackjack, slots or roulette, and visit the shop.')),
       h('span.hub-go', 'Play', icon('chevron'))));
 }
 
 // ---------- signed out: sign in to open the page you asked for ----------
 function renderLanding(query) {
-  const msg = query.get('login') === 'failed' ? 'Login did not complete. Please try again.'
-    : query.get('login') === 'canceled' ? 'Login was canceled.' : null;
+  const msg = query.get('login') === 'failed' ? 'The sign-in didn\'t finish. Please try again.'
+    : query.get('login') === 'canceled' ? 'You canceled the sign-in.' : null;
   document.title = 'Forge';
   // After login, go back to the page they were trying to open (or the home page).
   const want = location.hash && !location.hash.startsWith('#/?') && location.hash !== '#/' ? `/${location.hash}` : '/#/';
@@ -84,31 +84,31 @@ function renderLanding(query) {
     // bots.forgedashboard.org: the bot dashboards need Discord, so only the Discord button.
     clear(app, h('main.landing',
       h('div.landing-box',
-        h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
-        h('h1', 'Forge bots'),
-        h('p', 'Sign in to set up Forge, Forge AI and Forge Games on your servers.'),
+        logo(brandKind(), 72, '.logo'),
+        h('h1', 'Forge Bots'),
+        h('p', 'Sign in to add Forge, Forge AI and Forge Games to your servers and change how they work.'),
         msg ? h('div.notice.warn', msg) : null,
         // The bots are Discord bots: sign in with Discord only.
         h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')),
         h('p.row', h('a', { href: '#/bots' }, 'What the bots do'), h('a', { href: '#/replace' }, 'Replace your other bots')),
         h('div.points.small',
-          h('div', 'Forge only reads who you are (your Discord name and picture), never your password or messages.'),
-          h('div', 'You can manage a server if you have the right staff role or Manage Server there.')),
+          h('div', 'Signing in shows us your Discord name and picture. We never get your password.'),
+          h('div', 'You can change a server\'s settings if you have the right staff role or Manage Server there.')),
         legalLinks())));
     return;
   }
   clear(app, h('main.landing',
     h('div.landing-box.wide',
-      h('img.logo', { src: '/assets/forge-logo.webp', alt: '', width: 72, height: 72 }),
-      h('h1', 'Forge'),
-      h('p', 'Sign in with Discord to use Forge: the Forge Discord bots and Forge Sync. Forge Sync also needs Google, which you link on your Account page.'),
+      logo(brandKind(), 72, '.logo'),
+      h('h1', 'Forge Development'),
+      h('p', 'Sign in with Discord to set up the bots or use Forge Sync. Forge Sync also needs a Google account, which you can link on your Account page.'),
       msg ? h('div.notice.warn', msg) : null,
       h('div.login-buttons', h('a.btn.big.discord-login', { href: `/auth/login?next=${encodeURIComponent(want)}` }, discordMark(), 'Sign in with Discord')),
       h('p.small.muted.landing-or', 'Or go straight to:'),
       hubCards(),
       h('div.points.small',
-        h('div', 'You log in with Discord. Forge only reads who you are (your Discord name and picture), never your password or messages.'),
-        h('div', 'You can manage a server if you have the right staff role or Manage Server there.')
+        h('div', 'Signing in shows us your Discord name and picture. We never get your password.'),
+        h('div', 'You can change a server\'s settings if you have the right staff role or Manage Server there.')
       ),
       legalLinks()
     )
@@ -295,6 +295,7 @@ async function boot() {
 }
 
 window.addEventListener('hashchange', route);
+brandTab();
 startEmojiPicker();
 window.addEventListener('unhandledrejection', e => toast(e.reason?.message || 'Something went wrong', 'error'));
 boot();

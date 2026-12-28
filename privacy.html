@@ -3,23 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Forge Privacy Policy</title>
-  <meta name="description" content="What information the Forge Discord bot and its dashboard collect, why, how long it is kept, and how to have it removed.">
+  <title>Privacy Policy · Forge Development</title>
+  <meta name="description" content="What the Forge bots, website and Forge Sync app store, why, for how long, and how to have it deleted.">
   <link rel="icon" href="/assets/favicon.ico" sizes="any">
   <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/assets/site.json">
   <meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121011" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="Forge Privacy Policy">
-  <meta property="og:description" content="What information the Forge Discord bot and its dashboard collect, why, how long it is kept, and how to have it removed.">
-  <meta property="og:image" content="https://forgedashboard.org/assets/icon-512.png">
+  <meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Privacy Policy · Forge Development">
+  <meta property="og:description" content="What the Forge bots, website and Forge Sync app store, why, for how long, and how to have it deleted.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Forge Development">
+  <meta property="og:url" content="https://forgedashboard.org/privacy">
+  <meta property="og:image" content="https://forgedashboard.org/assets/link.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 <header class="site-head">
   <div class="site-head-inner">
-    <a class="brand" href="/docs"><img src="/assets/forge-mark.svg" alt="" width="34" height="34">Forge</a>
+    <a class="brand" href="/"><img src="/assets/forge-development-small.svg" alt="" width="34" height="34">Forge Development</a>
     <nav class="site-nav" aria-label="Site">
       <a href="/docs">Docs</a>
       <a href="/privacy" aria-current="page">Privacy</a>
@@ -33,13 +39,13 @@
 <div class="doc-wrap single">
   <main class="doc">
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective December 21, 2026</p>
-    <p class="lead">This policy explains what information the Forge Discord bot ("Forge"), the Forge dashboard website and the Forge Sync app collect, why, how long it is kept, and how you can have it removed. Forge is run by the Forge Development Team ("we", "us").</p>
+    <p class="meta">Effective December 28, 2026</p>
+    <p class="lead">This policy explains what information the Forge Discord bots (Forge, Forge AI and Forge Games), the Forge website and the Forge Sync app collect, why, how long it is kept, and how you can have it removed. Forge is run by the Forge Development Team ("we", "us").</p>
 
-    <div class="callout"><strong>In short:</strong> Forge stores what it needs to run its features in your server: settings, moderation cases, tickets, logs and similar records. Some of these include message text. We don't sell data, show ads, or use your data to train AI. The dashboard only learns your Discord ID, name and picture.</div>
+    <div class="callout"><strong>In short:</strong> Forge stores what it needs to run its features in your server: settings, moderation cases, tickets, logs and similar records. Some of these include message text. We don't sell data, show ads, or use your data to train AI. When you talk to Forge AI, your message goes to an outside AI company so it can answer (<a href="#ai">details</a>). When you sign in to the website with Discord, we get your Discord ID, name and picture.</div>
 
     <h2 id="scope">1. What this policy covers</h2>
-    <p>This policy covers the Forge bot in any Discord server it is added to, the Forge dashboard website, and the Forge Sync desktop app (including signing in with Google and syncing with Google Drive, see <a href="#google">section 7</a>). Discord itself is run by Discord Inc. under its own <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>. Server owners and staff decide how Forge is set up in their server, including which channels it logs to and who can see those logs.</p>
+    <p>This policy covers the Forge, Forge AI and Forge Games bots in any Discord server they are added to, the Forge website, and the Forge Sync desktop app (including signing in with Google and syncing with Google Drive, see <a href="#google">section 7</a>). Discord itself is run by Discord Inc. under its own <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>. Server owners and staff decide how Forge is set up in their server, including which channels it logs to and who can see those logs.</p>
 
     <h2 id="collect">2. Information Forge collects</h2>
     <h3>Server information and settings</h3>
@@ -73,6 +79,21 @@
       <li><strong>VPN flag:</strong> if a server uses the separate Double Counter bot, Forge reads Double Counter's notices to flag members it blocked.</li>
     </ul>
 
+    <h3 id="ai">Forge AI</h3>
+    <p>Forge AI is a separate bot. Everything here applies only to servers that have added it.</p>
+    <ul>
+      <li><strong>Outside AI companies.</strong> To write an answer, Forge AI sends the question, recent messages from that conversation, images in it, names, and the server details and notes it needs to the company that runs the AI model. Today that is NVIDIA or Google (Gemini). If it searches the web, the search words go to Tavily. These companies handle what they receive under their own terms and privacy policies. Don't tell Forge AI anything you want to keep private.</li>
+      <li><strong>Recent messages.</strong> Forge AI keeps up to 5,000 messages per server from the last 7 days in memory, so staff can ask what was said, plus up to 500 deleted and 500 edited ones. This memory is never written to disk and is cleared when Forge AI restarts.</li>
+      <li><strong>What it is taught.</strong> Its settings, and the notes, FAQs and documents staff add, are saved until staff delete them.</li>
+      <li><strong>Record of actions.</strong> Each time it uses a tool, it saves who asked, what it did and the result, so staff can check its work.</li>
+    </ul>
+
+    <h3>Forge Games</h3>
+    <p>For each member who plays: their Discord ID, balance, level, items, job and money history in that server. It uses game money only, which can't be bought or cashed out.</p>
+
+    <h3 id="payments">Payments</h3>
+    <p>Paid Forge Sync plans go through <a href="https://stripe.com/privacy" rel="noopener">Stripe</a>. You enter your card and billing details on Stripe's own page, and we never receive your card number. We store Stripe's ID for you, which plan you have, whether it is active and when it renews. In our Stripe account we can also see the name and email address you gave Stripe and your payment history.</p>
+
     <h3>The dashboard website</h3>
     <ul>
       <li><strong>Discord login.</strong> You log in with Discord's "identify" permission. Forge receives your Discord ID, username, display name and profile picture. It does not receive your email, password, server list or messages. The access token from Discord is used once, then canceled straight away and never stored.</li>
@@ -89,7 +110,9 @@
       <li><strong>Server staff.</strong> Logs, cases, transcripts and history are shown to the staff of the server they came from, in the channels that server chooses. One server's data is never shown in another server.</li>
       <li><strong>The member concerned.</strong> For example, a moderation DM or their own ticket transcript.</li>
       <li><strong>Discord.</strong> Everything Forge posts goes through Discord.</li>
-      <li><strong>Network provider.</strong> The dashboard is reached through Tailscale, which carries the encrypted connection between your browser and our computer.</li>
+      <li><strong>Cloudflare.</strong> Visits to the website go through Cloudflare, which passes them on to our computer and protects the site. Like any network provider, it sees your IP address.</li>
+      <li><strong>AI companies.</strong> Only what Forge AI needs to answer, as described <a href="#ai">above</a>.</li>
+      <li><strong>Stripe.</strong> Only if you buy a plan, as described <a href="#payments">above</a>.</li>
       <li><strong>When required by law,</strong> or to protect people from harm.</li>
     </ul>
 
@@ -108,6 +131,10 @@
         <tr><td>Event log files on our computer</td><td>Until removed by us, or on request</td></tr>
         <tr><td>Backup snapshot</td><td>One per server, replaced every 12 hours</td></tr>
         <tr><td>Alt detection codes and alerts</td><td>180 days after your last check, unless the server picks another time (7 to 365 days). Server owners can delete them sooner, and you can ask us to.</td></tr>
+        <tr><td>Forge AI's memory of recent messages</td><td>7 days at most, or until it restarts (memory only)</td></tr>
+        <tr><td>Forge AI's record of actions</td><td>Until newer records replace the oldest ones, or on request</td></tr>
+        <tr><td>Forge Games wallets and history</td><td>Until server staff reset them, or until you ask us to remove them</td></tr>
+        <tr><td>Plan and payment records</td><td>While you have a plan, and after that as long as tax and accounting law requires</td></tr>
         <tr><td>Dashboard login</td><td>14 days after you last use it, or until you log out</td></tr>
       </tbody>
     </table>

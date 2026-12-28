@@ -41,7 +41,7 @@ function filesIntro(status, buttons) {
   const feat = (ic, title, text) => h('div.fi-feat', h('span.fi-ic', icon(ic)), h('b', title), h('p', text));
   return h('section.files-intro',
     h('h1', 'Your files, online'),
-    h('p.fi-lead', 'Upload, open and share files in your browser, on your PC or your phone. Nothing to install.'),
+    h('p.fi-lead', 'Upload, open and share your files in the browser, on a PC or a phone.'),
     buttons,
     h('p.small.muted', `${status.publicQuotaMB ? `${fmtSize(status.publicQuotaMB * 1048576)} free. ` : ''}Your Forge account needs both Discord and Google: sign in with one, then link the other.`),
     h('div.fi-feats',
@@ -49,7 +49,7 @@ function filesIntro(status, buttons) {
       feat('link', 'Share with a link', 'Send a folder or a single file. Add a passcode, or make it a one-time download.'),
       feat('people', 'Share with people', 'Pick who can look and who can change things, by Discord or Forge ID.'),
       feat('drive', 'Older versions kept', 'Upload a file with the same name and the old one can still be brought back.')),
-    h('p.small.muted', 'Working on a project with a team? ', h('a', { href: '#/sync' }, 'Forge Sync'), ' keeps a folder on everyone\'s PC the same, live.'));
+    h('p.small.muted', 'Working on a project with a team? ', h('a', { href: '#/sync' }, 'Forge Sync'), ' keeps the same folder on everyone\'s PC.'));
 }
 
 function passcodeCard(status, done) {

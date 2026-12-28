@@ -1,11 +1,11 @@
 // The welcome page (forgedashboard.org), the Discord bots landing page (bots.forgedashboard.org)
 // and the "Which of your bots can Forge replace?" checker page (#/replace).
 // Both are public: they tell people what Forge is and send them to the right place.
-import { h, clear, icon } from '../ui.js';
+import { h, clear, icon, logo } from '../ui.js';
 import { state } from '../api.js';
 import { discordButton, discordMark, accountMenu, withHomeUp } from '../account.js';
 import { BOTS, BOT_ORDER, botInfo, inviteFor, ownerButton } from '../botkit.js';
-import { hostKind, siteUrl } from '../sites.js';
+import { BRAND_NAMES, hostKind, siteUrl } from '../sites.js';
 import { KNOWN_BOTS, matchBots } from './replaces.js';
 
 // The checker page, on the bots site once its address is live.
@@ -20,11 +20,11 @@ const jump = (id) => (e) => { e.preventDefault(); const el = document.getElement
 const checks = (list) => h('ul.wl-list', list.map((t) => h('li', icon('check'), h('span', t))));
 
 /** The top bar both pages share: logo left, the products in the middle, Discord and sign-in on the right. */
-function topBar(brand, links, home = siteUrl('main')) {
+function topBar(kind, links, home = siteUrl('main')) {
   const u = state.user;
   const onBots = hostKind() === 'bots';
   return h('header.sp-nav',
-    withHomeUp(h('a.brand', { href: home }, h('img', { src: '/assets/forge-mark.svg', alt: '', width: 32, height: 32 }), brand)),
+    withHomeUp(h('a.brand', { href: home }, logo(kind, 32), BRAND_NAMES[kind])),
     h('nav.sp-links', links),
     ownerButton(),
     discordButton(),
@@ -34,16 +34,16 @@ function topBar(brand, links, home = siteUrl('main')) {
 
 // ---------- forgedashboard.org: what Forge is ----------
 export function renderWelcome(app, { query, legalLinks }) {
-  document.title = 'Forge · Discord bots, team file sync and server games';
-  const msg = query && query.get('login') === 'failed' ? 'Sign-in did not complete. Please try again.'
-    : query && query.get('login') === 'canceled' ? 'Sign-in was canceled.' : null;
+  document.title = 'Forge Development · Discord bots, file storage and project sync';
+  const msg = query && query.get('login') === 'failed' ? 'The sign-in didn\'t finish. Please try again.'
+    : query && query.get('login') === 'canceled' ? 'You canceled the sign-in.' : null;
   const u = state.user;
   const product = ({ id, ic, tone, name, tag, text, points, href, cta, more, wide }) => h('article.wl-product' + (wide ? '.wide' : ''), { 'data-tone': tone, id },
     h('div.wl-product-head', h('span.wl-ic', ic), h('div', h('h3', name), h('div.wl-tag', tag))),
     h('p', text), checks(points),
     h('div.wl-actions', h('a.btn', { href }, cta), more || null));
   clear(app, h('main.sales-page.wl',
-    topBar('Forge', [
+    topBar('development', [
       h('a', { href: siteUrl('bots') }, 'Discord bots'), h('a', { href: siteUrl('sync', '#/files') }, 'Files'),
       h('a', { href: siteUrl('sync') }, 'Forge Sync'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')]),
     msg ? h('div.notice.warn.mt', msg) : null,
@@ -52,47 +52,47 @@ export function renderWelcome(app, { query, legalLinks }) {
 
     h('section.sp-hero.wl-hero.with-shot',
       h('div',
-        h('h1', 'Run your community'),
-        h('p.sp-lead', 'Discord bots for the busywork, a place for your files, live sync for your team, and games your members come back to.'),
+        h('h1', 'Tools for your community'),
+        h('p.sp-lead', 'We make Discord bots, online file storage, and an app that keeps a team\'s project files in sync. There are games for your members too.'),
         h('div.wl-cta',
           h('a.btn.primary.big', { href: '#products', onclick: jump('products') }, 'See everything'),
           h('a.btn.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots')),
-        h('p.small.muted', 'Free to start. Sign in with Discord.')),
-      h('img.sp-mark', { src: '/assets/forge-logo.webp', alt: '', width: 288, height: 288 })),
+        h('p.small.muted', 'It\'s free to start. You sign in with Discord.')),
+      logo('development', 288, '.sp-mark')),
 
     h('section.sp-section#products',
       h('h2', 'Pick what you need'),
-      h('p.sp-sub', 'Each one works on its own. Use one, or all of them.'),
+      h('p.sp-sub', 'They all work on their own, so you can start with one and add the rest later.'),
       h('div.wl-products',
-        product({ id: 'bots', tone: 'discord', ic: discordMark(26), name: 'Discord bots', tag: 'For server owners and staff',
-          text: 'Three bots that replace a pile of others. Set everything up from this website, no commands to memorize.',
-          points: ['Forge: moderation, auto-mod, anti-nuke, tickets, applications, logs, welcome cards and 30 more tools',
-            'Forge AI: an AI that knows your server, answers members and builds channels and roles for you',
-            'Forge Games: economy, casino games, levels, shop and giveaways'],
+        product({ id: 'bots', tone: 'discord', ic: logo('bots', 48), name: 'Forge Bots', tag: 'For server owners and staff',
+          text: 'Three bots that can take over from most of the others in your server. You set them up here on the website, so there are no commands to memorize.',
+          points: ['Forge handles moderation, tickets, applications, logs and welcome messages',
+            'Forge AI answers questions about your server and can build channels and roles for you',
+            'Forge Games adds an economy, casino games, levels and giveaways'],
           href: siteUrl('bots'), cta: 'See the bots', more: h('a.btn', { href: REPLACE_URL() }, 'What it replaces') }),
         product({ id: 'files', tone: 'files', ic: icon('folder'), name: 'Forge Files', tag: 'For developers and creators',
-          text: 'Online storage in your browser. Upload your files, open them anywhere and share them with a link. No app needed.',
-          points: ['Drag and drop files or whole folders, on your PC or phone', 'Share with a link or with people, with a passcode if you want', 'Older versions kept, so nothing is lost when you upload again'],
+          text: 'Online storage that works in your browser. Upload your files, open them from any device, and send people a link.',
+          points: ['Upload files or whole folders from a PC or a phone', 'Share by link or with certain people, with a passcode if you want one', 'Upload a file again and the last few versions are kept'],
           href: siteUrl('sync', '#/files'), cta: u ? 'Open files' : 'Try it' }),
-        product({ id: 'sync', tone: 'sync', ic: icon('sync'), name: 'Forge Sync', tag: 'For game, mod and video teams',
-          text: 'A folder on your PC that stays identical on every teammate\'s PC. Save, and it is on their machine a second later.',
-          points: ['Live sync with file locks, so two people never overwrite each other', 'Your own GitHub, Google Drive or the Forge server', 'Made for Enfusion, Unreal, Unity, Godot, Premiere and more', 'Encrypted backups of any folder'],
+        product({ id: 'sync', tone: 'sync', ic: logo('sync', 48), name: 'Forge Sync', tag: 'For game, mod and video teams',
+          text: 'Everyone on your team has the same project folder on their PC. When someone saves a file, the others get it about a second later.',
+          points: ['Lock a file while you work on it, so nobody saves over you', 'Keep projects on GitHub, Google Drive or the Forge server', 'Ready-made setups for Enfusion, Unreal, Unity, Godot, Premiere and more', 'Back up any folder, encrypted if you like'],
           href: siteUrl('sync'), cta: 'See Forge Sync' }),
         product({ id: 'games', tone: 'games', ic: icon('cards'), name: 'Forge Games', tag: 'For members',
-          text: 'Your wallet, the games and the shop for every server you play in, right in your browser.',
+          text: 'Check your wallet, play and shop in your browser, for every server you\'re in that has Forge Games.',
           points: ['Blackjack, slots, roulette, dice and more', 'Shop, items and jobs', 'Leaderboards and giveaways'],
           href: siteUrl('games'), cta: 'Play now', wide: true }))),
 
     h('section.sp-section',
       h('div.wl-why',
-        h('div', h('h2', 'Built by a community'),
-          h('p', 'Forge started in game modding: big Discord servers, teams spread across time zones, and projects made of thousands of huge files. We kept stitching together a dozen bots and a shared drive that never quite worked. So we built our own, and made it good enough to share.'),
-          h('p', 'Everything is set up from one website with one sign-in. No paid tiers on the bots\' core features, no ads, and your files and data are never sold or used to train AI.')),
-        h('ul.sp-checks', ['One sign-in for everything', 'Set up on the website, not with commands', 'Your data stays yours', 'Made by people who use it every day']
+        h('div', h('h2', 'Why we built it'),
+          h('p', 'Forge started in game modding. We had big Discord servers, a team spread across time zones, and projects with thousands of large files. We were getting by with a dozen bots and a shared drive that kept letting us down, so we started making our own tools.'),
+          h('p', 'We still use them every day. The bots are free, there are no ads, and we don\'t sell your data or use it to train AI.')),
+        h('ul.sp-checks', ['One account for everything', 'All the settings are on this website', 'Free bots and a free Forge Sync plan', 'Help from the people who make it, on Discord']
           .map((t) => h('li', icon('check'), h('span', t)))))),
 
     h('section.sp-final',
-      h('h2', 'Ready when you are'),
+      h('h2', 'Where do you want to start?'),
       h('div.wl-cta', h('a.btn.primary.big', { href: siteUrl('bots') }, discordMark(18), 'Discord bots'), h('a.btn.big', { href: siteUrl('sync', '#/files') }, icon('folder'), 'Forge Files'), h('a.btn.big', { href: siteUrl('sync') }, icon('sync'), 'Forge Sync'), h('a.btn.big', { href: siteUrl('games') }, icon('cards'), 'Forge Games'))),
     legalLinks()));
 }
@@ -100,7 +100,7 @@ export function renderWelcome(app, { query, legalLinks }) {
 // ---------- bots.forgedashboard.org: the three bots and "what can Forge replace?" ----------
 const BOT_PAGES = {
   utility: {
-    tag: 'Moderation, security, tickets and everything in between',
+    tag: 'Moderation, security, tickets and logs',
     groups: [
       ['Moderation', ['Ban, kick, timeout, warn and timed bans', 'Every action saved as a case with history', 'Purge, lockdown and quarantine', 'Bans and kicks done in Discord itself become cases too']],
       ['Auto-mod and security', ['Spam, mass-mention, invite-link and link filters', 'Anti-nuke: stops anyone who mass-deletes, mass-bans or adds bots', 'Join gate and raid guard for brand-new accounts', 'Verification button and honeypot spam traps']],
@@ -130,7 +130,7 @@ const BOT_PAGES = {
 };
 
 export function renderBotsLanding(app, { legalLinks }) {
-  document.title = 'Forge Discord bots · Forge, Forge AI and Forge Games';
+  document.title = 'Forge Bots · Forge, Forge AI and Forge Games for Discord';
   const botSection = (key) => {
     const b = BOTS[key]; const p = BOT_PAGES[key];
     const invite = h('a.btn', { target: '_blank', rel: 'noopener', hidden: true }, discordMark(16), 'Add to Discord');
@@ -140,12 +140,12 @@ export function renderBotsLanding(app, { legalLinks }) {
       h('div.wl-groups', p.groups.map(([title, items]) => h('div.wl-group', h('h3', title), checks(items)))));
   };
   clear(app, h('main.sales-page.wl',
-    topBar('Forge bots', [
+    topBar('bots', [
       h('a', { href: REPLACE_URL() }, 'Replace a bot'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
     h('section.sp-hero.wl-hero.with-shot',
       h('div',
         h('h1', 'Bots for your server'),
-        h('p.sp-lead', 'Moderation, security, tickets, logs, an AI that knows your server, and games your members play every day. All set up from one website.'),
+        h('p.sp-lead', 'Forge moderates, runs your tickets and keeps logs. Forge AI answers questions about your server. Forge Games gives your members something to play. Add one or all three, and set them up here.'),
         h('div.wl-cta',
           serversButton('.big'),
           h('a.btn.big', { href: REPLACE_URL() }, 'What they replace'))),
@@ -156,7 +156,7 @@ export function renderBotsLanding(app, { legalLinks }) {
       h('p.sp-sub', 'List the bots in your server and see which ones Forge can replace, which Forge bots you need, and which to keep.'),
       h('div.wl-cta', h('a.btn.big', { href: REPLACE_URL() }, 'Check your bots'))),
     h('section.sp-final',
-      h('h2', 'Set up in minutes'),
+      h('h2', 'Add them to your server'),
       h('div.wl-cta', serversButton('.big', ''), h('a.btn.big', { href: '/docs' }, 'Read the docs'))),
     legalLinks()));
 }
@@ -199,7 +199,7 @@ export function renderReplace(app, { legalLinks }) {
   const popular = ['MEE6', 'Dyno', 'Carl-bot', 'Ticket Tool', 'Wick', 'UnbelievaBoat', 'Arcane', 'Invite Tracker', 'GiveawayBot', 'Appy', 'TempVoice', 'Jockie Music'];
 
   clear(app, h('main.sales-page.wl',
-    topBar('Forge bots', [
+    topBar('bots', [
       h('a', { href: siteUrl('bots') }, 'The bots'), h('a', { href: siteUrl('games') }, 'Games'), h('a', { href: '/docs' }, 'Docs')], siteUrl('bots')),
     h('section.sp-section.wl-replace#replace',
       h('h1', 'Replace your other bots'),
@@ -214,7 +214,7 @@ export function renderReplace(app, { legalLinks }) {
           h('p.small.muted.mt', `We know ${KNOWN_BOTS.length} popular bots. Nothing you type is sent anywhere: the check runs in your browser.`)),
         result)),
     h('section.sp-final',
-      h('h2', 'Ready to clean up?'),
+      h('h2', 'Want to switch?'),
       h('div.wl-cta', serversButton('.big', ''), h('a.btn.big', { href: siteUrl('bots') }, 'See the bots'))),
     legalLinks()));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) check(); });

@@ -55,6 +55,9 @@ export function clear(el, ...children) {
   return el;
 }
 
+/** A Forge logo: 'development' (the main site), 'bots' or 'sync'. Under 64 pixels it is the version without fine detail. */
+export const logo = (kind, size, cls = '') => h(`img${cls}`, { src: `/assets/forge-${kind}${size < 64 ? '-small' : ''}.svg`, alt: '', width: size, height: size });
+
 // ---------- icons (inline SVG, stroke-based) ----------
 const ICONS = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',

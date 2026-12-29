@@ -1,4 +1,4 @@
-// Role tools: auto-roles, reaction roles and mass role changes (same as /roles).
+// Reaction roles and mass role changes (same as /roles). Shown as tabs of the Roles page (roles.js).
 import { bot, state } from '../api.js';
 import { h, add, clear, busy, toast, confirmDialog, textInput, textArea, switchInput, roleSelect, channelSelect, CHANNEL_KINDS, field, embedPreview, emptyState, errorBox, loading, icon, emojiNode, removeButton } from '../ui.js';
 import { actionTabs } from '../actions.js';
@@ -150,22 +150,21 @@ function massProgress() {
   return box;
 }
 
-export async function render(root) {
+export function reactionRoles(root) {
   add(root,
-    h('div.page-head', h('div', h('h1', 'Role tools'), h('p', 'Roles on join, reaction roles, and changing a role for many members at once. Same as /roles.'))),
-    h('div.card',
-      h('h2', 'Auto roles'),
-      actionTabs([{ label: 'Manage', command: 'roles', filter: p => p.group === 'auto', hideChannel: true }],
-        { intro: 'Roles every new member gets automatically when they join.' })),
     h('div.card',
       h('h2', 'Reaction role panels'),
       rolePanels()),
     h('div.card',
-      h('h2', 'Other reaction roles'),
+      h('h2', 'Your own messages'),
       actionTabs([{ label: 'Manage', command: 'roles', filter: p => p.group === 'reaction', hideChannel: true }],
-        { intro: 'For any message you already posted. Members react to it to get a role. "Add" links an emoji on a message to a role.' })),
+        { intro: 'For any message you already posted. Members react to it to get a role. "Add" links an emoji on a message to a role.' })));
+}
+
+export function massRoles(root) {
+  add(root,
     h('div.card',
-      h('h2', 'Mass role changes'),
+      h('h2', 'Many members'),
       massProgress(),
       actionTabs([{ label: 'Manage', command: 'roles', filter: p => p.group === 'mass', hideChannel: true }],
         { intro: 'Give or take a role from many members at once. Big servers take a few minutes: it runs in the background, and the progress shows here.' })));

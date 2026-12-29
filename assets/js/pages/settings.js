@@ -1,13 +1,11 @@
 import { bot, state } from '../api.js';
-import { multiChannel } from '../ui.js';
-import { h, add, channelSelect, roleSelect, CHANNEL_KINDS, textInput, multiRole, multiText, busy } from '../ui.js';
+import { h, add, channelSelect, multiChannel, CHANNEL_KINDS, textInput, multiText, busy } from '../ui.js';
 import { runQuick, renderResult } from '../cmdform.js';
 import { actionForm } from '../actions.js';
 
 const GROUPS = [
   { title: 'Log channels', note: 'Where Forge posts each kind of log. Leave a log empty to turn it off.', test: f => f.type === 'channel' && /log-channel|submission|leaderboard/.test(f.name) },
   { title: 'Feature channels', note: 'Channels and categories that features use.', test: f => (f.type === 'channel' || f.type === 'voice' || f.type === 'category') && !/log-channel|submission|leaderboard/.test(f.name) },
-  { title: 'Roles', note: 'Settings that use one role. Lists of roles are below, and staff roles are on the Staff roles page.', test: f => f.type === 'role' },
   { title: 'Text', note: null, test: f => f.type === 'text' && f.name !== 'welcome-message' }
 ];
 
@@ -56,8 +54,7 @@ export async function render(root) {
       fields.map(f => {
         let el;
         let control;
-        if (f.type === 'role') control = roleSelect(settings[f.name], { onchange: v => mark(el, f.name, v) });
-        else if (f.type === 'text') control = textInput(settings[f.name] || '', { placeholder: f.name === 'invite-link' ? 'https://discord.gg/…' : '', oninput: e => mark(el, f.name, e.target.value.trim() || null) });
+        if (f.type === 'text') control = textInput(settings[f.name] || '', { placeholder: f.name === 'invite-link' ? 'https://discord.gg/…' : '', oninput: e => mark(el, f.name, e.target.value.trim() || null) });
         else control = channelSelect(settings[f.name], kindsFor(f), { onchange: v => mark(el, f.name, v) });
         el = row(f, control);
         return el;
@@ -65,20 +62,10 @@ export async function render(root) {
   });
 
   // Auto roles + link whitelist
-  // Channel & role lists (any number each). Staff role groups live on the Staff roles page.
-  // Staff role groups (admin, senior, owner, trusted, ticket): same lists as the Staff roles page.
-  const staffRows = (state.meta.lists || []).filter(l => l.group).map(l => {
+  // Channel lists (any number each). Every role setting is on the Roles page.
+  const listRows = (state.meta.lists || []).filter(l => l.kind === 'channel').map(l => {
     let row;
-    row = h('div.setting', h('div', h('div.name', l.name), h('div.desc', l.description)),
-      multiRole(settings[l.key] || [], { onchange: v => mark(row, l.key, v) }));
-    return row;
-  });
-
-  const listRows = (state.meta.lists || []).filter(l => !l.group && !/^(un)?verified-roles$/.test(l.key)).map(l => {
-    let row;
-    const picker = l.kind === 'role'
-      ? multiRole(settings[l.key] || [], { assignableOnly: l.assignable, onchange: v => mark(row, l.key, v) })
-      : multiChannel(settings[l.key] || [], l.channels === 'voice' ? CHANNEL_KINDS.voice : CHANNEL_KINDS.posts, { onchange: v => mark(row, l.key, v) });
+    const picker = multiChannel(settings[l.key] || [], l.channels === 'voice' ? CHANNEL_KINDS.voice : CHANNEL_KINDS.posts, { onchange: v => mark(row, l.key, v) });
     row = h('div.setting', h('div', h('div.name', l.name), h('div.desc', l.description)), picker);
     return row;
   });
@@ -99,13 +86,10 @@ export async function render(root) {
     h('div.page-head', h('div', h('h1', 'Settings'), h('p', 'The same settings as /config, with pickers instead of IDs. Changes save together.')), checkBtn),
     checkOut,
     h('h2.group-title', 'Channels'), sections.slice(0, 2),
-    h('h2.group-title', 'Roles and lists'), sections[2],
-    h('div.card', h('h2', 'Staff roles'),
-      h('p.muted.small', 'Who Forge treats as staff. Anyone with Administrator or Manage Server counts as staff too. These are the same lists as on the ', h('a', { href: `#/g/${state.guildId}/roles` }, 'Staff roles page'), '.'),
-      staffRows.length ? staffRows : h('div.notice.warn', 'Forge is running an older version without these settings here. Restart the bot (@Forge redeploy) and refresh, or use the Staff roles page.')),
-    h('div.card', h('h2', 'Channel and role lists'), h('p.muted.small', 'Add as many as you like. Same as /config list-add and /config list-remove. The verified and unverified roles are on the Verification page.'),
+    h('div.card', h('h2', 'Channel lists'), h('p.muted.small', 'Add as many as you like. Same as /config list-add and /config list-remove.'),
       listRows.length ? listRows : h('div.notice.warn', 'Forge is running an older version without list settings. Restart the bot (@Forge redeploy) and refresh this page.')),
-    h('h2.group-title', 'Advanced'), sections[3],
+    h('div.card', h('h2', 'Roles'), h('p.muted.small', 'Verified, unverified, staff and every other role are together on the ', h('a', { href: `#/g/${state.guildId}/roles` }, 'Roles page'), '.')),
+    h('h2.group-title', 'Advanced'), sections[2],
     h('div.card', h('h2', 'Link filter'), lwRow),
     h('div.card', h('h2', 'Quick setup'),
       h('p.muted.small', 'Let Forge create and connect its channels for you: log channels, member-count stats channels, or the suggestion channels. Channel name style is on the Bot profile page.'),

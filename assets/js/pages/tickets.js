@@ -193,7 +193,7 @@ function buttonEditor(source, opts = {}) {
         h('div.field.full', h('span.lbl', b.private ? 'Roles that handle these reports' : 'Support roles'), multiRole(b.roleIds, { onchange: v => { b.roleIds = v; changed(); draw(); } }),
           h('span.hint', b.private
             ? (b.roleIds.length ? 'Only these roles (and the server owner) see these tickets and get pinged.' : 'No roles picked: only the server owner will see these reports. Add a community manager role here, for example.')
-            : 'Who can see and close these tickets. Leave empty to use the Ticket roles from the Staff roles page.')),
+            : 'Who can see and close these tickets. Leave empty to use the Ticket roles from the Roles page.')),
         h('div.full', switchInput(b.pingRoles !== false, v => { b.pingRoles = v; changed(); }, 'Ping support roles'), h('div.small.muted', 'They get a ping when a ticket opens.')),
         field('Welcome message', bind('welcome', textArea(b.welcome, { rows: 3, maxlength: 4000, placeholder: 'Welcome {user}! A member of staff will help you shortly.' })),
           '{user} is the member, {number} is the ticket number, and {type} is this button\'s text.', 'full'));
@@ -510,7 +510,7 @@ async function drawDefaults(body) {
   clear(body,
     h('div.card',
       h('h2', 'Defaults'),
-      h('p.muted.small', 'Used by every button that doesn\'t pick its own. Ticket staff roles are on the ', h('a', { href: `#/g/${state.guildId}/roles` }, 'Staff roles'), ' page.'),
+      h('p.muted.small', 'Used by every button that doesn\'t pick its own. Ticket staff roles are on the ', h('a', { href: `#/g/${state.guildId}/roles` }, 'Roles'), ' page.'),
       h('div.form-grid',
         field('Default ticket category', cat),
         field('Ticket logs channel', log, 'Each closed ticket is posted here: who was helped, who claimed and helped, and the transcript.')),

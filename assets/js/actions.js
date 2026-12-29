@@ -4,7 +4,7 @@ import { h, add, clear, loading, errorBox } from './ui.js';
 import { commandForm, getCommands } from './cmdform.js';
 
 /**
- * tabs: [{ label, command, filter?(path) => bool, hideChannel? }]
+ * tabs: [{ label, command, filter?(path) => bool, hideChannel?, hideOptions?: [option names set somewhere else] }]
  * Shows a tab strip; each tab is that command's form (only the allowed ones).
  */
 export function actionTabs(tabs, { intro = null } = {}) {
@@ -19,7 +19,7 @@ export function actionTabs(tabs, { intro = null } = {}) {
     const select = (t) => {
       for (const b of strip.children) b.setAttribute('aria-selected', String(b.dataset.label === t.label));
       const cmd = cmds.find(c => c.name === t.command);
-      clear(body, commandForm(cmd, { filter: t.filter || null, hideChannel: t.hideChannel || false }));
+      clear(body, commandForm(cmd, { filter: t.filter || null, hideChannel: t.hideChannel || false, hideOptions: t.hideOptions || [] }));
     };
     for (const t of usable) add(strip, h('button', { type: 'button', role: 'tab', 'data-label': t.label, onclick: () => select(t) }, t.label));
     select(usable[0]);

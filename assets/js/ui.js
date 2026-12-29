@@ -301,6 +301,14 @@ function roleColor(r) {
   return r && r.color && r.color !== '#000000' ? r.color : 'var(--text-3)';
 }
 
+/** Roles as plain chips, to look at only. */
+export function roleChips(ids = []) {
+  return h('div.chips', ids.length ? ids.map(id => {
+    const r = roleById(id);
+    return h('span.chip', h('span.dot', { style: { background: roleColor(r) } }), r ? `@${r.name}` : 'Deleted role');
+  }) : h('span.muted.small', 'None'));
+}
+
 /** Multi-role picker: chips + add select. Returns an element with .getValue(). */
 export function multiRole(values = [], { onchange, assignableOnly = false, placeholder = 'Add a role…' } = {}) {
   let list = [...new Set((values || []).map(String))];

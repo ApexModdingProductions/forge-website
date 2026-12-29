@@ -142,7 +142,7 @@ export function renderResult(target, result) {
 /**
  * The full form for one command. opts: { fixedSub, presets, defaultChannel, compact }
  */
-export function commandForm(cmd, { fixedPath = null, defaultChannel = null, title = null, filter = null, hideChannel = false, presetUser = null, primary = false } = {}) {
+export function commandForm(cmd, { fixedPath = null, defaultChannel = null, title = null, filter = null, hideChannel = false, presetUser = null, primary = false, hideOptions = [] } = {}) {
   const wrap = h('div.stack');
   const result = h('div');
   const opts = cmd.options || [];
@@ -181,7 +181,7 @@ export function commandForm(cmd, { fixedPath = null, defaultChannel = null, titl
   };
 
   const drawForm = () => {
-    inputs = current.options.filter(o => o.type !== T.SUB && o.type !== T.GROUP).map(o => optionInput(cmd, current, o, collect));
+    inputs = current.options.filter(o => o.type !== T.SUB && o.type !== T.GROUP && !hideOptions.includes(o.name)).map(o => optionInput(cmd, current, o, collect));
     // presetUser: the form is already about one member (Members page), so its first user box is filled and hidden.
     const userInput = presetUser ? inputs.find(i => i.opt.type === T.USER) : null;
     if (userInput) { userInput.get = () => presetUser; userInput.el.hidden = true; }

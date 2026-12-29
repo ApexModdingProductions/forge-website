@@ -12,7 +12,7 @@ const PAGES = [
   // cap = what the page needs (Forge role groups; see FORGE/src/utils/access.js)
   { id: 'overview', label: 'Overview', icon: 'home', section: 'Server', cap: 'view' },
   { id: 'settings', label: 'Settings', icon: 'settings', section: 'Server', cap: 'settings' },
-  { id: 'roles', label: 'Staff roles', icon: 'roles', section: 'Server', cap: 'settings' },
+  { id: 'roles', label: 'Roles', icon: 'roles', section: 'Server', cap: 'settings' },
   { id: 'features', label: 'Features', icon: 'toggle', section: 'Server', cap: 'settings' },
   { id: 'automod', label: 'Auto-mod', icon: 'shield', section: 'Server', cap: 'settings' },
   { id: 'alts', label: 'Alt detection', icon: 'search', section: 'Server', cap: 'moderation' },
@@ -23,7 +23,6 @@ const PAGES = [
   { id: 'welcome', label: 'Welcome', icon: 'wave', section: 'Community', cap: 'settings' },
   { id: 'suggestions', label: 'Suggestions', icon: 'bulb', section: 'Community', cap: 'community' },
   { id: 'panels', label: 'Other panels', icon: 'panel', section: 'Community', cap: 'community' },
-  { id: 'roletools', label: 'Role tools', icon: 'roles', section: 'Community', cap: 'settings' },
   { id: 'invites', label: 'Invites', icon: 'link', section: 'Community', cap: 'settings' },
   { id: 'autoreplies', label: 'Auto replies', icon: 'message', section: 'Community', cap: 'community' },
   { id: 'tools', label: 'Tools', icon: 'bolt', section: 'Community', cap: 'community' },
@@ -252,6 +251,8 @@ async function route() {
   if (parts[0] === 'account') { shellGuild = null; return renderAccount(app, { query, legalLinks }); }
   if (parts[0] === 'signin') { shellGuild = null; return renderSignIn(app, { query, legalLinks }); }
   if (!state.user) { renderLanding(query); return; }
+  // Role tools moved into the Roles page (2026-12-29); old links still work.
+  if (parts[0] === 'g' && parts[2] === 'roletools') { location.replace(`#/g/${parts[1]}/roles?tab=reaction`); return; }
   if (parts[0] === 'g' && /^\d{17,20}$/.test(parts[1] || '')) return renderGuild(parts[1], parts[2] || 'overview');
   if (parts[0] === 'servers') {
     shellGuild = null;

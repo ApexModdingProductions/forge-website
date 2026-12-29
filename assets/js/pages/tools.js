@@ -60,11 +60,12 @@ function creatorCard() {
   return h('div.card',
     h('h2', 'Content creators'),
     actionTabs([
-      { label: 'Set up', command: 'creators', filter: only('setup'), hideChannel: true },
+      { label: 'Set up', command: 'creators', filter: only('setup'), hideChannel: true, hideOptions: ['role', 'ping', 'no-ping'] },
       { label: 'List', command: 'creators', filter: only('list'), hideChannel: true },
       { label: 'Link a member', command: 'creators', filter: only('link'), hideChannel: true },
       { label: 'Unlink', command: 'creators', filter: only('unlink'), hideChannel: true }
-    ], { intro: 'Pick your content creator role and a channel. Members with that role link their Twitch or YouTube once, and Forge posts by itself when they go live or put up a video. Losing the role stops it. Leave a box empty to keep what it was.' }),
+    ], { intro: 'Pick the creator role on the Roles page, and the channel here. Members with that role link their Twitch or YouTube once, and Forge posts by itself when they go live or put up a video. Losing the role stops it. Leave a box empty to keep what it was.' }),
+    h('p.small', h('a', { href: `#/g/${state.guildId}/roles` }, 'Open the Roles page')),
     h('p.small.muted', 'Give your creators this page. They can link the accounts on their Discord profile there in one click:'),
     h('div.row', h('code', { style: { overflowWrap: 'anywhere' } }, link), copy));
 }

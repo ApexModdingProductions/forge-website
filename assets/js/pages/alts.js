@@ -37,9 +37,9 @@ export async function render(root) {
     save.addEventListener('click', () => busy(save, async () => { d.settings = (await bot('alts.set', { changes: s })).settings; drawSettings(); }, 'Saved'));
     clear(settings, h('div.card',
       h('div.card-head', h('h2', 'Settings'), sw),
-      d.on && s.webCheck && !d.verifyReady ? h('div.notice.warn', 'Nobody does the website check yet: verification is off or has no verified role. Set it up on ', pageLink('verification', 'Verification'), '.') : null,
+      d.on && s.webCheck && !d.verifyReady ? h('div.notice.warn', 'Nobody does the website check yet: verification is off or has no verified role. Check ', pageLink('verification', 'Verification'), ' and ', pageLink('roles', 'Roles'), '.') : null,
       d.on && !d.canBan ? h('div.notice.warn', 'Forge needs the Ban Members permission to see who is banned.') : null,
-      d.on && s.action === 'quarantine' && !d.quarantineReady ? h('div.notice', 'Forge makes the quarantine role the first time it is needed. You can set it up yourself on ', pageLink('automod', 'Auto-mod'), '.') : null,
+      d.on && s.action === 'quarantine' && !d.quarantineReady ? h('div.notice', 'Forge makes the quarantine role the first time it is needed. You can pick it yourself on ', pageLink('roles', 'Roles'), '.') : null,
       web,
       h('p.muted.small', 'Members confirm their account on the Forge website when they verify. When this is off, Forge only uses clues, like a new account or a name close to a banned member\'s. That is much less accurate.'),
       h('div.form-grid',

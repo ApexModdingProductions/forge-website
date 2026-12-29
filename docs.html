@@ -71,7 +71,7 @@
       <li><strong>Add Forge to your server</strong> and keep the permissions it asks for. Forge needs to manage channels and roles to make tickets, give roles and run auto-mod.</li>
       <li><strong>Move Forge's role near the top</strong> in Server Settings &rsaquo; Roles. Forge can only give, take or moderate roles and members that sit <em>below</em> its own role.</li>
       <li><strong>Create the log channels</strong> with <code>/setup logs</code>. It makes a category with one channel per log type and links them all.</li>
-      <li><strong>Choose your staff roles</strong> with <code>/roles staff add</code>, or on the dashboard's Staff roles page.</li>
+      <li><strong>Choose your staff roles</strong> with <code>/roles staff add</code>, or on the dashboard's Roles page.</li>
       <li><strong>Post a ticket panel</strong> from the dashboard's Tickets page, or with <code>/panel ticket</code>.</li>
       <li><strong>Check everything</strong> with <code>/config check</code>. It lists any missing channel, role or permission.</li>
     </ol>
@@ -85,7 +85,7 @@
       <li><strong>Same rules as Discord.</strong> Each action is checked by the bot exactly like the slash command would be, so nobody can do more on the website than in Discord.</li>
       <li><strong>Every change is logged</strong> to the server's command log channel with who made it.</li>
     </ul>
-    <p>Pages: Overview, Settings, Staff roles, Features, Tickets, Applications, Welcome, Suggestions, Other panels, Moderation, Send message, Logs, All commands and Bot. <strong>Logs</strong> shows closed ticket transcripts (kept 30 days; confidential ones only to the server owner and the roles handling them), cases, deleted and edited messages, Forge's activity log and every setting change. <strong>All commands</strong> turns every slash command into a form. The only things that need Discord itself are pop-up forms and file uploads.</p>
+    <p>Pages: Overview, Settings, Roles, Features, Tickets, Applications, Welcome, Suggestions, Other panels, Moderation, Send message, Logs, All commands and Bot. <strong>Logs</strong> shows closed ticket transcripts (kept 30 days; confidential ones only to the server owner and the roles handling them), cases, deleted and edited messages, Forge's activity log and every setting change. <strong>All commands</strong> turns every slash command into a form. The only things that need Discord itself are pop-up forms and file uploads.</p>
 
     <h2 id="staff">Staff &amp; permissions</h2>
     <p>Forge treats someone as <strong>staff</strong> if they have Administrator or Manage Server, or a role in one of these groups:</p>
@@ -159,7 +159,7 @@
     </ul>
 
     <h2 id="verification">Verification</h2>
-    <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Everything is on the dashboard's Verification page, under Community: one click or a CAPTCHA, the roles, and which channel the button goes in.</p>
+    <p><code>/panel verify</code> posts a Verify button. Clicking it gives every <strong>verified role</strong> and removes every <strong>unverified role</strong> (Forge gives those to everyone when they join). Pick the roles on the dashboard's Roles page. The Verification page, under Community, has the rest: one click or a CAPTCHA, and which channel the button goes in.</p>
 
     <h2 id="quarantine">Quarantine</h2>
     <p><code>/quarantine add</code> stops a member from writing or talking anywhere, without banning them. Set it up on the dashboard's Auto-mod page or with <code>/quarantine setup</code>. Turn on <strong>quarantine tickets</strong> there and Forge opens a private ticket between staff and each quarantined member, in your normal ticket category. At most 10 open in 10 minutes, so a raid can't fill your server with channels.</p>
@@ -174,7 +174,7 @@
     </ul>
 
     <h2 id="lists">Lists of channels and roles</h2>
-    <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (Settings, Staff roles) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>
+    <p>Settings that can hold several channels or roles are lists: link-allowed channels, auto-mod-free channels, honeypot channels, temp-voice trigger channels, verified roles, unverified roles, auto roles and the five staff role groups. Add or remove items on the dashboard (channels on Settings, roles on Roles) or with <code>/config list-add</code> and <code>/config list-remove</code>. <code>/config reset</code> empties a whole list.</p>
 
     <h2 id="welcome">Welcome messages</h2>
     <p>Forge posts a welcome message and a picture card when someone joins. Set the channel and text with <code>/welcome</code> or on the dashboard. Use <code>/welcome banner</code> to upload your own card background.</p>

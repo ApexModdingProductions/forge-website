@@ -1,7 +1,7 @@
-// Verification: the Verify button's style, the CAPTCHA rules, the roles, and where the panel goes (same as /verification and /panel verify).
+// Verification: the Verify button's style, the CAPTCHA rules, and where the panel goes (same as /verification and /panel verify).
 // The members' own check page (#/verify/<serverId>) is verify.js.
 import { bot, state } from '../api.js';
-import { h, add, clear, busy, field, selectInput, channelSelect, multiRole, errorBox, CHANNEL_KINDS } from '../ui.js';
+import { h, add, clear, busy, field, selectInput, channelSelect, roleChips, errorBox, CHANNEL_KINDS } from '../ui.js';
 import { runQuick, renderResult } from '../cmdform.js';
 
 export async function render(root) {
@@ -26,11 +26,9 @@ export async function render(root) {
     const style = selectInput([{ value: 'normal', label: 'Button (one click)' }, ...(d.captchaReady || s.mode === 'captcha' ? [{ value: 'captcha', label: 'CAPTCHA (type a code from a picture)' }] : [])], s.mode,
       { onchange: e => { s.mode = e.target.value; captchaBox.hidden = s.mode !== 'captcha'; } });
 
-    const verified = multiRole(settings['verified-roles'] || [], { assignableOnly: true });
-    const unverified = multiRole(settings['unverified-roles'] || [], { assignableOnly: true });
+    const verified = settings['verified-roles'] || [];
     const saveAll = async () => {
       d.settings = await bot('verification.set', { changes: { mode: s.mode, attempts: s.attempts, failAction: s.failAction, length: s.length } });
-      Object.assign(settings, await bot('config.set', { changes: { 'verified-roles': verified.getValue(), 'unverified-roles': unverified.getValue() } }));
     };
     const save = h('button.btn.primary', { type: 'button' }, 'Save');
     save.addEventListener('click', () => busy(save, saveAll, 'Verification saved'));
@@ -41,7 +39,7 @@ export async function render(root) {
     const postOut = h('div');
     post.addEventListener('click', () => busy(post, async () => {
       if (!channel.value) throw new Error('Choose a channel for the panel');
-      if (!verified.getValue().length) throw new Error('Pick at least one verified role first');
+      if (!verified.length) throw new Error('Pick a verified role on the Roles page first');
       await saveAll();
       renderResult(postOut, await runQuick('panel', { sub: 'verify', channelId: channel.value, options: {} }));
     }));
@@ -53,8 +51,9 @@ export async function render(root) {
         h('div.card-head', h('h2', 'How it works'), h('span.badge' + (d.on ? '.ok' : '.warn'), d.on ? 'On' : 'Off')),
         h('div.form-grid',
           field('How members verify', style, 'Buttons you already posted switch as soon as you save.'),
-          h('div.field', h('span.lbl', 'Verified roles'), verified, h('span.hint', 'Given when they verify.')),
-          h('div.field', h('span.lbl', 'Unverified roles'), unverified, h('span.hint', 'Given when they join, taken off when they verify.'))),
+          h('div.field', h('span.lbl', 'Verified roles'), roleChips(verified), h('span.hint', 'Given when they verify.')),
+          h('div.field', h('span.lbl', 'Unverified roles'), roleChips(settings['unverified-roles'] || []), h('span.hint', 'Given when they join, taken off when they verify.'))),
+        h('p.small', page('roles', 'Change these on the Roles page')),
         captchaBox,
         h('div.row.mt', save)),
       h('div.card',
@@ -66,7 +65,7 @@ export async function render(root) {
   }
 
   add(root,
-    h('div.page-head', h('div', h('h1', 'Verification'), h('p', 'New members press a Verify button to get in. Choose how it works, which roles it gives and where it goes.'))),
+    h('div.page-head', h('div', h('h1', 'Verification'), h('p', 'New members press a Verify button to get in. Choose how it works and where it goes.'))),
     box);
   try { draw(await bot('verification.get')); } catch (err) {
     clear(box, /Unknown action/.test(err.message) ? h('div.notice.warn', 'Forge is running an older version. Restart the bot (@Forge redeploy), then refresh this page.') : errorBox(err));
